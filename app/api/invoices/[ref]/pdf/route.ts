@@ -1,3 +1,4 @@
+import { assertAdminFinancialInvoiceAccess } from '@/src/lib/auth/pgAccess';
 import { getAdminSession, getCustomerSession } from '@/src/lib/auth/session';
 import {
   invoicePdfResponse,
@@ -24,8 +25,16 @@ export async function GET(
     getCustomerSession(),
   ]);
 
-  if (adminSession) {
-    // Any authenticated admin may download invoices (same as /admin/invoices/[id]).
+  // Admins are limited to their own PGs; a resident session still covers own invoices.
+  const adminAllowed = adminSession
+    ? await assertAdminFinancialInvoiceAccess(adminSession, resolved.id).then(
+        () => true,
+        () => false,
+      )
+    : false;
+
+  if (adminAllowed) {
+    // Admin of this invoice's PG.
   } else if (customerSession) {
     const ownership = await assertCustomerOwnsFinancialInvoiceDetailed(
       customerSession.customerId,
@@ -34,6 +43,8 @@ export async function GET(
     if (!ownership.owns) {
       return Response.json({ ok: false, message: 'Access denied.' }, { status: 403 });
     }
+  } else if (adminSession) {
+    return Response.json({ ok: false, message: 'Access denied.' }, { status: 403 });
   } else {
     return Response.json({ ok: false, message: 'Sign in required.' }, { status: 401 });
   }

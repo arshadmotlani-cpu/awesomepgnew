@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { requireAdminPermission } from '@/src/lib/auth/guards';
+import { assertAdminResidentScope } from '@/src/lib/auth/pgAccess';
 import { revalidateFinancialViews } from '@/src/lib/billing/revalidateFinancialViews';
 import {
   createCustomCharge,
@@ -32,6 +33,8 @@ export async function createCustomChargeAction(
     if (!Number.isFinite(amountPaise) || amountPaise <= 0) {
       return { status: 'error', message: 'Enter a valid amount.' };
     }
+
+    await assertAdminResidentScope(session, customerId, bookingId);
 
     const result = await createCustomCharge({
       customerId,

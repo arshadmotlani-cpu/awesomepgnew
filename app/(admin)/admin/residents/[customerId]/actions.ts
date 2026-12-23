@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { requireAdminPermission } from '@/src/lib/auth/guards';
+import { AdminPgAccessError, assertAdminResidentScope } from '@/src/lib/auth/pgAccess';
 import { revalidateOccupancyViews } from '@/src/lib/occupancyRevalidate';
 import { syncActionItems } from '@/src/services/actionItems';
 import { createPaymentLink } from '@/src/services/paymentLinks';
@@ -41,6 +42,12 @@ export async function archiveResidentAction(
   customerId: string,
 ): Promise<{ ok: boolean; error?: string }> {
   const session = await requireAdminPermission('bookings:write');
+  try {
+    await assertAdminResidentScope(session, customerId);
+  } catch (err) {
+    if (err instanceof AdminPgAccessError) return { ok: false, error: err.message };
+    throw err;
+  }
   const result = await archiveResident(session, customerId);
   if (!result.ok) return result;
   revalidateOperationalPaths(customerId);

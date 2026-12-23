@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { requireAdminPermission } from '@/src/lib/auth/guards';
+import { AdminPgAccessError, assertAdminCheckoutSettlementScope } from '@/src/lib/auth/pgAccess';
 import {
   approveCheckoutSettlement,
   archiveCheckoutSettlement,
@@ -20,6 +21,13 @@ import {
   CHECKOUT_COMPLETE_SUCCESS_MESSAGE,
   CHECKOUT_DEFER_SUCCESS_MESSAGE,
 } from '@/src/lib/checkout/checkoutSettlementActionTypes';
+
+/** deposits:write, on a settlement in one of the admin's PGs. */
+async function requireSettlementAdmin(settlementId: string) {
+  const admin = await requireAdminPermission('deposits:write');
+  await assertAdminCheckoutSettlementScope(admin, settlementId);
+  return admin;
+}
 
 function revalidateCheckoutPaths(
   settlementId?: string,
@@ -70,7 +78,7 @@ async function checkoutCompleteSuccessIfCommitted(
 export async function probeCheckoutSettlementCompleteAction(
   settlementId: string,
 ): Promise<{ complete: boolean }> {
-  await requireAdminPermission('deposits:write');
+  await requireSettlementAdmin(settlementId);
   const complete = await isCheckoutSettlementAdminComplete(settlementId);
   return { complete };
 }
@@ -80,8 +88,8 @@ export async function approveCheckoutSettlementAction(
   formData: FormData,
 ): Promise<CheckoutSettlementActionState> {
   try {
-    const admin = await requireAdminPermission('deposits:write');
     const settlementId = String(formData.get('settlementId') ?? '');
+    const admin = await requireSettlementAdmin(settlementId);
     await applyCheckoutApproveFieldsFromForm(formData, settlementId);
 
     const result = await approveCheckoutSettlement({
@@ -110,8 +118,8 @@ export async function rejectCheckoutSettlementSubmissionAction(
   _prev: CheckoutSettlementActionState,
   formData: FormData,
 ): Promise<CheckoutSettlementActionState> {
-  const admin = await requireAdminPermission('deposits:write');
   const settlementId = String(formData.get('settlementId') ?? '');
+  const admin = await requireSettlementAdmin(settlementId);
   const reason = String(formData.get('rejectionReason') ?? '').trim();
 
   const result = await rejectResidentCheckoutSubmission({
@@ -135,7 +143,7 @@ export async function markCheckoutRefundPaidAction(
 ): Promise<CheckoutSettlementActionState> {
   const settlementId = String(formData.get('settlementId') ?? '');
   try {
-    const admin = await requireAdminPermission('deposits:write');
+    const admin = await requireSettlementAdmin(settlementId);
     const refundReference = String(formData.get('refundReference') ?? '').trim();
     const refundMethod = String(formData.get('refundMethod') ?? '').trim();
     const refundNotes = String(formData.get('refundNotes') ?? '').trim();
@@ -166,6 +174,7 @@ export async function markCheckoutRefundPaidAction(
     return { status: 'ok', message: CHECKOUT_COMPLETE_SUCCESS_MESSAGE };
   } catch (err) {
     console.error('[checkout] markCheckoutRefundPaidAction failed', err);
+    if (err instanceof AdminPgAccessError) return { status: 'error', message: err.message };
     const recovered = await checkoutCompleteSuccessIfCommitted(settlementId);
     if (recovered) {
       return recovered;
@@ -192,7 +201,7 @@ export async function completeCheckoutSettlementAction(
       data: { settlementId },
     });
     // #endregion
-    const admin = await requireAdminPermission('deposits:write');
+    const admin = await requireSettlementAdmin(settlementId);
     await applyCheckoutApproveFieldsFromForm(formData, settlementId);
 
     const approveResult = await approveCheckoutSettlement({
@@ -246,6 +255,7 @@ export async function completeCheckoutSettlementAction(
     return { status: 'ok', message: CHECKOUT_COMPLETE_SUCCESS_MESSAGE };
   } catch (err) {
     console.error('[checkout] completeCheckoutSettlementAction failed', err);
+    if (err instanceof AdminPgAccessError) return { status: 'error', message: err.message };
     // #region agent log
     agentSessionLog({
       hypothesisId: 'H-complete',
@@ -275,7 +285,7 @@ export async function deferCheckoutRefundPayoutAction(
 ): Promise<CheckoutSettlementActionState> {
   const settlementId = String(formData.get('settlementId') ?? '');
   try {
-    const admin = await requireAdminPermission('deposits:write');
+    const admin = await requireSettlementAdmin(settlementId);
     await applyCheckoutApproveFieldsFromForm(formData, settlementId);
 
     const result = await approveCheckoutSettlement({
@@ -313,8 +323,8 @@ export async function updateCheckoutSettlementFieldsAction(
   _prev: CheckoutSettlementActionState,
   formData: FormData,
 ): Promise<CheckoutSettlementActionState> {
-  await requireAdminPermission('deposits:write');
   const settlementId = String(formData.get('settlementId') ?? '');
+  await requireSettlementAdmin(settlementId);
   const noticeDeductionInr = Number(formData.get('noticeDeductionInr'));
   const damageInr = Number(formData.get('damageChargeInr') ?? 0);
   const cleaningInr = Number(formData.get('cleaningChargeInr') ?? 0);
@@ -343,8 +353,8 @@ export async function updateCheckoutElectricityAction(
   const autosave = formData.get('autosave') === '1';
   let settlementId = '';
   try {
-    const admin = await requireAdminPermission('deposits:write');
     settlementId = String(formData.get('settlementId') ?? '');
+    const admin = await requireSettlementAdmin(settlementId);
     const calculationMethod = String(
       formData.get('calculationMethod') ?? 'meter_reading',
     ) as 'meter_reading' | 'average_billing' | 'manual_amount';
@@ -438,8 +448,8 @@ export async function deleteCheckoutSettlementAction(
   _prev: CheckoutSettlementActionState,
   formData: FormData,
 ): Promise<CheckoutSettlementActionState> {
-  const admin = await requireAdminPermission('deposits:write');
   const settlementId = String(formData.get('settlementId') ?? '');
+  const admin = await requireSettlementAdmin(settlementId);
   const confirm = String(formData.get('confirmText') ?? '').trim();
   if (confirm !== 'DELETE') {
     return { status: 'error', message: 'Type DELETE to confirm removal.' };
@@ -460,8 +470,8 @@ export async function rebuildCheckoutSettlementAction(
   _prev: CheckoutSettlementActionState,
   formData: FormData,
 ): Promise<CheckoutSettlementActionState> {
-  const admin = await requireAdminPermission('deposits:write');
   const settlementId = String(formData.get('settlementId') ?? '');
+  const admin = await requireSettlementAdmin(settlementId);
 
   const result = await rebuildCheckoutSettlement({
     settlementId,
@@ -478,8 +488,8 @@ export async function archiveCheckoutSettlementAction(
   _prev: CheckoutSettlementActionState,
   formData: FormData,
 ): Promise<CheckoutSettlementActionState> {
-  const admin = await requireAdminPermission('deposits:write');
   const settlementId = String(formData.get('settlementId') ?? '');
+  const admin = await requireSettlementAdmin(settlementId);
 
   const result = await archiveCheckoutSettlement({
     settlementId,

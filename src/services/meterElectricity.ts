@@ -13,6 +13,10 @@ import { firstOfMonth, monthBounds } from './billing';
 import { adminCanAccessPg } from '@/src/lib/auth/roles';
 import type { AdminSession } from '@/src/lib/auth/session';
 import {
+  AdminPgAccessError,
+  assertAdminElectricityBillScope,
+} from '@/src/lib/auth/pgAccess';
+import {
   createElectricityBill,
   projectElectricityInvoice,
 } from './electricityBilling';
@@ -601,6 +605,12 @@ export async function approveElectricityPaymentProof(
 ): Promise<{ ok: true } | { ok: false; message: string }> {
   const invoice = await fetchElectricityInvoiceById(invoiceId);
   if (!invoice) return { ok: false, message: 'Invoice not found.' };
+  try {
+    await assertAdminElectricityBillScope(session, invoice.electricityBillId);
+  } catch (err) {
+    if (err instanceof AdminPgAccessError) return { ok: false, message: err.message };
+    throw err;
+  }
   {
     const { hasTxnOrScreenshotProof } = await import('@/src/services/pgTransactionRefIndex');
     if (

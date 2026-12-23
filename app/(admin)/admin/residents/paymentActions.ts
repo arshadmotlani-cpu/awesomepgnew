@@ -2,6 +2,11 @@
 
 import { revalidatePath } from 'next/cache';
 import { requireAdminPermission } from '@/src/lib/auth/guards';
+import {
+  AdminPgAccessError,
+  assertAdminCanAccessPg,
+  assertAdminResidentScope,
+} from '@/src/lib/auth/pgAccess';
 import { getOrCreatePaymentLink } from '@/src/services/paymentLinks';
 
 export async function generatePaymentLinkAction(
@@ -10,7 +15,7 @@ export async function generatePaymentLinkAction(
   | { ok: true; publicUrl: string; whatsappShareUrl: string | null; linkId: string; reused?: boolean }
   | { ok: false; message: string }
 > {
-  await requireAdminPermission('payments:write');
+  const session = await requireAdminPermission('payments:write');
 
   const residentId = String(formData.get('residentId') ?? '');
   const pgId = String(formData.get('pgId') ?? '');
@@ -25,6 +30,14 @@ export async function generatePaymentLinkAction(
 
   if (!residentId || !pgId || amountPaise <= 0) {
     return { ok: false, message: 'Missing resident, PG, or amount.' };
+  }
+
+  try {
+    assertAdminCanAccessPg(session, pgId);
+    await assertAdminResidentScope(session, residentId, bookingId);
+  } catch (err) {
+    if (err instanceof AdminPgAccessError) return { ok: false, message: err.message };
+    throw err;
   }
 
   const result = await getOrCreatePaymentLink({

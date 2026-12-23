@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { requireAdminPermission } from '@/src/lib/auth/guards';
+import { assertAdminRoomScope } from '@/src/lib/auth/pgAccess';
 import { logElectricityBillCreate } from '@/src/lib/billing/electricityBillCreateLog';
 import {
   beginElectricityBillGenerationJob,
@@ -78,6 +79,7 @@ export async function createElectricityBillAction(
     });
 
     if (!roomId) return { status: 'error', message: 'Pick a room.' };
+    await assertAdminRoomScope(admin, roomId);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(billingMonth)) {
       return { status: 'error', message: 'Billing month must be YYYY-MM-01.' };
     }

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { adminHasPermission } from '@/src/lib/auth/roles';
 import { getAdminSession } from '@/src/lib/auth/session';
 import {
   createPaymentCategory,
@@ -28,6 +29,12 @@ export async function POST(
   const session = await getAdminSession();
   if (!session) {
     return NextResponse.json({ ok: false, message: 'Unauthorized' }, { status: 401 });
+  }
+  if (!adminHasPermission(session.role, 'pgs:write')) {
+    return NextResponse.json(
+      { ok: false, message: 'You do not have permission to change payment details.' },
+      { status: 403 },
+    );
   }
 
   const { id: pgId } = await ctx.params;

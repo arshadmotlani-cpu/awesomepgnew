@@ -5,7 +5,7 @@
 import { desc, eq, sql } from 'drizzle-orm';
 import { db } from '@/src/db/client';
 import { bookings, customers, kycSubmissions, type KycSubmission } from '@/src/db/schema';
-import { adminCanAccessPg } from '@/src/lib/auth/roles';
+import { adminCanAccessPg, adminHasPermission } from '@/src/lib/auth/roles';
 import type { AdminSession } from '@/src/lib/auth/session';
 import { listApprovedKycSubmissions } from '@/src/services/kyc';
 
@@ -117,4 +117,35 @@ export async function listApprovedKycSubmissionsForAdmin(
   }
 
   return rows;
+}
+
+/**
+ * Viewing or deciding a KYC submission needs kyc:write. An applicant who belongs
+ * to a property is limited to that property's admins; one with no property yet
+ * can be reviewed by any KYC reviewer.
+ */
+export async function adminCanReviewKycSubmission(
+  session: AdminSession,
+  submissionId: string,
+): Promise<boolean> {
+  if (!adminHasPermission(session.role, 'kyc:write')) return false;
+  if (session.role === 'super_admin') return true;
+
+  const ctx = await loadKycSubmissionAdminContext(submissionId);
+  if (!ctx) return false;
+
+  let pgIds = ctx.pgId ? [ctx.pgId] : [];
+  if (pgIds.length === 0) {
+    const rows = await db.execute<{ pg_id: string }>(sql`
+      SELECT DISTINCT f.pg_id::text AS pg_id
+      FROM bookings b
+      INNER JOIN bed_reservations br ON br.booking_id = b.id
+      INNER JOIN beds bd ON bd.id = br.bed_id
+      INNER JOIN rooms r ON r.id = bd.room_id
+      INNER JOIN floors f ON f.id = r.floor_id
+      WHERE b.customer_id = ${ctx.customerId}::uuid
+    `);
+    pgIds = rows.map((row) => row.pg_id);
+  }
+  return pgIds.length === 0 || pgIds.some((pgId) => adminCanAccessKycPg(session, pgId));
 }

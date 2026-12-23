@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { adminHasPermission } from '@/src/lib/auth/roles';
 import { getAdminSession } from '@/src/lib/auth/session';
 import { PAYMENT_ALREADY_APPROVED_MESSAGE } from '@/src/lib/operations/paymentReviewMessages';
 import { reviewPaymentRecord } from '@/src/services/qrPayments';
@@ -13,6 +14,12 @@ export async function PATCH(
   const session = await getAdminSession();
   if (!session) {
     return NextResponse.json({ ok: false, message: 'Unauthorized' }, { status: 401 });
+  }
+  if (!adminHasPermission(session.role, 'payments:write')) {
+    return NextResponse.json(
+      { ok: false, message: 'You do not have permission to review payments.' },
+      { status: 403 },
+    );
   }
 
   const { id } = await ctx.params;

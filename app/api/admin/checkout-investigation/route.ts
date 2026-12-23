@@ -12,6 +12,9 @@ export async function GET() {
   if (!session) {
     return NextResponse.json({ ok: false, error: 'Unauthorized' }, { status: 401 });
   }
+  if (session.role !== 'super_admin') {
+    return NextResponse.json({ ok: false, error: 'Forbidden' }, { status: 403 });
+  }
 
   const report = await runCheckoutProductionInvestigation();
   return NextResponse.json({ ok: true, report });

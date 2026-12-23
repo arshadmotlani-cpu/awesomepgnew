@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { revalidatePgAdminPages } from '@/src/lib/revalidatePgAdmin';
 import { requireAdminPermission } from '@/src/lib/auth/guards';
+import { assertAdminRoomScope } from '@/src/lib/auth/pgAccess';
 import { uploadPublicFile } from '@/src/lib/storage/blob';
 import {
   approveElectricityPaymentProof,
@@ -34,6 +35,7 @@ export async function recordMonthlyMeterAction(
     const useEstimate = formData.get('useEstimate') === 'on';
 
     if (!roomId) return { ok: false, error: 'Pick a room.' };
+    await assertAdminRoomScope(session, roomId);
     if (!Number.isFinite(rateInr) || rateInr < 0) {
       return { ok: false, error: 'Rate must be ≥ 0.' };
     }
@@ -105,6 +107,7 @@ export async function addRoomElectricityPrepaidAction(
     const paidByNote = formData.get('paidByNote')?.toString() ?? '';
 
     if (!roomId) return { ok: false, error: 'Pick a room.' };
+    await assertAdminRoomScope(session, roomId);
     if (!Number.isFinite(amountInr) || amountInr <= 0) {
       return { ok: false, error: 'Amount must be greater than zero.' };
     }

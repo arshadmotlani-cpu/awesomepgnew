@@ -163,12 +163,14 @@ export async function quoteRoomChangeAction(input: {
   moveInDate: string;
   fromRoomLabel?: string;
 }): Promise<{ ok: true; quote: RoomShiftQuoteSnapshot } | { ok: false; message: string }> {
-  await requireCustomerSession('/account/profile');
+  const session = await requireCustomerSession('/account/profile');
 
   const booking = await db.query.bookings.findFirst({
     where: eq(bookings.id, input.bookingId),
   });
-  if (!booking) return { ok: false, message: 'Booking not found.' };
+  if (!booking || booking.customerId !== session.customerId) {
+    return { ok: false, message: 'Booking not found.' };
+  }
 
   const scenario = await classifyTransferAvailability(input.toBedId);
   if (!scenario) {

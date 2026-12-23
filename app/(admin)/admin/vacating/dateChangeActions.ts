@@ -4,6 +4,11 @@ import { eq } from 'drizzle-orm';
 import { db } from '@/src/db/client';
 import { vacatingDateChangeRequests } from '@/src/db/schema';
 import { requireAdminPermission } from '@/src/lib/auth/guards';
+import {
+  AdminPgAccessError,
+  assertAdminBookingScope,
+  assertAdminVacatingDateChangeScope,
+} from '@/src/lib/auth/pgAccess';
 import { revalidateVacatingLifecycleForBooking } from '@/src/lib/vacating/revalidateVacatingViews';
 import type { VacatingActionState } from '@/src/lib/vacating/vacatingActionTypes';
 
@@ -14,7 +19,13 @@ export async function previewAdminVacatingDateChangeAction(
   | { ok: true; preview: import('@/src/services/vacatingDateChange').VacatingDateChangePreview }
   | { ok: false; error: string }
 > {
-  await requireAdminPermission('vacating:write');
+  const admin = await requireAdminPermission('vacating:write');
+  try {
+    await assertAdminBookingScope(admin, bookingId);
+  } catch (err) {
+    if (err instanceof AdminPgAccessError) return { ok: false, error: err.message };
+    throw err;
+  }
   const { previewAdminVacatingDateChange } = await import('@/src/services/vacatingDateChange');
   return previewAdminVacatingDateChange({ bookingId, requestedVacatingDate });
 }
@@ -23,6 +34,12 @@ export async function approveVacatingDateChangeAction(
   requestId: string,
 ): Promise<VacatingActionState> {
   const admin = await requireAdminPermission('vacating:write');
+  try {
+    await assertAdminVacatingDateChangeScope(admin, requestId);
+  } catch (err) {
+    if (err instanceof AdminPgAccessError) return { status: 'error', message: err.message };
+    throw err;
+  }
   const { approveVacatingDateChangeRequest } = await import('@/src/services/vacatingDateChange');
   const result = await approveVacatingDateChangeRequest({
     requestId,
@@ -47,6 +64,12 @@ export async function rejectVacatingDateChangeAction(
   adminNotes?: string,
 ): Promise<VacatingActionState> {
   const admin = await requireAdminPermission('vacating:write');
+  try {
+    await assertAdminVacatingDateChangeScope(admin, requestId);
+  } catch (err) {
+    if (err instanceof AdminPgAccessError) return { status: 'error', message: err.message };
+    throw err;
+  }
   const { rejectVacatingDateChangeRequest } = await import('@/src/services/vacatingDateChange');
   const result = await rejectVacatingDateChangeRequest({
     requestId,

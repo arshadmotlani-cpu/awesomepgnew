@@ -4,7 +4,11 @@ import { randomUUID } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
 import { eq } from 'drizzle-orm';
 import { requireAdminPermission } from '@/src/lib/auth/guards';
-import { assertAdminBookingAccess } from '@/src/lib/auth/pgAccess';
+import {
+  assertAdminBookingAccess,
+  assertAdminCheckoutSettlementScope,
+  assertAdminRoomScope,
+} from '@/src/lib/auth/pgAccess';
 import { revalidateFinancialViews } from '@/src/lib/billing/revalidateFinancialViews';
 import type { RefundActionState } from '@/app/(admin)/admin/refunds/actionState';
 import {
@@ -389,6 +393,8 @@ export async function deductRefundElectricityFromDepositAction(input: {
   try {
     const admin = await requireAdminPermission('deposits:write');
     await assertAdminBookingAccess(admin, input.bookingId);
+    await assertAdminCheckoutSettlementScope(admin, input.settlementId);
+    await assertAdminRoomScope(admin, input.roomId);
     const { applyCheckoutElectricityRecoveryFromDeposit } = await import(
       '@/src/services/checkoutElectricityRecovery'
     );

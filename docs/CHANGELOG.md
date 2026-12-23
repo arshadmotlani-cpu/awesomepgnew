@@ -5,6 +5,27 @@
 
 ---
 
+## 2026-12-23 (Awesome PG: admins are limited to their own PGs)
+
+### Security
+- An admin with rights for one PG could act on another PG by sending its ids: payment-proof approval and correction, move-out settlements, deposits, invoices, charges, payment links, electricity, PlayStation, extensions, leaving-date changes and resident archiving. The PG is now read from the record itself, never from the browser.
+- Actions that run across every PG (rent generation and cancellation, billing retries, paid-month duplicate repair, health repairs) now need access to every PG.
+- Payment-record review needs payment rights; changing a PG's payment QR needs `pgs:write`.
+- KYC documents and decisions need `kyc:write` and, for a placed resident, that PG.
+- Invoice pages, invoice PDFs and settlement statements are limited to the PG. The checkout investigation and stay-date reports are Super Admin only.
+- A resident could quote a room change against another resident's booking.
+- The Vercel deploy webhook accepted any call when no secret was set, and could not verify Vercel's signature when one was. It now needs `VERCEL_WEBHOOK_SECRET`.
+
+### Behaviour changes
+- **Set `VERCEL_WEBHOOK_SECRET` before deploying**, or the deploy watchdog will stop running from Vercel.
+- An accountant or PG manager scoped to some PGs can no longer start an all-PG run.
+- Non-Super admins cannot archive a resident who has never had a booking.
+
+### Tests
+`tests/integration/adminPgIsolation.test.ts` (`ADMIN_AUTH_DB_TEST=1`, local database).
+
+---
+
 ## 2026-12-23 (Awesome PG: production screenshots removed from the public folder)
 
 ### Security
@@ -447,26 +468,45 @@ See [[AWESOME_PG_MASTER_DOCUMENTATION]] for Phase 1–5.5 baseline (schema, bill
 [[CURRENT_STATE]] · [[BUGS]] · [[DECISIONS]] · [[AI_CONTEXT]]
 
 <!-- DOC_SYNC_PENDING_START -->
-### Pending pre-commit sync · 2026-12-23 18:02:17 UTC
+### Pending pre-commit sync · 2026-12-23 19:39:51 UTC
 
-**Areas touched:** [[ROUTES]], [[Auth]]
+**Areas touched:** [[ROUTES]], [[Auth]], [[Electricity]]
 
 **Docs flagged for review:**
 - `ARCHITECTURE.md` — review for accuracy
 - `CHANGELOG.md` — review for accuracy
+- `PROJECT/features.md` — review for accuracy
 - `ROUTES.md` — review for accuracy
 - `SYSTEM/CURRENT_STATE.md` — review for accuracy
+- `SYSTEM/WORKFLOWS.md` — review for accuracy
 
-**Staged code files (9):**
-- `app/api/auth/customer/email/verify/route.ts`
-- `app/api/auth/customer/forgot-password/profile/route.ts`
-- `app/api/auth/customer/forgot-password/route.ts`
-- `app/api/auth/customer/forgot-password/verify/route.ts`
-- `app/api/auth/customer/set-password/route.ts`
-- `app/api/auth/customer/signup/status/route.ts`
-- `app/api/auth/logout/route.ts`
-- `src/lib/auth/customer.ts`
-- `src/lib/auth/emailProof.ts`
+**Staged code files (38):**
+- `app/(admin)/admin/billing/actions.ts`
+- `app/(admin)/admin/billing/electricity/generate/actions.ts`
+- `app/(admin)/admin/bookings/[bookingId]/actions.ts`
+- `app/(admin)/admin/checkout-settlements/actions.ts`
+- `app/(admin)/admin/deposits/advance/actions.ts`
+- `app/(admin)/admin/electricity/duplicates/actions.ts`
+- `app/(admin)/admin/electricity/ledger/actions.ts`
+- `app/(admin)/admin/electricity/new/actions.ts`
+- `app/(admin)/admin/invoices/[invoiceId]/page.tsx`
+- `app/(admin)/admin/invoices/[invoiceId]/print/page.tsx`
+- `app/(admin)/admin/operations/actions.ts`
+- `app/(admin)/admin/payments/actions.ts`
+- `app/(admin)/admin/pgs/electricity-actions.ts`
+- `app/(admin)/admin/playstation/actions.ts`
+- `app/(admin)/admin/quick-actions/actions.ts`
+- `app/(admin)/admin/refunds/actions.ts`
+- `app/(admin)/admin/rent/actions.ts`
+- `app/(admin)/admin/residents/[customerId]/actions.ts`
+- `app/(admin)/admin/residents/[customerId]/chargeGeneratorActions.ts`
+- `app/(admin)/admin/residents/[customerId]/customChargeActions.ts`
+- `app/(admin)/admin/residents/[customerId]/invoiceActions.ts`
+- `app/(admin)/admin/residents/kyc/[submissionId]/page.tsx`
+- `app/(admin)/admin/residents/kyc/actions.ts`
+- `app/(admin)/admin/residents/paymentActions.ts`
+- `app/(admin)/admin/system/health-report/actions.ts`
+- _…and 13 more staged files_
 
 **Changed:**
 - _(auto)_ Pre-commit doc sync — expand FEATURES/WORKFLOWS/DATABASE sections if behavior changed

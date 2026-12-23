@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { requireAdminPermission } from '@/src/lib/auth/guards';
+import { assertAdminAllPgsScope } from '@/src/lib/auth/pgAccess';
 import {
   retryAllFailuresForRun,
   retryBillingGenerationFailure,
@@ -14,7 +15,7 @@ export async function retryBillingFailureAction(
   formData: FormData,
 ): Promise<BillingActionState> {
   try {
-    await requireAdminPermission('rent:write');
+    await assertAdminAllPgsScope(await requireAdminPermission('rent:write'));
     const failureId = formData.get('failureId')?.toString();
     if (!failureId) return { ok: false, error: 'Missing failure id' };
     const result = await retryBillingGenerationFailure(failureId);
@@ -31,7 +32,7 @@ export async function retryBillingRunAction(
   formData: FormData,
 ): Promise<BillingActionState> {
   try {
-    await requireAdminPermission('rent:write');
+    await assertAdminAllPgsScope(await requireAdminPermission('rent:write'));
     const runId = formData.get('runId')?.toString();
     if (!runId) return { ok: false, error: 'Missing run id' };
     const result = await retryAllFailuresForRun(runId);

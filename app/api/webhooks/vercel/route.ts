@@ -1,3 +1,4 @@
+import { createHmac, timingSafeEqual } from 'node:crypto';
 import { NextRequest } from 'next/server';
 import { runDeployWatchdog } from '@/src/lib/deploy/watchdog';
 import { withSelfHealing } from '@/src/lib/healing/withSelfHealing';
@@ -17,21 +18,26 @@ type VercelWebhookPayload = {
   };
 };
 
-function verifyWebhookSecret(req: NextRequest): boolean {
+// This endpoint can trigger a rollback, so it refuses everything without a secret.
+function verifyWebhookSecret(req: NextRequest, rawBody: string): boolean {
   const secret = process.env.VERCEL_WEBHOOK_SECRET?.trim();
-  if (!secret) return true;
-  const header = req.headers.get('x-vercel-signature') ?? req.headers.get('authorization');
-  return header === secret || header === `Bearer ${secret}`;
+  if (!secret) return false;
+  if (req.headers.get('authorization') === `Bearer ${secret}`) return true;
+  // Vercel signs the raw body: hex HMAC-SHA1 in x-vercel-signature.
+  const signature = Buffer.from(req.headers.get('x-vercel-signature') ?? '');
+  const expected = Buffer.from(createHmac('sha1', secret).update(rawBody).digest('hex'));
+  return signature.length === expected.length && timingSafeEqual(signature, expected);
 }
 
 async function handle(req: NextRequest) {
-  if (!verifyWebhookSecret(req)) {
+  const rawBody = await req.text();
+  if (!verifyWebhookSecret(req, rawBody)) {
     return Response.json({ ok: false, error: 'Invalid webhook secret' }, { status: 401 });
   }
 
   let body: VercelWebhookPayload;
   try {
-    body = (await req.json()) as VercelWebhookPayload;
+    body = JSON.parse(rawBody) as VercelWebhookPayload;
   } catch {
     return Response.json({ ok: false, error: 'Invalid JSON' }, { status: 400 });
   }

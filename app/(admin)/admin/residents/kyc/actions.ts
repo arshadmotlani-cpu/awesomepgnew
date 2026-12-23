@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { requireAdminPermission } from '@/src/lib/auth/guards';
+import { adminCanReviewKycSubmission } from '@/src/services/kycAdminAccess';
 import { getNextPendingKycSubmissionId, reviewKycSubmission } from '@/src/services/kyc';
 
 export type KycReviewActionState =
@@ -25,6 +26,9 @@ export async function approveKycAction(
 ): Promise<KycReviewActionState> {
   const admin = await requireAdminPermission('kyc:write');
   const submissionId = String(formData.get('submissionId') ?? '');
+  if (!(await adminCanReviewKycSubmission(admin, submissionId))) {
+    return { status: 'error', message: 'Access denied for this PG.' };
+  }
   const result = await reviewKycSubmission({
     submissionId,
     adminId: admin.adminId,
@@ -49,6 +53,9 @@ export async function rejectKycAction(
   const admin = await requireAdminPermission('kyc:write');
   const submissionId = String(formData.get('submissionId') ?? '');
   const reason = String(formData.get('reason') ?? '').trim() || 'Documents unclear or invalid';
+  if (!(await adminCanReviewKycSubmission(admin, submissionId))) {
+    return { status: 'error', message: 'Access denied for this PG.' };
+  }
   const result = await reviewKycSubmission({
     submissionId,
     adminId: admin.adminId,

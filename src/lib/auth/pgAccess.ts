@@ -1,14 +1,23 @@
-import { desc, eq } from 'drizzle-orm';
+import { desc, eq, isNull } from 'drizzle-orm';
 import { db } from '@/src/db/client';
 import {
   bedReservations,
   beds,
   bookings,
+  checkoutSettlements,
+  electricityBills,
+  electricityInvoices,
   financialInvoices,
   floors,
+  paymentLinks,
+  pgPaymentRecords,
+  pgs,
+  playstationMemberships,
   rentInvoices,
   residentRequests,
   rooms,
+  stayExtensions,
+  vacatingDateChangeRequests,
   vacatingRequests,
 } from '@/src/db/schema';
 import { adminCanAccessPg } from '@/src/lib/auth/roles';
@@ -158,4 +167,186 @@ export async function assertAdminCustomerBookingAccess(
   if (!row) throw new AdminPgAccessError('No booking found for resident.');
   const { pgId } = await assertAdminBookingAccess(session, row.bookingId);
   return { pgId, bookingId: row.bookingId };
+}
+
+// ── Checks on the record being acted on ──────────────────────────────────────
+// Never trust a pgId sent by the browser: derive it from the record itself.
+// Super Admin is unrestricted and skips the lookup.
+
+async function assertScopedRecord(
+  session: AdminSession,
+  id: string,
+  label: string,
+  load: () => Promise<{ pgId: string | null }[]>,
+): Promise<void> {
+  if (session.role === 'super_admin') return;
+  if (!UUID_RE.test(id)) throw new AdminPgAccessError(`${label} not found.`);
+  const [row] = await load();
+  if (!row?.pgId) throw new AdminPgAccessError(`${label} not found.`);
+  assertAdminCanAccessPg(session, row.pgId);
+}
+
+export async function assertAdminBookingScope(
+  session: AdminSession,
+  bookingId: string,
+): Promise<void> {
+  if (session.role === 'super_admin') return;
+  await assertAdminBookingAccess(session, bookingId);
+}
+
+/** The resident (and booking, when given) must belong to one of the admin's PGs. */
+export async function assertAdminResidentScope(
+  session: AdminSession,
+  customerId: string,
+  bookingId?: string | null,
+): Promise<void> {
+  if (session.role === 'super_admin') return;
+  if (!UUID_RE.test(customerId)) throw new AdminPgAccessError('Resident not found.');
+  await assertAdminCustomerBookingAccess(session, customerId, bookingId);
+}
+
+export function assertAdminRoomScope(session: AdminSession, roomId: string): Promise<void> {
+  return assertScopedRecord(session, roomId, 'Room', () =>
+    db
+      .select({ pgId: floors.pgId })
+      .from(rooms)
+      .innerJoin(floors, eq(floors.id, rooms.floorId))
+      .where(eq(rooms.id, roomId))
+      .limit(1),
+  );
+}
+
+export async function assertAdminCheckoutSettlementScope(
+  session: AdminSession,
+  settlementId: string,
+): Promise<void> {
+  if (session.role === 'super_admin') return;
+  if (!UUID_RE.test(settlementId)) throw new AdminPgAccessError('Settlement not found.');
+  const [row] = await db
+    .select({ bookingId: checkoutSettlements.bookingId })
+    .from(checkoutSettlements)
+    .where(eq(checkoutSettlements.id, settlementId))
+    .limit(1);
+  if (!row) throw new AdminPgAccessError('Settlement not found.');
+  await assertAdminBookingAccess(session, row.bookingId);
+}
+
+export function assertAdminElectricityBillScope(
+  session: AdminSession,
+  billId: string,
+): Promise<void> {
+  return assertScopedRecord(session, billId, 'Electricity bill', () =>
+    db
+      .select({ pgId: electricityBills.pgId })
+      .from(electricityBills)
+      .where(eq(electricityBills.id, billId))
+      .limit(1),
+  );
+}
+
+export function assertAdminElectricityInvoiceScope(
+  session: AdminSession,
+  invoiceId: string,
+): Promise<void> {
+  return assertScopedRecord(session, invoiceId, 'Invoice', () =>
+    db
+      .select({ pgId: electricityBills.pgId })
+      .from(electricityInvoices)
+      .innerJoin(electricityBills, eq(electricityBills.id, electricityInvoices.electricityBillId))
+      .where(eq(electricityInvoices.id, invoiceId))
+      .limit(1),
+  );
+}
+
+export function assertAdminRentInvoiceScope(
+  session: AdminSession,
+  invoiceId: string,
+): Promise<void> {
+  return assertScopedRecord(session, invoiceId, 'Invoice', () =>
+    db
+      .select({ pgId: rentInvoices.pgId })
+      .from(rentInvoices)
+      .where(eq(rentInvoices.id, invoiceId))
+      .limit(1),
+  );
+}
+
+export function assertAdminPaymentRecordScope(
+  session: AdminSession,
+  recordId: string,
+): Promise<void> {
+  return assertScopedRecord(session, recordId, 'Payment', () =>
+    db
+      .select({ pgId: pgPaymentRecords.pgId })
+      .from(pgPaymentRecords)
+      .where(eq(pgPaymentRecords.id, recordId))
+      .limit(1),
+  );
+}
+
+export function assertAdminPaymentLinkScope(
+  session: AdminSession,
+  linkId: string,
+): Promise<void> {
+  return assertScopedRecord(session, linkId, 'Payment link', () =>
+    db
+      .select({ pgId: paymentLinks.pgId })
+      .from(paymentLinks)
+      .where(eq(paymentLinks.id, linkId))
+      .limit(1),
+  );
+}
+
+export async function assertAdminStayExtensionScope(
+  session: AdminSession,
+  extensionId: string,
+): Promise<void> {
+  if (session.role === 'super_admin') return;
+  if (!UUID_RE.test(extensionId)) throw new AdminPgAccessError('Extension not found.');
+  const [row] = await db
+    .select({ bookingId: stayExtensions.bookingId })
+    .from(stayExtensions)
+    .where(eq(stayExtensions.id, extensionId))
+    .limit(1);
+  if (!row) throw new AdminPgAccessError('Extension not found.');
+  await assertAdminBookingAccess(session, row.bookingId);
+}
+
+export function assertAdminPlaystationMembershipScope(
+  session: AdminSession,
+  membershipId: string,
+): Promise<void> {
+  return assertScopedRecord(session, membershipId, 'Membership', () =>
+    db
+      .select({ pgId: playstationMemberships.pgId })
+      .from(playstationMemberships)
+      .where(eq(playstationMemberships.id, membershipId))
+      .limit(1),
+  );
+}
+
+export async function assertAdminVacatingDateChangeScope(
+  session: AdminSession,
+  changeRequestId: string,
+): Promise<void> {
+  if (session.role === 'super_admin') return;
+  if (!UUID_RE.test(changeRequestId)) throw new AdminPgAccessError('Request not found.');
+  const [row] = await db
+    .select({ bookingId: vacatingDateChangeRequests.bookingId })
+    .from(vacatingDateChangeRequests)
+    .where(eq(vacatingDateChangeRequests.id, changeRequestId))
+    .limit(1);
+  if (!row) throw new AdminPgAccessError('Request not found.');
+  await assertAdminBookingAccess(session, row.bookingId);
+}
+
+/** Runs that touch every property need access to every property. */
+export async function assertAdminAllPgsScope(session: AdminSession): Promise<void> {
+  if (session.role === 'super_admin') return;
+  const active = await db.select({ id: pgs.id }).from(pgs).where(isNull(pgs.archivedAt));
+  if (!active.every((pg) => adminCanAccessPg(session, pg.id))) {
+    throw new AdminPgAccessError(
+      'This runs across all PGs. Ask an admin with access to every PG.',
+    );
+  }
 }

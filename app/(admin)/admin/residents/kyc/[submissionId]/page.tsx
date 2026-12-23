@@ -1,5 +1,7 @@
 import { NotificationActionResolved } from '@/src/components/admin/NotificationActionResolved';
 import { KycReviewWorkspace } from '@/src/components/admin/kyc/KycReviewWorkspace';
+import { requireAdminSession } from '@/src/lib/auth/guards';
+import { adminCanReviewKycSubmission } from '@/src/services/kycAdminAccess';
 import { KycStorageWarning } from '@/src/components/admin/KycStorageWarning';
 import { evaluateNotificationDeepLink } from '@/src/lib/admin/notificationDeepLinkGuard';
 import { getKycReviewContext, listPendingKycSubmissions } from '@/src/services/kyc';
@@ -28,6 +30,11 @@ export default async function ResidentsKycVerifyPage({
     if (deepLink.status === 'resolved') {
       return <NotificationActionResolved message={deepLink.message} />;
     }
+  }
+
+  const session = await requireAdminSession();
+  if (!(await adminCanReviewKycSubmission(session, submissionId))) {
+    return <NotificationActionResolved />;
   }
 
   const [ctx, pending] = await Promise.all([

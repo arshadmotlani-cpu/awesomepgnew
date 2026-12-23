@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { requireAdminPermission } from '@/src/lib/auth/guards';
+import { assertAdminAllPgsScope, assertAdminBookingScope } from '@/src/lib/auth/pgAccess';
 import {
   cancelPendingRentInvoicesForMonth,
   generateRentInvoicesForMonth,
@@ -34,7 +35,7 @@ export async function generateRentBillsAction(
   formData: FormData,
 ): Promise<ActionState> {
   try {
-    await requireAdminPermission('rent:write');
+    await assertAdminAllPgsScope(await requireAdminPermission('rent:write'));
   } catch (err) {
     return {
       status: 'error',
@@ -98,8 +99,9 @@ export async function generateInvoicesAction(
   _prev: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
+  let session;
   try {
-    await requireAdminPermission('rent:write');
+    session = await requireAdminPermission('rent:write');
   } catch (err) {
     return {
       status: 'error',
@@ -117,6 +119,11 @@ export async function generateInvoicesAction(
     return { status: 'error', message: 'Invalid billing month.' };
   }
   try {
+    if (bookingIds?.length) {
+      for (const bookingId of bookingIds) await assertAdminBookingScope(session, bookingId);
+    } else {
+      await assertAdminAllPgsScope(session);
+    }
     const result = await generateRentInvoicesForMonth({
       billingMonth,
       forceAll,
@@ -142,7 +149,7 @@ export async function generateDueInvoicesAction(
   formData: FormData,
 ): Promise<ActionState> {
   try {
-    await requireAdminPermission('rent:write');
+    await assertAdminAllPgsScope(await requireAdminPermission('rent:write'));
   } catch (err) {
     return {
       status: 'error',
@@ -174,7 +181,7 @@ export async function cancelPendingInvoicesAction(
   formData: FormData,
 ): Promise<ActionState> {
   try {
-    await requireAdminPermission('rent:write');
+    await assertAdminAllPgsScope(await requireAdminPermission('rent:write'));
   } catch (err) {
     return {
       status: 'error',
@@ -212,7 +219,7 @@ export async function markOverdueAction(
   _formData: FormData,
 ): Promise<ActionState> {
   try {
-    await requireAdminPermission('rent:write');
+    await assertAdminAllPgsScope(await requireAdminPermission('rent:write'));
   } catch (err) {
     return {
       status: 'error',

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { requireAdminPermission } from '@/src/lib/auth/guards';
+import { assertAdminBookingScope } from '@/src/lib/auth/pgAccess';
 import type { OverpaymentDisposition } from '@/src/lib/operations/paymentReviewTypes';
 import { approveExtensionPaymentProof } from '@/src/services/extension';
 import { approveElectricityPaymentProof } from '@/src/services/meterElectricity';
@@ -230,7 +231,8 @@ export async function approveQrPaymentAction(
 }
 
 export async function getBookingMoneyBalancesForReviewAction(bookingId: string) {
-  await requireAdminPermission('payments:write');
+  const session = await requireAdminPermission('payments:write');
+  await assertAdminBookingScope(session, bookingId);
   const balances = await getBookingMoneyBalances(bookingId);
   if (!balances) {
     return { ok: false as const, message: 'Booking not found.' };

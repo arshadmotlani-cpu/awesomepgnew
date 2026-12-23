@@ -15,7 +15,11 @@ import {
 import { breakdownBookingCheckoutPayment } from '@/src/lib/billing/bookingCheckoutTotals';
 import { guardDepositPaise, guardPlainPaise } from '@/src/lib/deposits/paiseSafety';
 import type { AdminSession } from '@/src/lib/auth/session';
-import { adminCanAccessPg } from '@/src/lib/auth/roles';
+import {
+  AdminPgAccessError,
+  assertAdminCanAccessPg,
+  assertAdminPaymentRecordScope,
+} from '@/src/lib/auth/pgAccess';
 import type { AdminPaymentAllocationInput } from '@/src/services/qrPayments';
 
 export type ProjectedBookingBalances = {
@@ -296,8 +300,12 @@ export async function savePendingPaymentProofCorrection(
     }
   | { ok: false; message: string }
 > {
-  if (!adminCanAccessPg({ role: session.role, pgScope: session.pgScope }, input.pgId)) {
-    return { ok: false, message: 'Access denied.' };
+  try {
+    assertAdminCanAccessPg(session, input.pgId);
+    await assertAdminPaymentRecordScope(session, input.recordId);
+  } catch (err) {
+    if (err instanceof AdminPgAccessError) return { ok: false, message: 'Access denied.' };
+    throw err;
   }
 
   const allocation = normalizePaymentProofAllocation(input.allocation);

@@ -2,6 +2,11 @@
 
 import { revalidatePath } from 'next/cache';
 import { requireAdminPermission, requireAdminSession } from '@/src/lib/auth/guards';
+import {
+  AdminPgAccessError,
+  assertAdminFinancialInvoiceAccess,
+  assertAdminResidentScope,
+} from '@/src/lib/auth/pgAccess';
 import { adminCanAccessPg } from '@/src/lib/auth/roles';
 import { buildInvoicePublicUrlForInvoice } from '@/src/lib/billing/sendInvoiceOnWhatsApp';
 import { buildOperationsPaymentWhatsAppUrl } from '@/src/lib/operations/operationsPaymentWhatsApp';
@@ -86,6 +91,21 @@ export async function openOperationsPaymentWhatsAppAction(input: {
 
   if (input.lines.length === 0) {
     return { ok: false, message: 'No outstanding items to collect.' };
+  }
+
+  // Every id below comes from the browser: check them all before creating any link.
+  try {
+    await assertAdminResidentScope(session, input.residentId);
+    for (const line of input.lines) {
+      if (line.kind === 'deposit') {
+        if (line.bookingId) await assertAdminResidentScope(session, input.residentId, line.bookingId);
+      } else if (line.financialInvoiceId) {
+        await assertAdminFinancialInvoiceAccess(session, line.financialInvoiceId);
+      }
+    }
+  } catch (err) {
+    if (err instanceof AdminPgAccessError) return { ok: false, message: err.message };
+    throw err;
   }
 
   const resolved: Array<UnifiedOpsOutstandingLine & { paymentUrl: string }> = [];

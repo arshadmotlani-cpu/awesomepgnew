@@ -13,6 +13,7 @@ import { getInvoiceVoidCapabilities } from '@/src/services/invoiceVoid';
 import { getCashSettlementEligibility } from '@/src/services/adminCashSettlement';
 import { loadCollectionsInvoiceLifecycleDetail } from '@/src/services/collectionsInvoiceHistory';
 import { requireAdminSession } from '@/src/lib/auth/guards';
+import { assertAdminFinancialInvoiceAccess } from '@/src/lib/auth/pgAccess';
 import { DEPOSIT_EXPRESS_RETURN_PATH } from '@/src/lib/deposits/depositExpressLinks';
 import { EXPRESS_SALE_RETURN_PATH } from '@/src/lib/expressBooking/expressSaleLinks';
 import { residentProfileHref } from '@/src/lib/billing/residentBillingLinks';
@@ -51,6 +52,11 @@ export default async function InvoiceDetailPage({
         ? '← Resident billing'
         : '← All invoices';
   const session = await requireAdminSession('/admin/invoices');
+  const inScope = await assertAdminFinancialInvoiceAccess(session, invoiceId).then(
+    () => true,
+    () => false,
+  );
+  if (!inScope) notFound();
   const [document, voidCaps, cashEligibility, shareToken] = await Promise.all([
     getInvoiceDocumentDetail(invoiceId),
     getInvoiceVoidCapabilities(invoiceId),

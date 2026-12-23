@@ -4,6 +4,7 @@ import { db } from '@/src/db/client';
 import { checkoutSettlements, vacatingRequests } from '@/src/db/schema';
 import { getAdminSession } from '@/src/lib/auth/session';
 import { adminHasPermission } from '@/src/lib/auth/roles';
+import { AdminPgAccessError, assertAdminCheckoutSettlementScope } from '@/src/lib/auth/pgAccess';
 import { calculateCheckoutElectricity } from '@/src/lib/checkout/electricitySettlementCalc';
 import { bookingRoomId } from '@/src/lib/checkout/electricitySettlement';
 import { buildRoomElectricityCheckoutAllocationForVacating } from '@/src/services/roomElectricityCheckout';
@@ -23,6 +24,14 @@ export async function GET(
   }
 
   const { id: settlementId } = await ctx.params;
+  try {
+    await assertAdminCheckoutSettlementScope(session, settlementId);
+  } catch (err) {
+    if (err instanceof AdminPgAccessError) {
+      return Response.json({ ok: false, error: err.message }, { status: 403 });
+    }
+    throw err;
+  }
   const previousReading = Number(req.nextUrl.searchParams.get('previousReading'));
   const currentReading = Number(req.nextUrl.searchParams.get('currentReading'));
   const ratePerUnitInr = Number(req.nextUrl.searchParams.get('ratePerUnitInr'));

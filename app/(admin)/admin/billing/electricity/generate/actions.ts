@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { requireAdminPermission } from '@/src/lib/auth/guards';
+import { assertAdminRoomScope } from '@/src/lib/auth/pgAccess';
 import { loadPgElectricityRoomGenerationPreview } from '@/src/lib/billing/pgElectricityGenerationPreview';
 import type { PgElectricityRoomGenerationPreview } from '@/src/lib/billing/pgElectricityGenerationPreviewPure';
 import { createElectricityBill } from '@/src/services/electricityBilling';
@@ -43,8 +44,9 @@ export async function previewPgElectricityRoomGenerationAction(input: {
   ratePerUnitPaise: number;
 }): Promise<PgElectricityPreviewResult> {
   try {
-    await requireAdminPermission('electricity:write');
+    const admin = await requireAdminPermission('electricity:write');
     if (!input.roomId) return { ok: false, message: 'Room is required.' };
+    await assertAdminRoomScope(admin, input.roomId);
     if (!Number.isFinite(input.previousReadingUnits) || !Number.isFinite(input.currentReadingUnits)) {
       return { ok: false, message: 'Enter valid meter readings.' };
     }
@@ -85,6 +87,10 @@ export async function generateSelectedElectricityBillsAction(input: {
     if (!input.pgId) return { ok: false, message: 'Select a PG.' };
     if (!Array.isArray(input.rooms) || input.rooms.length === 0) {
       return { ok: false, message: 'Select at least one room with a current reading.' };
+    }
+    // Check every room before writing any bill.
+    for (const room of input.rooms) {
+      if (room.roomId) await assertAdminRoomScope(admin, room.roomId);
     }
 
     const results: PgElectricityGenerateRoomResult[] = [];

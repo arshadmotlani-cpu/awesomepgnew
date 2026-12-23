@@ -1,3 +1,4 @@
+import { assertAdminVacatingRequestAccess } from '@/src/lib/auth/pgAccess';
 import { getAdminSession } from '@/src/lib/auth/session';
 import {
   loadSettlementStatementPdfBytes,
@@ -15,6 +16,16 @@ export async function GET(
   const session = await getAdminSession();
   if (!session) {
     return Response.json({ ok: false, message: 'Sign in required.' }, { status: 401 });
+  }
+
+  if (session.role !== 'super_admin') {
+    const allowed = await assertAdminVacatingRequestAccess(session, requestId).then(
+      () => true,
+      () => false,
+    );
+    if (!allowed) {
+      return Response.json({ ok: false, message: 'Access denied.' }, { status: 403 });
+    }
   }
 
   try {

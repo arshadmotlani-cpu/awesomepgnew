@@ -3,7 +3,7 @@
 import { randomUUID } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
 import { requireAdminPermission } from '@/src/lib/auth/guards';
-import { assertAdminBookingAccess } from '@/src/lib/auth/pgAccess';
+import { assertAdminBookingAccess, assertAdminResidentScope } from '@/src/lib/auth/pgAccess';
 import { revalidateFinancialViews } from '@/src/lib/billing/revalidateFinancialViews';
 import { maxNoticeDeduction } from '@/src/services/billing';
 import type { CustomChargeKind } from '@/src/services/customCharges';
@@ -185,6 +185,8 @@ export async function quickAdvanceDepositAction(input: {
     const amountPaise = Math.round(input.amountInr * 100);
     if (amountPaise <= 0) return { ok: false, error: 'Amount must be greater than zero.' };
 
+    await assertAdminResidentScope(session, input.customerId, bookingId);
+
     await recordAdvanceDeposit({
       bookingId,
       customerId: input.customerId,
@@ -214,6 +216,7 @@ export async function quickOfflineDepositAction(input: {
       return { ok: false, error: 'No booking found — assign a bed or create a booking first.' };
     }
     await assertAdminBookingAccess(session, bookingId);
+    await assertAdminResidentScope(session, input.customerId, bookingId);
     const amountPaise = Math.round(input.amountInr * 100);
     if (amountPaise <= 0) return { ok: false, error: 'Amount must be greater than zero.' };
     if (!input.reason.trim()) return { ok: false, error: 'Reason is required.' };
@@ -241,11 +244,12 @@ export async function quickCreateRentInvoiceAction(input: {
   amountInr: number;
 }): Promise<QuickActionResult> {
   try {
-    await requireAdminPermission('rent:write');
+    const session = await requireAdminPermission('rent:write');
     const bookingId = await resolveQuickActionBookingId(input.customerId, input.bookingId);
     if (!bookingId) {
       return { ok: false, error: 'No booking found — assign a bed before creating rent invoices.' };
     }
+    await assertAdminResidentScope(session, input.customerId, bookingId);
     const amountPaise = Math.round(input.amountInr * 100);
     if (amountPaise <= 0) return { ok: false, error: 'Amount must be greater than zero.' };
     if (!/^\d{4}-\d{2}(-\d{2})?$/.test(input.billingMonth)) {
@@ -284,6 +288,7 @@ export async function quickExpressSaleAction(input: {
   try {
     const session = await requireAdminPermission('payments:write');
     const bookingId = await resolveQuickActionBookingId(input.customerId, input.bookingId);
+    await assertAdminResidentScope(session, input.customerId, bookingId);
     const amountPaise = Math.round(input.amountInr * 100);
     if (amountPaise <= 0) return { ok: false, error: 'Amount must be greater than zero.' };
 
@@ -620,6 +625,7 @@ export async function requestRemainingDepositAction(input: {
     if (!bookingId) {
       return { ok: false, error: 'No booking found for deposit link.' };
     }
+    await assertAdminResidentScope(session, input.customerId, bookingId);
     const amountPaise = Math.round(input.amountInr * 100);
     if (amountPaise <= 0) {
       return { ok: false, error: 'Amount must be greater than zero.' };

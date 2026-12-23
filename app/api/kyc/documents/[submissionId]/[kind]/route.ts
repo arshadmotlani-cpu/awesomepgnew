@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm';
 import { db } from '@/src/db/client';
 import { kycSubmissions } from '@/src/db/schema';
 import { getAdminSession, getCustomerSession } from '@/src/lib/auth/session';
+import { adminCanReviewKycSubmission } from '@/src/services/kycAdminAccess';
 import { resolveKycDocumentResponse } from '@/src/lib/kyc/storage';
 
 const KIND_TO_FIELD = {
@@ -40,8 +41,7 @@ export async function GET(
   const customerSession = await getCustomerSession();
   const adminSession = await getAdminSession();
   const isOwner = customerSession?.customerId === sub.customerId;
-  const isAdmin = Boolean(adminSession);
-  if (!isOwner && !isAdmin) {
+  if (!isOwner && !(adminSession && (await adminCanReviewKycSubmission(adminSession, sub.id)))) {
     return Response.json({ error: 'Forbidden.' }, { status: 403 });
   }
 

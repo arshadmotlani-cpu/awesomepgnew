@@ -13,6 +13,9 @@ export async function GET() {
   if (!session) {
     return NextResponse.json({ ok: false, error: 'Unauthorized' }, { status: 401 });
   }
+  if (session.role !== 'super_admin') {
+    return NextResponse.json({ ok: false, error: 'Forbidden' }, { status: 403 });
+  }
 
   const issues = await auditBookingStayDateIntegrity();
   const uniqueResidents = new Set(issues.map((i) => i.customerId));

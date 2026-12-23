@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { requireAdminPermission } from '@/src/lib/auth/guards';
+import { assertAdminResidentScope } from '@/src/lib/auth/pgAccess';
 import { recordAdvanceDeposit } from '@/src/services/deposits';
 import { resolveBookingIdForCustomer } from '@/src/services/residentAdmin';
 
@@ -24,6 +25,8 @@ export async function recordAdvanceDepositAction(input: {
         error: 'No booking found — create a booking or assign a bed first.',
       };
     }
+
+    await assertAdminResidentScope(session, input.customerId, bookingId);
 
     await recordAdvanceDeposit({
       bookingId,

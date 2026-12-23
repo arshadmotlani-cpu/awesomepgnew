@@ -2,12 +2,14 @@
 
 import { revalidatePath } from 'next/cache';
 import { requireAdminPermission } from '@/src/lib/auth/guards';
+import { assertAdminAllPgsScope } from '@/src/lib/auth/pgAccess';
 import { dispatchSafeRepairs } from '@/src/lib/health/repairEngine';
 import { formatPostgresError } from '@/src/lib/db/postgresError';
 
 export async function runBrainIssueRepairAction(fingerprint: string) {
-  await requireAdminPermission('payments:write');
+  const session = await requireAdminPermission('payments:write');
   try {
+    await assertAdminAllPgsScope(session);
     const result = await dispatchSafeRepairs({
       trigger: 'ui',
       onlyFingerprint: fingerprint,
@@ -22,8 +24,9 @@ export async function runBrainIssueRepairAction(fingerprint: string) {
 }
 
 export async function runAllSafeBrainRepairsAction() {
-  await requireAdminPermission('payments:write');
+  const session = await requireAdminPermission('payments:write');
   try {
+    await assertAdminAllPgsScope(session);
     const { runAllBrainIntegrityAudits } = await import('@/src/lib/health/healthBrain');
     await runAllBrainIntegrityAudits({
       runSafeRepairs: true,

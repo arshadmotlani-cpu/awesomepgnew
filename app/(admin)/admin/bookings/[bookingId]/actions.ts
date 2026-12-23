@@ -7,7 +7,12 @@ import { db } from '@/src/db/client';
 import { bookings, stayExtensions } from '@/src/db/schema';
 import { requireAdminPermission } from '@/src/lib/auth/guards';
 import { sanitizeBedStatusError } from '@/src/lib/bedOccupancyCheck';
-import { assertAdminBookingAccess, assertAdminBookingCodeAccess } from '@/src/lib/auth/pgAccess';
+import {
+  AdminPgAccessError,
+  assertAdminBookingAccess,
+  assertAdminBookingCodeAccess,
+  assertAdminStayExtensionScope,
+} from '@/src/lib/auth/pgAccess';
 import { adminHasPermission } from '@/src/lib/auth/roles';
 import {
   cancelBooking,
@@ -297,6 +302,12 @@ export async function adminCancelExtensionAction(
   }
   const reason = String(formData.get('reason') ?? '').trim();
   const admin = await requireAdminPermission('extensions:write');
+  try {
+    await assertAdminStayExtensionScope(admin, extensionId);
+  } catch (err) {
+    if (err instanceof AdminPgAccessError) return { status: 'error', message: err.message };
+    throw err;
+  }
   const r = await cancelPendingExtension({
     extensionId,
     actor: { kind: 'admin', adminId: admin.adminId },

@@ -11,7 +11,15 @@ import {
 } from '@/src/lib/billing/bookingMoneyBalances';
 import type { PendingPaymentReviewItem } from '@/src/lib/operations/paymentReviewTypes';
 import type { AdminSession } from '@/src/lib/auth/session';
-import { adminCanAccessPg } from '@/src/lib/auth/roles';
+import {
+  AdminPgAccessError,
+  assertAdminCanAccessPg,
+  assertAdminElectricityInvoiceScope,
+  assertAdminPaymentLinkScope,
+  assertAdminPaymentRecordScope,
+  assertAdminRentInvoiceScope,
+  assertAdminStayExtensionScope,
+} from '@/src/lib/auth/pgAccess';
 import type { AdminPaymentAllocationInput } from '@/src/services/qrPayments';
 import { reviewPaymentRecord } from '@/src/services/qrPayments';
 import { applyElectricityAllocationForBooking } from '@/src/services/paymentAllocation';
@@ -375,8 +383,23 @@ export async function approvePaymentProofWithAllocation(
   const validation = validatePaymentProofAllocation(input.allocation);
   if (!validation.ok) return { ok: false, message: validation.reason };
 
-  if (!adminCanAccessPg({ role: session.role, pgScope: session.pgScope }, input.pgId)) {
-    return { ok: false, message: 'Access denied.' };
+  try {
+    // The browser's pgId is not proof: check the PG of the record being approved.
+    const assertRecordScope = {
+      qr: assertAdminPaymentRecordScope,
+      rent: assertAdminRentInvoiceScope,
+      electricity: assertAdminElectricityInvoiceScope,
+      deposit_link: assertAdminPaymentLinkScope,
+      extension: assertAdminStayExtensionScope,
+    }[input.kind as string];
+    if (!assertRecordScope) {
+      return { ok: false, message: 'Unsupported payment type for allocation.' };
+    }
+    assertAdminCanAccessPg(session, input.pgId);
+    await assertRecordScope(session, input.entityId);
+  } catch (err) {
+    if (err instanceof AdminPgAccessError) return { ok: false, message: 'Access denied.' };
+    throw err;
   }
 
   switch (input.kind) {

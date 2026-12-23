@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { requireAdminPermission } from '@/src/lib/auth/guards';
+import { assertAdminResidentScope } from '@/src/lib/auth/pgAccess';
 import {
   generateInvoiceFromSsot,
   type GenerateInvoiceKind,
@@ -45,6 +46,8 @@ export async function generateResidentInvoiceAction(
         : undefined;
 
     if (!customerId) return { status: 'error', message: 'Missing resident.' };
+
+    await assertAdminResidentScope(session, customerId);
 
     const result = await generateInvoiceFromSsot({
       customerId,
