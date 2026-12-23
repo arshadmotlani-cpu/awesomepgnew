@@ -5,6 +5,21 @@
 
 ---
 
+## 2026-12-23 (room-change pay-all deposit invoice)
+
+### Fixed
+- "Pay all" for a room change recorded the deposit in the ledger but left the deposit invoice open, so the same deposit could be paid and recorded a second time. The deposit invoice is now marked paid. Ledger entries are unchanged.
+
+### Tests
+- `tests/unit/payAllDepositChildInvoice.test.ts`; behaviour also checked once against a disposable local database.
+
+### Open
+- Existing records are not changed. APG-2026-0108 has two deposit collections and needs a bank check before any correction.
+- Individual payment links stay "active" after a pay-all settles the same charges.
+- A resident who pays a component and then the pay-all is still not credited automatically for rent or fee lines.
+
+---
+
 ## 2026-12-23 (upload inputs, room-change meter step, outdated tests)
 
 ### Fixed

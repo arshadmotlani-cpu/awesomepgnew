@@ -67,6 +67,11 @@ async function applyLinePayment(
       relatedPaymentId: providerPaymentId,
     });
     await syncDepositCollectionFromLedger(bookingId);
+    // A pay-all deposit line points at its own deposit invoice. Settle that invoice too,
+    // otherwise it stays payable and the resident can be charged the deposit twice.
+    if (line.sourceTable === 'financial_invoices' && line.sourceId) {
+      await markDepositChildInvoicePaid(line.sourceId, amountPaise);
+    }
     return;
   }
 
@@ -81,6 +86,32 @@ async function applyLinePayment(
       throw new Error(result.error);
     }
   }
+}
+
+/** Status only: the caller has already written the deposit ledger entry. */
+async function markDepositChildInvoicePaid(invoiceId: string, amountPaise: number): Promise<void> {
+  const [child] = await db
+    .select()
+    .from(financialInvoices)
+    .where(eq(financialInvoices.id, invoiceId))
+    .limit(1);
+  if (!child || ['paid', 'cancelled', 'refunded'].includes(child.status)) return;
+
+  const paidPaise = Math.min(
+    child.amountPaise,
+    Number(child.breakdown?.paidPaise ?? 0) + amountPaise,
+  );
+  const status = paidPaise >= child.amountPaise ? 'paid' : 'partial';
+
+  await db
+    .update(financialInvoices)
+    .set({
+      status,
+      paidAt: status === 'paid' ? new Date() : child.paidAt,
+      breakdown: { ...(child.breakdown ?? {}), paidPaise },
+      updatedAt: new Date(),
+    })
+    .where(eq(financialInvoices.id, invoiceId));
 }
 
 /** Apply payment to all breakdown lines on a financial invoice. */
