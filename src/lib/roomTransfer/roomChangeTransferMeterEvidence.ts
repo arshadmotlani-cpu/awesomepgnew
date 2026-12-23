@@ -8,7 +8,6 @@ import {
   auditLog,
   bedReservations,
   beds,
-  floors,
   roomChangeRequests,
   roomTransferMeterReadings,
   rooms,
