@@ -5,6 +5,22 @@
 
 ---
 
+## 2026-12-23 (Platform: invitations never replace a password)
+
+### Security
+- Accepting an invitation for an email that already has an account reset that account's password, so anyone holding the link could take it over. It also reactivated a suspended account. Now the holder must be signed in as that account or enter its current password, and the password is never changed. Attempts are rate-limited.
+- A password-less account that belongs to another organization can no longer be claimed through a second organization's invitation.
+- Accepting no longer replaces an existing salon login password.
+
+### Changed
+- A person with a salon employee record in one organization cannot accept an invitation to a second. Before, acceptance moved their record out of the first salon. Multi-salon employees need a design decision.
+- Fixed: a successful acceptance showed the error "NEXT_REDIRECT" instead of opening the sign-in page.
+
+### Test
+- `tests/integration/invitationAccountSecurity.test.ts` (`INVITE_DB_TEST=1` with local test databases).
+
+---
+
 ## 2026-12-23 (PG: a stuck room transfer is flagged, never expired)
 
 ### Changed
@@ -369,23 +385,18 @@ See [[AWESOME_PG_MASTER_DOCUMENTATION]] for Phase 1–5.5 baseline (schema, bill
 [[CURRENT_STATE]] · [[BUGS]] · [[DECISIONS]] · [[AI_CONTEXT]]
 
 <!-- DOC_SYNC_PENDING_START -->
-### Pending pre-commit sync · 2026-12-23 15:59:46 UTC
+### Pending pre-commit sync · 2026-12-23 16:02:35 UTC
 
-**Areas touched:** [[ROUTES]], [[Billing]]
+**Areas touched:** [[ROUTES]]
 
 **Docs flagged for review:**
-- `ARCHITECTURE.md` — review for accuracy
 - `CHANGELOG.md` — review for accuracy
-- `PROJECT/features.md` — review for accuracy
 - `ROUTES.md` — review for accuracy
 - `SYSTEM/CURRENT_STATE.md` — review for accuracy
-- `SYSTEM/WORKFLOWS.md` — review for accuracy
 
-**Staged code files (4):**
-- `app/(admin)/admin/room-change-actions.ts`
-- `app/(admin)/admin/room-transfers/page.tsx`
-- `app/(customer)/account/resident/room-change-actions.ts`
-- `src/lib/billing/rentPricingSsot.ts`
+**Staged code files (2):**
+- `app/(platform)/platform/auth/accept-invite/accept-invite-form.tsx`
+- `app/(platform)/platform/auth/accept-invite/page.tsx`
 
 **Changed:**
 - _(auto)_ Pre-commit doc sync — expand FEATURES/WORKFLOWS/DATABASE sections if behavior changed

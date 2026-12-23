@@ -1,8 +1,11 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { checkLoginRateLimit } from '@/src/hair/lib/auth/loginRateLimit';
 import { requirePlatformAdminPage } from '@/src/platform/lib/auth/guards';
+import { getPlatformSession } from '@/src/platform/lib/auth/session';
 import {
   acceptInvitation,
   clearOrganizationCustomAnnualPrice,
@@ -239,15 +242,22 @@ export async function acceptInviteAction(
   _prev: AcceptInviteState,
   formData: FormData,
 ): Promise<AcceptInviteState> {
+  // The form checks an existing account's password, so limit guesses like a login.
+  const ip = (await headers()).get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'unknown';
+  if (!checkLoginRateLimit(`invite:${ip}`).allowed) {
+    return { error: 'Too many attempts. Try again later.' };
+  }
   try {
+    const session = await getPlatformSession();
     await acceptInvitation({
       token: String(formData.get('token') ?? ''),
       fullName: String(formData.get('fullName') ?? ''),
       mobile: String(formData.get('mobile') ?? ''),
       password: String(formData.get('password') ?? ''),
+      signedInUserId: session?.userId ?? null,
     });
-    redirect('/platform/auth/login');
   } catch (error) {
     return { error: error instanceof Error ? error.message : 'Could not accept invitation' };
   }
+  redirect('/platform/auth/login');
 }

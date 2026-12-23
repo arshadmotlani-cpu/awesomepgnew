@@ -10,11 +10,13 @@ export function AcceptInviteForm({
   email,
   organizationName,
   accessRole,
+  hasAccount,
 }: {
   token: string;
   email: string;
   organizationName: string | null;
   accessRole: string;
+  hasAccount: boolean;
 }) {
   const [state, formAction, pending] = useActionState(acceptInviteAction, initialState);
 
@@ -34,14 +36,22 @@ export function AcceptInviteForm({
           <input name="mobile" className="plt-input" />
         </label>
         <label className="grid gap-2 text-sm">
-          <span className="text-[var(--plt-text-muted)]">Password</span>
+          <span className="text-[var(--plt-text-muted)]">
+            {hasAccount ? 'Current password' : 'Password'}
+          </span>
           <input
             name="password"
             type="password"
-            minLength={8}
+            autoComplete={hasAccount ? 'current-password' : 'new-password'}
+            minLength={hasAccount ? undefined : 8}
             required
             className="plt-input"
           />
+          {hasAccount ? (
+            <span className="text-xs text-[var(--plt-text-muted)]">
+              You already have an account. Accepting will not change your password.
+            </span>
+          ) : null}
         </label>
         {state.error ? (
           <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">

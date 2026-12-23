@@ -37,6 +37,22 @@ export type SalonTeamInvitationRow = {
 };
 
 /** Whether any platform account, in any organization, already uses this email. */
+/** True when the email already signs in with a password that must be kept. */
+export async function platformAccountHasPassword(email: string): Promise<boolean> {
+  if (!hasPlatformDatabaseUrl()) return false;
+  const { db, close } = createPlatformClient({ max: 1 });
+  try {
+    const [row] = await db
+      .select({ passwordHash: platformUsers.passwordHash })
+      .from(platformUsers)
+      .where(eq(platformUsers.email, email.trim().toLowerCase()))
+      .limit(1);
+    return Boolean(row?.passwordHash);
+  } finally {
+    await close();
+  }
+}
+
 export async function platformAccountExists(email: string): Promise<boolean> {
   if (!hasPlatformDatabaseUrl()) return false;
   const { db, close } = createPlatformClient({ max: 1 });

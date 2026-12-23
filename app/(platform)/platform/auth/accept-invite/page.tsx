@@ -1,4 +1,5 @@
 import { getInvitationByToken } from '@/src/platform/services/admin';
+import { platformAccountHasPassword } from '@/src/platform/services/salonTeam';
 import { AcceptInviteForm } from './accept-invite-form';
 
 type Props = { searchParams: Promise<{ token?: string }> };
@@ -19,6 +20,7 @@ export default async function AcceptPlatformInvitePage({ searchParams }: Props) 
               email={invite.email}
               organizationName={invite.organizationName}
               accessRole={invite.accessRole}
+              hasAccount={await platformAccountHasPassword(invite.email)}
             />
           ) : (
             <p className="mt-2 text-sm text-red-600">Invitation token is missing or invalid.</p>

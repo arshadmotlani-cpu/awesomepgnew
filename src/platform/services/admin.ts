@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { and, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
-import { hashPassword, randomToken } from '@/src/lib/auth/crypto';
+import { hashPassword, verifyPassword, randomToken } from '@/src/lib/auth/crypto';
 import { hairDb } from '@/src/hair/db/client';
 import { fyhSettings } from '@/src/hair/db/schema/settings';
 import { fyhOrgCustomerSequences, fyhOrgInvoiceSequences } from '@/src/hair/db/schema/saas';
@@ -24,6 +24,7 @@ import {
   type PlatformUserStatus,
 } from '@/src/platform/db/schema';
 import { hasPlatformDatabaseUrl } from '@/src/platform/lib/db/env';
+import { invitationAcceptanceError } from '@/src/platform/lib/invitationAccount';
 import { allocateUniqueOrgSlug } from '@/src/platform/lib/orgSlug';
 import {
   customSalonAnnualPlanLimits,
@@ -610,7 +611,8 @@ async function ensureHairLoginEmployee(args: {
         fullName: args.fullName,
         email: args.email,
         mobile: args.mobile?.trim() || null,
-        passwordHash: args.passwordHash ?? employee.passwordHash,
+        // An existing password is never replaced.
+        passwordHash: employee.passwordHash ?? args.passwordHash,
         canLogin: true,
         status: 'active',
         updatedAt: new Date(),
@@ -834,10 +836,12 @@ export async function acceptInvitation(input: {
   fullName: string;
   mobile?: string | null;
   password: string;
+  /** Platform user of the current session, if any — proves ownership of that account. */
+  signedInUserId?: string | null;
 }): Promise<{ userId: string; organizationId: string | null }> {
   const token = input.token.trim();
   if (!token) throw new Error('Invitation token is required');
-  const passwordHash = hashPassword(input.password);
+  let accountPasswordHash: string | null = null;
   const { db, close } = createPlatformClient({ max: 1 });
   let acceptedUserId: string | null = null;
   let acceptedOrganizationId: string | null = null;
@@ -847,6 +851,7 @@ export async function acceptInvitation(input: {
         .select()
         .from(platformInvitations)
         .where(eq(platformInvitations.token, token))
+        .for('update')
         .limit(1);
       if (!invite) throw new Error('Invitation not found');
       if (invite.status !== 'pending') throw new Error('Invitation is no longer active');
@@ -854,12 +859,54 @@ export async function acceptInvitation(input: {
 
       const email = invite.email.trim().toLowerCase();
       let [user] = await tx.select().from(platformUsers).where(eq(platformUsers.email, email)).limit(1);
+      let otherOrganizationIds: string[] = [];
+      let employeeInAnotherOrganization = false;
+      let isPlatformAdmin = false;
+      if (user) {
+        const memberships = await tx
+          .select({ organizationId: platformMemberships.organizationId })
+          .from(platformMemberships)
+          .where(eq(platformMemberships.userId, user.id));
+        const employees = await hairDb
+          .select({ organizationId: wfEmployees.organizationId })
+          .from(wfEmployees)
+          .where(eq(wfEmployees.userId, user.id));
+        const elsewhere = (id: string | null): id is string =>
+          Boolean(id) && id !== invite.organizationId;
+        employeeInAnotherOrganization = employees.some((row) => elsewhere(row.organizationId));
+        otherOrganizationIds = [...memberships, ...employees]
+          .map((row) => row.organizationId)
+          .filter(elsewhere);
+        const [superRow] = await tx
+          .select({ id: platformMembershipsSuper.id })
+          .from(platformMembershipsSuper)
+          .where(eq(platformMembershipsSuper.userId, user.id))
+          .limit(1);
+        isPlatformAdmin = Boolean(superRow);
+      }
+      const refusal = invitationAcceptanceError(
+        {
+          account: user
+            ? { id: user.id, status: user.status, hasPassword: Boolean(user.passwordHash) }
+            : null,
+          signedInUserId: input.signedInUserId ?? null,
+          passwordMatches: Boolean(
+            user?.passwordHash && verifyPassword(input.password, user.passwordHash),
+          ),
+          isPlatformAdmin,
+          otherOrganizationIds,
+          employeeInAnotherOrganization,
+        },
+        input.password,
+      );
+      if (refusal) throw new Error(refusal);
+
       if (!user) {
         const [created] = await tx
           .insert(platformUsers)
           .values({
             email,
-            passwordHash,
+            passwordHash: hashPassword(input.password),
             status: 'active',
           })
           .returning();
@@ -868,7 +915,8 @@ export async function acceptInvitation(input: {
         const [updated] = await tx
           .update(platformUsers)
           .set({
-            passwordHash,
+            // Set a first password only; an existing one is left exactly as it is.
+            ...(user.passwordHash ? {} : { passwordHash: hashPassword(input.password) }),
             status: 'active',
             updatedAt: new Date(),
           })
@@ -876,6 +924,7 @@ export async function acceptInvitation(input: {
           .returning();
         user = updated!;
       }
+      accountPasswordHash = user.passwordHash;
 
       if (invite.organizationId) {
         const [membership] = await tx
@@ -968,7 +1017,7 @@ export async function acceptInvitation(input: {
         fullName: input.fullName.trim(),
         email: user?.email ?? '',
         mobile: input.mobile,
-        passwordHash,
+        passwordHash: accountPasswordHash,
         accessRole: (membership?.accessRole ?? membership?.role ?? 'staff') as PlatformMembershipRole,
       });
     } finally {
