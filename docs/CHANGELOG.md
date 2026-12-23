@@ -28,7 +28,7 @@
 - Pay data is no longer sent to non-owners (staff profile props, revenue dashboard staff pay, commission and incentive forms, staff QR route).
 
 ### Behaviour change for Managers
-- Rights they held only through the super_admin promotion are gone (settings and service pricing, team attendance and corrections, imports). The Owner can grant the non-salary, non-permission ones under Additional Rights.
+- Rights they held only through the super_admin promotion are gone (settings and service pricing, team attendance and corrections, imports). The Owner can re-grant settings and service editing under Additional Rights (Configuration). Team attendance, corrections and imports have no toggle there. Salary toggles shown there have no effect for non-owners.
 
 ### Open
 - Accepting a platform invitation replaces the password of an existing account. Closed for Manager invites; still present for Owner invites.
