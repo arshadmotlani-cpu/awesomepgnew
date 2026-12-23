@@ -31,7 +31,11 @@ import { isTransferClosingReadingVerified } from '@/src/lib/roomTransfer/roomCha
 import { roomTransferMeterReadingsReady } from '@/src/lib/roomTransfer/roomChangeTransferMeterSchema';
 import { firstOfMonth } from '@/src/services/billing';
 import { resolveRoomPreviousMeterReading } from '@/src/services/roomMeterReadingSsot';
-import { tryCompleteRoomChangeRequest } from '@/src/services/roomTransferLifecycle';
+import { roomTransferNeedsIntervention } from '@/src/lib/roomTransfer/roomTransferIntervention';
+import {
+  cancelRoomChangeRequest,
+  tryCompleteRoomChangeRequest,
+} from '@/src/services/roomTransferLifecycle';
 
 const CLOSED_STATES = ['COMPLETED', 'CANCELLED', 'EXPIRED', 'FAILED'] as const;
 
@@ -63,6 +67,7 @@ function selectTransfers(requestId?: string) {
       requestedShiftDate: roomChangeRequests.requestedShiftDate,
       transferMeterLogId: roomChangeRequests.transferMeterLogId,
       workflowState: roomChangeRequests.workflowState,
+      expiresAt: roomChangeRequests.expiresAt,
       customerName: customers.fullName,
       pgName: pgs.name,
       fromPgId: fromFloor.pgId,
@@ -100,6 +105,7 @@ export type PendingRoomTransfer = {
   scheduledTransferDate: string;
   dueNow: boolean;
   verified: boolean;
+  needsIntervention: boolean;
   closingBaselineUnits: number;
   openingBaselineUnits: number;
   residentReading: { units: number; submittedAt: Date; photoHref: string | null } | null;
@@ -128,7 +134,7 @@ export async function listPendingRoomTransfers(
     .orderBy(desc(roomTransferMeterReadings.createdAt));
 
   const today = toIstParts(new Date()).dateYmd;
-  return Promise.all(
+  const pending = await Promise.all(
     rows.map(async (row) => {
       const scheduled = row.expectedTransferDate ?? row.requestedShiftDate;
       const latest = submissions.find((s) => s.roomChangeRequestId === row.id);
@@ -147,6 +153,14 @@ export async function listPendingRoomTransfers(
         scheduledTransferDate: scheduled,
         dueNow: today >= scheduled,
         verified,
+        needsIntervention: roomTransferNeedsIntervention({
+          crossRoom: true,
+          readingVerified: verified,
+          expiresAt: row.expiresAt,
+          scheduledTransferDate: scheduled,
+          todayIst: today,
+          now: new Date(),
+        }),
         closingBaselineUnits: closing.previousReadingUnits,
         openingBaselineUnits: opening.previousReadingUnits,
         residentReading: latest
@@ -161,6 +175,29 @@ export async function listPendingRoomTransfers(
       };
     }),
   );
+  return pending.sort((a, b) => Number(b.needsIntervention) - Number(a.needsIntervention));
+}
+
+/** Cancels an open transfer. Submitted readings, photos and meter records are kept. */
+export async function cancelRoomTransferByStaff(
+  session: AdminSession,
+  input: { requestId: string; reason: string },
+): Promise<{ ok: true } | { ok: false; message: string }> {
+  if (!canVerifyRoomTransfers(session)) {
+    return { ok: false, message: 'You do not have permission to cancel room transfers.' };
+  }
+  const reason = input.reason.trim().slice(0, 500);
+  if (!reason) return { ok: false, message: 'Enter a reason for cancelling.' };
+  const [row] = await selectTransfers(input.requestId);
+  if (!row || !canAccessBothPgs(session, row.fromPgId, row.toPgId)) {
+    return { ok: false, message: 'Room change request not found.' };
+  }
+  return cancelRoomChangeRequest({
+    requestId: row.id,
+    actorType: 'admin',
+    actorId: session.adminId,
+    reason,
+  });
 }
 
 export async function getRoomTransferReadingImage(

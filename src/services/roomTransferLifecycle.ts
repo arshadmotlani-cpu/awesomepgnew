@@ -46,6 +46,7 @@ import {
   revalidateReservationLifecycleViews,
 } from '@/src/lib/occupancyRevalidate';
 import { scheduleAvailabilityCacheInvalidation } from '@/src/lib/cache/invalidateAvailability';
+import { roomTransferNeedsIntervention } from '@/src/lib/roomTransfer/roomTransferIntervention';
 import {
   appendRoomChangeEvent,
   processRoomChangeEvents,
@@ -235,7 +236,13 @@ export async function expireRoomChangeRequest(
         bedId: request.toBedId,
       };
     }
-    // A resident who has sent their reading is waiting on staff — do not expire them.
+    // A cross-room move waits on a meter reading and staff verification, and a resident
+    // who has sent a reading is waiting on staff. Neither is ever expired automatically.
+    const bedRooms = await tx
+      .select({ roomId: beds.roomId })
+      .from(beds)
+      .where(inArray(beds.id, [request.fromBedId, request.toBedId]));
+    const crossRoom = new Set(bedRooms.map((bed) => bed.roomId)).size > 1;
     const [submitted] = readingsReady
       ? await tx
           .select({ id: roomTransferMeterReadings.id })
@@ -243,7 +250,7 @@ export async function expireRoomChangeRequest(
           .where(eq(roomTransferMeterReadings.roomChangeRequestId, requestId))
           .limit(1)
       : [];
-    if (submitted) {
+    if (crossRoom || submitted) {
       return {
         kind: 'unchanged' as const,
         bookingId: request.bookingId,
@@ -319,7 +326,10 @@ export async function expireRoomChangeRequest(
   });
 
   if (result.kind === 'missing') return { ok: false, message: 'Request not found.' };
-  if (result.kind === 'unchanged') return { ok: true, status: 'unchanged' };
+  if (result.kind === 'unchanged') {
+    await flagRoomTransferForIntervention(requestId, now);
+    return { ok: true, status: 'unchanged' };
+  }
   const financials = await closeUnpaidRoomChangeFinancials(
     requestId,
     'Room-change payment window expired',
@@ -336,6 +346,78 @@ export async function expireRoomChangeRequest(
   await revalidateReservationLifecycleForBookingId(result.bookingId);
   scheduleAdminNotificationSync();
   return { ok: true, status: 'expired' };
+}
+
+/** Puts a stuck cross-room transfer in front of staff. Changes nothing on the request. */
+export async function flagRoomTransferForIntervention(
+  requestId: string,
+  now = new Date(),
+): Promise<boolean> {
+  const [row] = await db
+    .select({
+      fromBedId: roomChangeRequests.fromBedId,
+      toBedId: roomChangeRequests.toBedId,
+      customerId: roomChangeRequests.customerId,
+      workflowState: roomChangeRequests.workflowState,
+      expiresAt: roomChangeRequests.expiresAt,
+      expectedTransferDate: roomChangeRequests.expectedTransferDate,
+      requestedShiftDate: roomChangeRequests.requestedShiftDate,
+      transferMeterLogId: roomChangeRequests.transferMeterLogId,
+      pgId: floors.pgId,
+    })
+    .from(roomChangeRequests)
+    .innerJoin(beds, eq(beds.id, roomChangeRequests.fromBedId))
+    .innerJoin(rooms, eq(rooms.id, beds.roomId))
+    .innerJoin(floors, eq(floors.id, rooms.floorId))
+    .where(eq(roomChangeRequests.id, requestId))
+    .limit(1);
+  if (!row || ['COMPLETED', 'CANCELLED', 'EXPIRED', 'FAILED'].includes(row.workflowState)) {
+    return false;
+  }
+  const scheduled = row.expectedTransferDate ?? row.requestedShiftDate;
+  const flagged = roomTransferNeedsIntervention({
+    crossRoom: await crossRoomTransferRequired(row.fromBedId, row.toBedId),
+    readingVerified: await isTransferClosingReadingVerified(requestId, row.transferMeterLogId),
+    expiresAt: row.expiresAt,
+    scheduledTransferDate: scheduled,
+    todayIst: toIstParts(now).dateYmd,
+    now,
+  });
+  if (!flagged) return false;
+
+  await upsertOpenAction({
+    actionType: 'room_transfer_approval',
+    entityType: 'room_change_request',
+    entityId: requestId,
+    residentId: row.customerId,
+    pgId: row.pgId,
+    sourceKey: `room_transfer:${requestId}`,
+    href: '/admin/room-transfers',
+    label: `Needs staff action: meter readings not verified for room transfer due ${scheduled}`,
+    priority: 'high',
+  });
+  const [alreadyLogged] = await db
+    .select({ id: auditLog.id })
+    .from(auditLog)
+    .where(
+      and(
+        eq(auditLog.entity, 'room_change_request'),
+        eq(auditLog.entityId, requestId),
+        eq(auditLog.action, 'flagged_for_intervention'),
+      ),
+    )
+    .limit(1);
+  if (!alreadyLogged) {
+    await db.insert(auditLog).values({
+      actorType: 'system',
+      actorId: null,
+      entity: 'room_change_request',
+      entityId: requestId,
+      action: 'flagged_for_intervention',
+      diff: { reason: 'meter_reading_not_verified', scheduledTransferDate: scheduled },
+    });
+  }
+  return true;
 }
 
 export async function tryCompleteRoomChangeRequest(requestId: string): Promise<{
@@ -531,6 +613,9 @@ export async function processDueScheduledRoomTransfers(): Promise<{ completed: n
       const result = await tryCompleteRoomChangeRequest(row.id);
       if (result.ok && result.status === 'completed') completed += 1;
       else if (!result.ok) errors += 1;
+      else if (result.status === 'awaiting_meter_verification') {
+        await flagRoomTransferForIntervention(row.id);
+      }
     } catch (err) {
       errors += 1;
       console.error('[room-transfer] request reconciliation failed', row.id, err);

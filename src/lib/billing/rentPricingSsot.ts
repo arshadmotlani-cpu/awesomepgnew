@@ -116,8 +116,11 @@ export async function resolveMonthlyRentPaiseForBooking(
         and(
           eq(roomChangeRequests.bookingId, bookingId),
           sql`${roomChangeRequests.workflowState} IN ('TARGET_HELD', 'PAYMENT_PENDING', 'READY_TO_TRANSFER', 'TRANSFERRING')`,
+          // An accepted move stays open until completed or cancelled, so rent keeps
+          // following the scheduled date while staff verification is pending.
           sql`(
-            ${roomChangeRequests.expiresAt} > now()
+            ${roomChangeRequests.workflowState} IN ('READY_TO_TRANSFER', 'TRANSFERRING')
+            OR ${roomChangeRequests.expiresAt} > now()
             OR (
               ${roomChangeRequests.settledAt} IS NOT NULL
               AND ${roomChangeRequests.settledAt} <= ${roomChangeRequests.expiresAt}

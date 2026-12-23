@@ -224,6 +224,7 @@ export type RoomChangeSubmitResult = {
   /** Cross-room move requires old-room meter evidence before occupancy transfer. */
   requiresTransferMeterEvidence: boolean;
   expiresAt: string;
+  needsTransferMeter: boolean;
   payAllHref: string | null;
   individual: Array<{ label: string; amountPaise: number; href: string | null; invoiceId: string }>;
   totalDuePaise: number;
@@ -287,6 +288,7 @@ export async function submitRoomChangeAction(input: {
   const transferDate = authoritativeQuote.expectedTransferDate;
   const transferMode: 'immediate' | 'scheduled' =
     scenario.mode === 'immediate' ? 'immediate' : 'scheduled';
+  const needsTransferMeter = await crossRoomTransferRequired(fromBedId, input.toBedId);
   const heldAt = new Date();
   const expiresAt = roomChangeExpiresAt(heldAt);
   const quoteHash = createHash('sha256')
@@ -350,7 +352,11 @@ export async function submitRoomChangeAction(input: {
         requestId: request.id,
         eventType: 'held',
         idempotencyKey: `room-change:${request.id}:held`,
-        payload: { expiresAt: expiresAt.toISOString(), transferDate },
+        payload: {
+          expiresAt: expiresAt.toISOString(),
+          transferDate,
+          meterRequired: needsTransferMeter,
+        },
       });
       await appendRoomChangeEvent(tx, {
         requestId: request.id,
@@ -360,6 +366,7 @@ export async function submitRoomChangeAction(input: {
           expiresAt: expiresAt.toISOString(),
           totalDuePaise: authoritativeQuote.totalDuePaise,
           transferDate,
+          meterRequired: needsTransferMeter,
         },
       });
       return request;
@@ -387,7 +394,6 @@ export async function submitRoomChangeAction(input: {
 
   await recordSelfServiceRoomChange(inserted.id);
 
-  const needsTransferMeter = await crossRoomTransferRequired(fromBedId, input.toBedId);
   if (needsTransferMeter) {
     // Puts the move in the staff queue so someone reads the meter on the day.
     const fromPgId = await bedPgId(fromBedId);
@@ -433,6 +439,7 @@ export async function submitRoomChangeAction(input: {
       completionMessage: completion.ok ? undefined : completion.message,
       requiresTransferMeterEvidence: awaitMeterNow,
       expiresAt: expiresAt.toISOString(),
+      needsTransferMeter,
       payAllHref: billing.payAllHref,
       individual: billing.individual,
       totalDuePaise: billing.quote.totalDuePaise,

@@ -289,7 +289,11 @@ export function RoomChangeFlow({
               ? 'Your bed transfer is already done. Unpaid Change Bed charges stay on Payments → Bills Due.'
               : 'Pay remaining charges on Payments. Payment does not authorize the transfer — your bed is already secured.'}
           </p>
-          {!transferDone && submitResult.expiresAt ? (
+          {!transferDone && submitResult.needsTransferMeter ? (
+            <p className="mt-2 text-sm font-medium text-amber-200">
+              Your new bed stays reserved while staff verify the meter readings.
+            </p>
+          ) : !transferDone && submitResult.expiresAt ? (
             <p className="mt-2 text-sm font-medium text-amber-200" aria-live="polite">
               Target bed reserved for {remainingHours}h {remainingMinutes}m {remainingSeconds}s
             </p>

@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import { PageHeader } from '@/src/components/admin/PageHeader';
+import { CancelRoomTransferForm } from '@/src/components/admin/roomTransfers/CancelRoomTransferForm';
 import { VerifyRoomTransferForm } from '@/src/components/admin/roomTransfers/VerifyRoomTransferForm';
 import { requireAdminSession } from '@/src/lib/auth/guards';
 import {
@@ -29,6 +30,12 @@ export default async function AdminRoomTransfersPage() {
               <p className="font-semibold">
                 {t.customerName} · {t.pgName} · Room {t.fromRoomNumber} → Room {t.toRoomNumber}
               </p>
+              {t.needsIntervention ? (
+                <p className="mt-1 text-sm font-semibold text-amber-200">
+                  Needs staff action — more than 72 hours without verified meter readings. Verify
+                  the readings or cancel the transfer.
+                </p>
+              ) : null}
               <p className="mt-1 text-sm text-zinc-400">
                 Scheduled {t.scheduledTransferDate}
                 {t.residentReading ? (
@@ -68,6 +75,7 @@ export default async function AdminRoomTransfersPage() {
                   Readings open on the transfer date.
                 </p>
               )}
+              <CancelRoomTransferForm requestId={t.requestId} />
             </li>
           ))}
         </ul>

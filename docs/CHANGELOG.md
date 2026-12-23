@@ -5,6 +5,22 @@
 
 ---
 
+## 2026-12-23 (PG: a stuck room transfer is flagged, never expired)
+
+### Changed
+- A cross-room transfer without verified meter readings no longer expires. After 72 hours, once the scheduled date has arrived, it is flagged in the admin action queue and on `/admin/room-transfers` for staff to verify or cancel.
+- Fixed: after 72 hours an unpaid, still-open transfer stopped supplying the new room's rent. Rent now keeps following the scheduled date until the transfer completes or is cancelled (BR-ROOMTRANSFER-PENDING-VERIFICATION).
+- Staff cancellation now requires `bookings:write`, both properties in scope and a reason (before: any signed-in admin). Readings and photos are kept.
+- Residents moving between rooms no longer see a 72-hour countdown.
+
+### Database
+- No schema change.
+
+### Test
+- `tests/integration/roomTransferSafety.test.ts` (set `ROOM_TRANSFER_DB_TEST=1` with a local test `DATABASE_URL`).
+
+---
+
 ## 2026-12-23 (PG: room transfers need a staff-verified closing reading)
 
 ### Changed
@@ -353,28 +369,23 @@ See [[AWESOME_PG_MASTER_DOCUMENTATION]] for Phase 1–5.5 baseline (schema, bill
 [[CURRENT_STATE]] · [[BUGS]] · [[DECISIONS]] · [[AI_CONTEXT]]
 
 <!-- DOC_SYNC_PENDING_START -->
-### Pending pre-commit sync · 2026-12-23 13:15:49 UTC
+### Pending pre-commit sync · 2026-12-23 15:59:46 UTC
 
-**Areas touched:** [[ROUTES]], [[DATABASE]], [[Residents]]
+**Areas touched:** [[ROUTES]], [[Billing]]
 
 **Docs flagged for review:**
+- `ARCHITECTURE.md` — review for accuracy
 - `CHANGELOG.md` — review for accuracy
-- `DATABASE.md` — review for accuracy
 - `PROJECT/features.md` — review for accuracy
 - `ROUTES.md` — review for accuracy
 - `SYSTEM/CURRENT_STATE.md` — review for accuracy
 - `SYSTEM/WORKFLOWS.md` — review for accuracy
 
-**Staged code files (9):**
-- `app/(admin)/admin/room-transfers/actions.ts`
+**Staged code files (4):**
+- `app/(admin)/admin/room-change-actions.ts`
 - `app/(admin)/admin/room-transfers/page.tsx`
 - `app/(customer)/account/resident/room-change-actions.ts`
-- `app/api/admin/room-transfer-reading/[id]/image/route.ts`
-- `src/db/migrations/0157_room_transfer_meter_readings.sql`
-- `src/db/migrations/meta/_journal.json`
-- `src/db/schema/index.ts`
-- `src/db/schema/roomTransferMeterReadings.ts`
-- `src/lib/residents/requestCenter.ts`
+- `src/lib/billing/rentPricingSsot.ts`
 
 **Changed:**
 - _(auto)_ Pre-commit doc sync — expand FEATURES/WORKFLOWS/DATABASE sections if behavior changed

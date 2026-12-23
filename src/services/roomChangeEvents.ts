@@ -83,6 +83,12 @@ function eventCopy(
       text: 'The transfer could not continue safely. Operations has been alerted; your current bed remains unchanged.',
     },
   };
+  if (payload.meterRequired === true && (eventType === 'held' || eventType === 'ready')) {
+    return {
+      subject: 'Your target bed is reserved',
+      text: 'Your new bed is reserved. Staff will verify the meter readings on the transfer date and then move you.',
+    };
+  }
   return copy[eventType];
 }
 

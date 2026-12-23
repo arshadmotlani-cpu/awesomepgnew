@@ -312,6 +312,16 @@ Do not compute parallel totals in components.
 
 ---
 
+## BR-ROOMTRANSFER-PENDING-VERIFICATION — Stuck cross-room transfers
+
+**Rule (owner decision, 23 Dec 2026):** A cross-room transfer whose meter readings are not verified never expires on its own, paid or unpaid. Once the 72-hour window has passed and the scheduled date has arrived, it is flagged for staff, who verify the readings or cancel it. Submitted readings, photos and both rooms' records are kept.
+
+**Rent:** While the accepted transfer stays open, rent keeps following the **scheduled** transfer date, however late staff verify. The verification time is stored separately (`room_transfer_meter_readings.created_at`).
+
+**SSOT:** [`roomTransferIntervention.ts`](../src/lib/roomTransfer/roomTransferIntervention.ts) · [`roomTransferLifecycle.ts`](../src/services/roomTransferLifecycle.ts) · [`rentPricingSsot.ts`](../src/lib/billing/rentPricingSsot.ts).
+
+---
+
 ## Change control
 
 - New business behavior → new **BR-*** entry here, invariant in [BILLING_ENGINE_INVARIANTS.md](./BILLING_ENGINE_INVARIANTS.md), regression test, then code.  
