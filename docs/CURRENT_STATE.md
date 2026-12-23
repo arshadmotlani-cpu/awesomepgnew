@@ -27,9 +27,9 @@
 <!-- DOC_SYNC_STATE_START -->
 ## Automated doc sync
 
-> **Last sync:** 2026-12-23 17:52:16 UTC  
-> **Areas touched:** [[ROUTES]], [[Action Center]]  
-> **Docs flagged:** ARCHITECTURE.md, CHANGELOG.md, PROJECT/features.md, ROUTES.md, SYSTEM/CURRENT_STATE.md  
-> **Staged code files:** 25  
+> **Last sync:** 2026-12-23 18:02:17 UTC  
+> **Areas touched:** [[ROUTES]], [[Auth]]  
+> **Docs flagged:** ARCHITECTURE.md, CHANGELOG.md, ROUTES.md, SYSTEM/CURRENT_STATE.md  
+> **Staged code files:** 14  
 > **Action:** Review [[CHANGELOG#Pending pre-commit sync · 2026-12-23]] (Pending section) before push.
 <!-- DOC_SYNC_STATE_END -->
