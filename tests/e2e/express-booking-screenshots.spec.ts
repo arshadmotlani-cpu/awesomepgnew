@@ -5,7 +5,7 @@ import path from 'node:path';
 import { resolveEcosystemAdminCredentials } from './ecosystemAdminCredentials';
 
 const { email: ADMIN_EMAIL, password: ADMIN_PASSWORD } = resolveEcosystemAdminCredentials();
-const SCREENSHOT_DIR = path.join(process.cwd(), 'public/assets/express-booking-e2e');
+const SCREENSHOT_DIR = path.join(process.cwd(), 'qa-evidence/express-booking-e2e');
 
 async function loginAdmin(page: Page) {
   await page.goto('/admin/login');

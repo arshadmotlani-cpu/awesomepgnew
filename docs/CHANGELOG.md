@@ -5,6 +5,14 @@
 
 ---
 
+## 2026-12-23 (Awesome PG: production screenshots removed from the public folder)
+
+### Security
+- Screenshots of production admin pages (resident names, emails, phone numbers) and JSON investigation snapshots were committed under `public/`, which the website serves to anyone. Moved, not deleted, to `qa-evidence/`; scripts and e2e tests now write there.
+- The screenshots stay reachable on the live site until this is deployed, and all of these files remain in git history.
+
+---
+
 ## 2026-12-23 (Awesome PG: resident account takeover and payment-proof script injection)
 
 ### Security

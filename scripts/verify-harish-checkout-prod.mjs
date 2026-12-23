@@ -9,7 +9,7 @@ import { execFileSync } from 'node:child_process';
 
 const BASE = process.env.PROD_BASE_URL ?? 'https://www.awesomepg.in';
 const BOOKING_CODE = process.env.BOOKING_CODE ?? 'APG-2026-0016';
-const OUT = join(process.cwd(), 'public/assets/prod-verify-harish-2026-06-23');
+const OUT = join(process.cwd(), 'qa-evidence/prod-verify-harish-2026-06-23');
 mkdirSync(OUT, { recursive: true });
 
 const checklist = {
@@ -41,7 +41,7 @@ const result = {
 function shot(page, name) {
   const file = `${name}.png`;
   return page.screenshot({ path: join(OUT, file), fullPage: true }).then(() => {
-    result.screenshots[name] = `public/assets/prod-verify-harish-2026-06-23/${file}`;
+    result.screenshots[name] = `qa-evidence/prod-verify-harish-2026-06-23/${file}`;
   });
 }
 

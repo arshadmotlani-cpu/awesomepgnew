@@ -8,7 +8,7 @@ import { writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 const BASE = process.env.PROD_BASE_URL ?? 'https://www.awesomepg.in';
-const OUT = join(process.cwd(), 'public/assets/checkout-investigation');
+const OUT = join(process.cwd(), 'qa-evidence/checkout-investigation');
 mkdirSync(OUT, { recursive: true });
 
 function loadAdminCookies() {
