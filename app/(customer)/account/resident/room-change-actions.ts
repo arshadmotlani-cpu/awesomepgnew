@@ -376,12 +376,21 @@ export async function submitRoomChangeAction(input: {
   await recordSelfServiceRoomChange(inserted.id);
 
   const needsTransferMeter = await crossRoomTransferRequired(fromBedId, input.toBedId);
+  // A same-day cross-room move cannot complete until the resident supplies the old-room reading.
+  const awaitMeterNow = needsTransferMeter && transferMode === 'immediate';
   let completion: { ok: true; status: string } | { ok: false; message: string } = {
     ok: true,
-    status: needsTransferMeter ? 'awaiting_meter' : 'submitted',
+    status: 'awaiting_meter',
   };
-  if (!needsTransferMeter) {
+  if (!awaitMeterNow) {
     completion = await tryCompleteRoomChangeRequest(inserted.id);
+    if (!completion.ok) {
+      console.error('[room-change] tryComplete after submit failed', {
+        requestId: inserted.id,
+        message: completion.message,
+        transferDate,
+      });
+    }
   }
 
   revalidatePath('/account/profile');
@@ -393,9 +402,9 @@ export async function submitRoomChangeAction(input: {
     data: {
       requestId: inserted.id,
       status: completion.ok ? completion.status : 'submitted',
-      completionOk: completion.ok,
+      completionOk: completion.ok && !awaitMeterNow,
       completionMessage: completion.ok ? undefined : completion.message,
-      requiresTransferMeterEvidence: needsTransferMeter && !completion.ok,
+      requiresTransferMeterEvidence: awaitMeterNow,
       expiresAt: expiresAt.toISOString(),
       payAllHref: billing.payAllHref,
       individual: billing.individual,

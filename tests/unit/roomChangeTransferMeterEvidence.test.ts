@@ -112,6 +112,19 @@ describe('room change transfer meter evidence', () => {
     assert.match(src, /submitRoomChangeTransferMeterEvidence/);
   });
 
+  test('same-day cross-room submit asks the resident for the meter reading', () => {
+    const src = readFileSync(
+      join(process.cwd(), 'app/(customer)/account/resident/room-change-actions.ts'),
+      'utf8',
+    );
+    assert.match(
+      src,
+      /const awaitMeterNow = needsTransferMeter && transferMode === 'immediate';/,
+    );
+    assert.match(src, /requiresTransferMeterEvidence: awaitMeterNow,/);
+    assert.match(src, /completionOk: completion\.ok && !awaitMeterNow,/);
+  });
+
   test('meter log uses room_transfer reading type', () => {
     const src = readFileSync(
       join(process.cwd(), 'src/lib/roomTransfer/roomChangeTransferMeterEvidence.ts'),

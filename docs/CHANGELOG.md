@@ -5,6 +5,22 @@
 
 ---
 
+## 2026-12-23 (upload inputs, room-change meter step, outdated tests)
+
+### Fixed
+- Same-day cross-room bed change never showed the old-room meter step (`requiresTransferMeterEvidence` was always false since the meter-evidence change), so the transfer could not complete.
+- Removed `capture="environment"` from the room-change meter photo and FYHAIR expense attachment, so gallery and file pickers work again.
+- FYHAIR vendor QR input now uses the shared `ImageFileInput`; the chosen file is held until submit.
+
+### Tests
+- Updated outdated source assertions to follow deliberate refactors (payment approval, transaction-ref reuse, badge SSOT, fixed-stay transfer, portal tab layout, employee form).
+
+### Open
+- Future-dated cross-room changes have no step to submit the meter reading later.
+- Manager and Staff role templates receive more access than their tests allow; awaiting owner decision.
+
+---
+
 ## 2026-12-23 (duplicate dynamic route folders)
 
 ### Fixed
@@ -294,7 +310,7 @@ See [[AWESOME_PG_MASTER_DOCUMENTATION]] for Phase 1–5.5 baseline (schema, bill
 [[CURRENT_STATE]] · [[BUGS]] · [[DECISIONS]] · [[AI_CONTEXT]]
 
 <!-- DOC_SYNC_PENDING_START -->
-### Pending pre-commit sync · 2026-12-23 10:26:32 UTC
+### Pending pre-commit sync · 2026-12-23 10:35:02 UTC
 
 **Areas touched:** [[ROUTES]]
 
@@ -304,7 +320,7 @@ See [[AWESOME_PG_MASTER_DOCUMENTATION]] for Phase 1–5.5 baseline (schema, bill
 - `SYSTEM/CURRENT_STATE.md` — review for accuracy
 
 **Staged code files (1):**
-- `app/(hair)/fyh/(app)/staff/[employeeId]/performance/page.tsx`
+- `app/(customer)/account/resident/room-change-actions.ts`
 
 **Changed:**
 - _(auto)_ Pre-commit doc sync — expand FEATURES/WORKFLOWS/DATABASE sections if behavior changed
