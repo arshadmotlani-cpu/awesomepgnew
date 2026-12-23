@@ -12,6 +12,7 @@ export type AdminModule =
   | 'kyc'
   | 'operations'
   | 'analytics'
+  | 'developmentStatus'
   | 'system'
   | 'panel';
 
@@ -115,6 +116,13 @@ export const ADMIN_MODULES: Record<AdminModule, AdminModuleMeta> = {
     href: '/admin/analytics',
     sidebar: true,
   },
+  developmentStatus: {
+    id: 'developmentStatus',
+    label: 'Product status',
+    description: 'Fresh PG software roadmap — what is live, in progress, and planned',
+    href: '/admin/development-status',
+    sidebar: true,
+  },
   system: {
     id: 'system',
     label: 'System health',
@@ -182,6 +190,7 @@ export function pathnameToModule(pathname: string): AdminModule | null {
     return 'residents';
   }
   if (pathname.startsWith('/admin/panel')) return 'panel';
+  if (pathname.startsWith('/admin/development-status')) return 'developmentStatus';
   if (pathname.startsWith('/admin/uploads')) return 'system';
   if (pathname.startsWith('/admin/pricing')) return 'pgs';
   // Billing Center is its own module — must resolve before generic /admin/* matching.

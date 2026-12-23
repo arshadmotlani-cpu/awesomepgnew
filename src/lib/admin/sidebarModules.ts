@@ -46,6 +46,7 @@ const MODULE_ICONS: Record<AdminModule, ComponentType<SVGProps<SVGSVGElement>>> 
   checkoutSettlements: IconDoor,
   operations: IconBed,
   analytics: IconChart,
+  developmentStatus: IconClipboard,
   system: IconSettings,
   residents: IconUsers,
   kyc: IconCheckCircle,
@@ -66,6 +67,7 @@ export const DEFAULT_SIDEBAR_MODULE_KEYS: SidebarModuleKey[] = [
   'residents',
   'kyc',
   'analytics',
+  'developmentStatus',
   'system',
   'panel',
   'pricing',
@@ -159,6 +161,13 @@ export const SIDEBAR_MODULE_REGISTRY: Record<SidebarModuleKey, SidebarModuleDef>
     icon: MODULE_ICONS.analytics,
     module: 'analytics',
   },
+  developmentStatus: {
+    key: 'developmentStatus',
+    label: ADMIN_MODULES.developmentStatus.label,
+    href: ADMIN_MODULES.developmentStatus.href,
+    icon: MODULE_ICONS.developmentStatus,
+    module: 'developmentStatus',
+  },
   system: {
     key: 'system',
     label: ADMIN_MODULES.system.label,
@@ -224,6 +233,17 @@ export type SidebarLayoutItem = SidebarModuleDef & {
   hidden: boolean;
   pinned: boolean;
 };
+
+/** Modules whose page calls `requireSuperAdmin` — other roles must not be offered the link. */
+const SUPER_ADMIN_ONLY_MODULE_KEYS: ReadonlySet<SidebarModuleKey> = new Set(['developmentStatus']);
+
+export function sidebarItemsForRole<T extends { key: SidebarModuleKey }>(
+  items: T[],
+  role: string,
+): T[] {
+  if (role === 'super_admin') return items;
+  return items.filter((item) => !SUPER_ADMIN_ONLY_MODULE_KEYS.has(item.key));
+}
 
 export type SidebarLayoutEntryInput = {
   moduleKey: SidebarModuleKey;

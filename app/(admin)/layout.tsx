@@ -7,6 +7,7 @@ import { AdminActionDrawerProvider } from '@/src/components/admin/AdminActionDra
 import { SidebarLayoutProvider } from '@/src/components/admin/sidebar/SidebarLayoutProvider';
 import { profileAdminStep } from '@/src/lib/admin/adminProfile';
 import { requireAdminSession } from '@/src/lib/auth/guards';
+import { sidebarItemsForRole } from '@/src/lib/admin/sidebarModules';
 import { loadAdminNavBadges } from '@/src/services/adminNavBadges';
 import { getResolvedSidebarLayout } from '@/src/services/sidebarLayouts';
 import { AdminPushRegistration } from '@/src/components/admin/AdminPushRegistration';
@@ -28,7 +29,7 @@ export default async function AdminGroupLayout({ children }: { children: ReactNo
   const [badges, sidebarLayout] = await profileAdminStep('adminLayout', () =>
     Promise.all([loadAdminNavBadges(session), getResolvedSidebarLayout(session)]),
   );
-  const sidebarNavItems = sidebarLayout.items.map((item) => ({
+  const sidebarNavItems = sidebarItemsForRole(sidebarLayout.items, session.role).map((item) => ({
     key: item.key,
     label: item.label,
     href: item.href,

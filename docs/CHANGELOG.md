@@ -5,6 +5,21 @@
 
 ---
 
+## 2026-12-23 (product status roadmap pages)
+
+### Added
+- Public `/software` page: what is Live, Partial, In progress and Planned for residents, owners and PG teams
+- Super Admin page `/admin/development-status` ("Product status" in the sidebar), with the next step for each module
+- `src/lib/pgProductStatus.ts` — single list behind both pages; statuses are maintained by hand
+- "Software" link in the customer site header (hidden on narrow screens)
+- Regression test: `tests/unit/adminSidebarRoleVisibility.test.ts`
+
+### Notes
+- The sidebar link is shown to Super Admin only, matching the page guard
+- No schema, billing or resident-data changes
+
+---
+
 ## 2026-09-04 (same-room Change Bed dues on Bills Due)
 
 ### Fixed
@@ -269,27 +284,19 @@ See [[AWESOME_PG_MASTER_DOCUMENTATION]] for Phase 1–5.5 baseline (schema, bill
 [[CURRENT_STATE]] · [[BUGS]] · [[DECISIONS]] · [[AI_CONTEXT]]
 
 <!-- DOC_SYNC_PENDING_START -->
-### Pending pre-commit sync · 2026-10-12 06:08:13 UTC
+### Pending pre-commit sync · 2026-12-23 10:00:35 UTC
 
-**Areas touched:** [[ROUTES]], [[DATABASE]], [[Billing]]
+**Areas touched:** [[ROUTES]]
 
 **Docs flagged for review:**
-- `ARCHITECTURE.md` — review for accuracy
 - `CHANGELOG.md` — review for accuracy
-- `DATABASE.md` — review for accuracy
-- `PROJECT/features.md` — review for accuracy
 - `ROUTES.md` — review for accuracy
 - `SYSTEM/CURRENT_STATE.md` — review for accuracy
-- `SYSTEM/WORKFLOWS.md` — review for accuracy
 
-**Staged code files (7):**
-- `app/(hair)/fyh/(app)/customers/[id]/page.tsx`
-- `app/(hair)/fyh/(app)/customers/page.tsx`
-- `app/(hair)/fyh/(public)/system-map/page.tsx`
-- `src/db/migrations/0156_standalone_customer_invoice.sql`
-- `src/db/migrations/meta/_journal.json`
-- `src/db/schema/enums.ts`
-- `src/lib/billing/invoiceDocumentModel.ts`
+**Staged code files (3):**
+- `app/(admin)/admin/development-status/page.tsx`
+- `app/(admin)/layout.tsx`
+- `app/(customer)/software/page.tsx`
 
 **Changed:**
 - _(auto)_ Pre-commit doc sync — expand FEATURES/WORKFLOWS/DATABASE sections if behavior changed
