@@ -117,6 +117,12 @@ test('buildOwnerDashboard tolerates missing moveOutPipeline and byPg', () => {
     upcomingCheckins: 0,
     moveOutPipeline: undefined,
     pgCount: 0,
+    estimatedRevenue: {
+      monthlyRevenuePaise: 0,
+      yearlyRevenuePaise: 0,
+      rentableBeds: 0,
+      byPg: [],
+    },
   } as never;
 
   const data = buildOwnerDashboard(base);

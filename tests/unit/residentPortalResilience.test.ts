@@ -153,8 +153,10 @@ describe('portal architecture guards', () => {
       join(process.cwd(), 'src/components/customer/account/ResidentAreaAsyncSections.tsx'),
       'utf8',
     );
+    // Payments loads as part of My Stay, so the stay fallback covers it.
+    assert.match(src, /loadResidentPaymentsTabData\(\{ preloaded, session \}\),\s*\]\);\s*\} catch/);
     assert.match(src, /ResidentPortalSectionFallback/);
-    assert.match(src, /section="payments"/);
+    assert.match(src, /section="stay"/);
   });
 
   test('requests tab section has localized fallback for post-move-out', () => {
@@ -170,10 +172,10 @@ describe('portal architecture guards', () => {
       join(process.cwd(), 'src/components/customer/account/ResidentAreaAsyncSections.tsx'),
       'utf8',
     );
-    for (const section of ['profile', 'payments', 'requests', 'referrals', 'concierge']) {
+    for (const section of ['profile', 'stay', 'requests', 'referrals', 'concierge']) {
       assert.match(src, new RegExp(`section="${section}"`), `${section} tab missing localized fallback`);
     }
-    for (const section of ['profile_tab', 'payments_tab', 'requests_tab', 'referrals_tab', 'concierge_tab']) {
+    for (const section of ['profile_tab', 'stay_tab', 'requests_tab', 'referrals_tab', 'concierge_tab']) {
       assert.match(
         src,
         new RegExp(`section: '${section}'`),
@@ -183,19 +185,27 @@ describe('portal architecture guards', () => {
   });
 
   test('every resident tab is wrapped in a section error boundary', () => {
-    const src = readFileSync(
-      join(process.cwd(), 'src/components/customer/account/ResidentAreaSection.tsx'),
-      'utf8',
+    const read = (path: string) => readFileSync(join(process.cwd(), path), 'utf8');
+    const boundaryAround = (page: string, child: string) =>
+      new RegExp(
+        `<ResidentSectionErrorBoundary\\s+page=${page}[\\s\\S]{0,400}<${child}\\b[\\s\\S]*?</ResidentSectionErrorBoundary>`,
+      );
+
+    const profilePage = read('app/(customer)/account/profile/page.tsx');
+    assert.match(
+      profilePage,
+      boundaryAround('"account_profile_resident_profile"', 'ResidentAccountProfileSection'),
     );
-    for (const page of [
-      'resident_profile_tab',
-      'resident_payments_tab',
-      'resident_requests_tab',
-      'resident_referrals_tab',
-      'resident_concierge_tab',
-    ]) {
-      assert.match(src, new RegExp(`page="${page}"`), `${page} not wrapped in ResidentSectionErrorBoundary`);
-    }
+
+    // Overview, payments, wallet and requests all render inside My Stay.
+    const stay = read('src/components/customer/account/ResidentStaySection.tsx');
+    assert.match(stay, boundaryAround('\\{`resident_stay_\\$\\{staySub\\}`\\}', 'ResidentStayTabSection'));
+    const asyncSections = read('src/components/customer/account/ResidentAreaAsyncSections.tsx');
+    assert.match(asyncSections, boundaryAround('"requests_home"', 'RequestsHome'));
+
+    const area = read('src/components/customer/account/ResidentAreaSection.tsx');
+    assert.match(area, boundaryAround('"resident_referrals_tab"', 'ResidentReferralsTabSection'));
+    assert.match(area, boundaryAround('"resident_concierge_tab"', 'ResidentConciergeTabSection'));
   });
 
   test('hub shell no longer uses global stay dashboard error title', () => {

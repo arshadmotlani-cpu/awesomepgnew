@@ -102,7 +102,8 @@ describe('same-room Change Bed dues on Bills Due', () => {
       join(process.cwd(), 'src/services/residentPortalTabData.ts'),
       'utf8',
     );
-    assert.match(src, /listResidentFinancialInvoiceDueRows/);
+    assert.match(src, /listResidentFinancialInvoiceBillRows\(session\.customerId\)/);
+    assert.match(src, /dueBillRows\.push\(\.\.\.financialDue\.dueBillRows\)/);
   });
 
   test('Change Bed flow opens payment step when total due > 0', () => {

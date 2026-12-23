@@ -93,7 +93,12 @@ test('notice availability date uses vacating SSOT — not a local invent', () =>
   const ui = read('src/components/customer/customerBedUi.tsx');
   assert.match(ui, /bedAvailableCalendarDate\(bed\.vacatingDate\)/);
   assert.match(ui, /deriveCustomerBedAvailabilityView/);
-  assert.match(ui, /resolveBedOccupancy/);
+  // canBookBed goes through the server-safe wrapper around the occupancy SSOT.
+  assert.match(ui, /return canBookSelectorBed\(bed\);/);
+  assert.match(
+    read('src/lib/bedOccupancyResolve.ts'),
+    /function canBookSelectorBed[\s\S]{0,120}resolveBedOccupancy\(selectorBedToOccupancyFacts\(bed\)\)\.isBookable/,
+  );
   assert.doesNotMatch(
     ui,
     /function computeAvailability|recalculateAvailability|inventAvailableFrom/,

@@ -120,7 +120,7 @@ describe('rent payment approval hot path', () => {
       join(process.cwd(), 'src/components/admin/payment-review/PaymentReviewWorkspace.tsx'),
       'utf8',
     );
-    const approveFn = src.slice(src.indexOf('async function handleApprove'), src.indexOf('const kycTone'));
+    const approveFn = src.slice(src.indexOf('async function runApproval'), src.indexOf('const kycTone'));
     assert.match(approveFn, /void refreshAdminNavBadges\(\)/);
     assert.doesNotMatch(approveFn, /await refreshAdminNavBadges\(\)/);
     assert.doesNotMatch(approveFn, /router\.refresh\(\)/);

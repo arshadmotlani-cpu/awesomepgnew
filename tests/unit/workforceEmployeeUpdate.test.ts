@@ -12,7 +12,9 @@ describe('employee profile save is section-scoped', () => {
     const src = readSrc('src/workforce/actions/employees.ts');
     assert.match(src, /if \(section === 'credentials'\)/);
     assert.match(src, /if \(section === 'schedule'\)/);
-    const credBlock = src.split("section === 'credentials'")[1]?.split("section === 'schedule'")[0] ?? '';
+    // Split on the save branch itself, not the earlier financial-permission gate.
+    const credBlock =
+      src.split("if (section === 'credentials') {")[1]?.split("section === 'schedule'")[0] ?? '';
     assert.match(credBlock, /qrCodeUrl/);
     assert.doesNotMatch(credBlock, /canLogin:/);
     assert.doesNotMatch(credBlock, /incentivePlan:/);

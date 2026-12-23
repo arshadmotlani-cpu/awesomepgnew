@@ -91,7 +91,7 @@ describe('Workforce HR UI contracts', () => {
     assert.match(src, /name="bankAccountHolderName"/);
     assert.match(src, /name="salaryInr"/);
     assert.match(src, /ShiftScheduleSection/);
-    assert.match(src, /Advanced Permission Overrides/);
+    assert.match(src, /<StaffRightsEditor granted=\{\[\]\} \/>/);
     assert.match(src, /IncentiveRuleBuilder/);
 
     const staffBlock = src.split("activeSection === 'staff-details'")[1]?.split(

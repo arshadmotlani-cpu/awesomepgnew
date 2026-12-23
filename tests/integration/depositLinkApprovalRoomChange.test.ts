@@ -59,9 +59,11 @@ describe('deposit link approval room-change (APG-2026-0021)', () => {
       'utf8',
     );
     const fn = src.slice(src.indexOf('export async function insertApprovedTransactionRefOrThrow'));
-    assert.match(fn, /existing\.sourceKind === input\.sourceKind/);
-    assert.match(fn, /existing\.sourceId === input\.sourceId/);
-    assert.match(fn, /return;/);
+    // The caller's own registry row is never treated as a conflict, and is reused if present.
+    assert.match(fn, /exclude: \{ sourceKind: input\.sourceKind, sourceId: input\.sourceId \}/);
+    assert.match(fn, /const existingSelf = await findApprovedTxnRefBySource\(/);
+    assert.match(fn, /if \(existingSelf\) return;/);
+    assert.match(fn, /if \(existingSelfRetry\) return;/);
   });
 
   test('4 — unpaid room-change amount does not block occupancy completion', () => {

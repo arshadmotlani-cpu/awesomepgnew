@@ -247,7 +247,7 @@ describe('payment workflow regression', () => {
     const provider = read('src/components/admin/AdminLiveRefreshProvider.tsx');
     const flash = read('src/components/admin/operations/OperationsFlashToast.tsx');
     const approveFn = workspace.slice(
-      workspace.indexOf('async function handleApprove'),
+      workspace.indexOf('async function runApproval'),
       workspace.indexOf('const kycTone'),
     );
     assert.match(approveFn, /void refreshAdminNavBadges\(\)/);
@@ -257,7 +257,9 @@ describe('payment workflow regression', () => {
     assert.doesNotMatch(approveFn, /Returning to operations queue/);
     assert.match(provider, /ADMIN_BADGES_REFRESH_EVENT/);
     assert.match(provider, /ADMIN_BADGES_REFRESH_COMPLETE_EVENT/);
-    assert.match(provider, /mergeBadgesPreferLowerOperations/);
+    // Server counts are authoritative since the unified-queue badge SSOT (see operationsNavBadgeSsot).
+    assert.match(provider, /setBadges\(json\.badges\)/);
+    assert.doesNotMatch(provider, /mergeBadgesPreferLowerOperations/);
     assert.match(flash, /refreshAdminNavBadges\(\)/);
   });
 

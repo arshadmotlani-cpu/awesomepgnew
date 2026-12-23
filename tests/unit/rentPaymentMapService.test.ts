@@ -54,5 +54,11 @@ test('rent payment map classifies beds via projectInvoice like collections queue
   const collections = read('src/lib/billing/collectionsQueue.ts');
   assert.match(service, /projectInvoice/);
   assert.match(status, /effectiveStatus/);
-  assert.match(collections, /projectInvoice/);
+  // The collections queue consumes rows that the admin query has already run through projectInvoice.
+  assert.match(collections, /effectiveStatus/);
+  assert.match(read('src/db/queries/admin.ts'), /effectiveStatus: projected\.effectiveStatus/);
+  assert.match(read('src/db/queries/admin.ts'), /const projected = projectAdminRentInvoiceRow\(r\)/);
+  const engine = read('src/services/residentFinancialEngine.ts');
+  assert.match(engine, /return projectRentInvoiceAdminView\(buildRentInvoiceProjectInput\(row\)\)/);
+  assert.match(engine, /const projected = projectInvoice\(inv\)/);
 });

@@ -57,7 +57,7 @@ describe('payment review post-approval UX', () => {
     assert.equal(chrome.awaitQueueRefreshBeforeNavigate, false);
     const workspace = read('src/components/admin/payment-review/PaymentReviewWorkspace.tsx');
     const approveFn = workspace.slice(
-      workspace.indexOf('async function handleApprove'),
+      workspace.indexOf('async function runApproval'),
       workspace.indexOf('const kycTone'),
     );
     assert.match(approveFn, /void refreshAdminNavBadges\(\)/);
@@ -106,7 +106,7 @@ describe('payment review post-approval UX', () => {
 
     const workspace = read('src/components/admin/payment-review/PaymentReviewWorkspace.tsx');
     const approveFn = workspace.slice(
-      workspace.indexOf('async function handleApprove'),
+      workspace.indexOf('async function runApproval'),
       workspace.indexOf('const kycTone'),
     );
     const failBlock = approveFn.slice(

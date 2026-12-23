@@ -152,7 +152,7 @@ describe('Workforce Add Employee popup', () => {
     assert.match(src, /EMPLOYEE_PROFILE_SECTIONS/);
     assert.match(src, /IncentiveRuleBuilder/);
     assert.match(src, /ShiftScheduleSection/);
-    assert.match(src, /Advanced Permission Overrides/);
+    assert.match(src, /<StaffRightsEditor granted=\{\[\]\} \/>/);
     assert.match(src, /role="dialog"/);
     assert.match(src, /Appointment bookable/);
     assert.match(src, /fyh-form-modal-panel/);

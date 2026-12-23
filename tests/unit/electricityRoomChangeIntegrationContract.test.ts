@@ -16,9 +16,14 @@ test('transfer completion writes matching half-open reservation boundaries', () 
     tenancySource,
     /stay_range = daterange\(lower\(stay_range\), \$\{input\.transferDate\}::date, '\[\\?\)'\)/,
   );
+  // Open-ended stays stay open; fixed stays keep their exclusive end. Both are half-open.
   assert.match(
     tenancySource,
-    /stayRange: sql`daterange\(\$\{input\.transferDate\}::date, NULL, '\[\)'\)`/,
+    /sql`daterange\(\$\{input\.transferDate\}::date, NULL, '\[\)'\)`/,
+  );
+  assert.match(
+    tenancySource,
+    /sql`daterange\(\$\{input\.transferDate\}::date, \$\{newStayExclusiveEnd\}::date, '\[\)'\)`/,
   );
 });
 
