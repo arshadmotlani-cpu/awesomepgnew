@@ -118,6 +118,9 @@ export type ActiveRequestItem = {
   toBedLabel?: string | null;
   transferMode?: 'immediate' | 'scheduled' | null;
   canCancel?: boolean;
+  bookingId?: string;
+  /** Set only for cross-room bed changes. */
+  transferMeter?: { verified: boolean; submittedUnits: number | null } | null;
 };
 
 export function requestTypeLabel(type: string): string {

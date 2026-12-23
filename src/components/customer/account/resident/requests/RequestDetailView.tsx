@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { StatusChip, StatusTimeline } from '@/src/components/customer/design-system';
 import { ApgCard } from '@/src/components/customer/design-system';
 import { ResidentMoreSection } from '@/src/components/customer/account/resident/ResidentMoreSection';
+import { TransferMeterSubmit } from '@/src/components/customer/account/resident/requests/TransferMeterSubmit';
 import { siteWhatsAppUrl } from '@/src/lib/siteContact';
 import { formatDate } from '@/src/lib/format';
 import { cancelRoomChangeAction } from '@/app/(customer)/account/resident/room-change-actions';
@@ -104,6 +105,13 @@ export function RequestDetailView({
                 You stay on your current bed until the destination is free. The ₹90 shift fee stays
                 on your account while this request is open.
               </p>
+            ) : null}
+            {request.transferMeter && request.bookingId ? (
+              <TransferMeterSubmit
+                requestId={request.roomChangeRequestId ?? request.id}
+                bookingId={request.bookingId}
+                status={request.transferMeter}
+              />
             ) : null}
             {request.canCancel ? (
               <button

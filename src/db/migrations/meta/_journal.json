@@ -1037,6 +1037,13 @@
       "when": 1796100000000,
       "tag": "0156_standalone_customer_invoice",
       "breakpoints": true
+    },
+    {
+      "idx": 152,
+      "version": "7",
+      "when": 1796200000000,
+      "tag": "0157_room_transfer_meter_readings",
+      "breakpoints": true
     }
   ]
 }

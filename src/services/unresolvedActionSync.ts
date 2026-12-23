@@ -92,7 +92,7 @@ function hrefForAction(
     case 'invoice_review':
       return meta.residentId ? `/admin/residents/${meta.residentId}` : '/admin/invoices';
     case 'room_transfer_approval':
-      return '/admin/requests';
+      return '/admin/room-transfers';
     case 'maintenance_approval':
       return meta.pgId ? `/admin/pgs/${meta.pgId}/map` : '/admin/pgs';
     case 'bed_assignment':

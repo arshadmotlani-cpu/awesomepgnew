@@ -14,9 +14,15 @@ import {
   pgs,
   roomChangeRequests,
   roomTransferBedHolds,
+  roomTransferMeterReadings,
   rooms,
   paymentLinks,
 } from '@/src/db/schema';
+import {
+  crossRoomTransferRequired,
+  isTransferClosingReadingVerified,
+} from '@/src/lib/roomTransfer/roomChangeTransferMeterEvidence';
+import { roomTransferMeterReadingsReady } from '@/src/lib/roomTransfer/roomChangeTransferMeterSchema';
 import { toIstParts } from '@/src/lib/dates/ist';
 import { resolveAction, upsertOpenAction } from '@/src/services/unresolvedActions';
 import { scheduleAdminNotificationSync } from '@/src/services/adminLiveSync';
@@ -204,6 +210,7 @@ export async function expireRoomChangeRequest(
   requestId: string,
   now = new Date(),
 ): Promise<{ ok: true; status: 'expired' | 'unchanged' } | { ok: false; message: string }> {
+  const readingsReady = await roomTransferMeterReadingsReady();
   const result = await db.transaction(async (tx) => {
     const [request] = await tx
       .select()
@@ -221,6 +228,22 @@ export async function expireRoomChangeRequest(
       };
     }
     if (!request.expiresAt || !roomChangeDeadlinePassed(request.expiresAt, now)) {
+      return {
+        kind: 'unchanged' as const,
+        bookingId: request.bookingId,
+        customerId: request.customerId,
+        bedId: request.toBedId,
+      };
+    }
+    // A resident who has sent their reading is waiting on staff — do not expire them.
+    const [submitted] = readingsReady
+      ? await tx
+          .select({ id: roomTransferMeterReadings.id })
+          .from(roomTransferMeterReadings)
+          .where(eq(roomTransferMeterReadings.roomChangeRequestId, requestId))
+          .limit(1)
+      : [];
+    if (submitted) {
       return {
         kind: 'unchanged' as const,
         bookingId: request.bookingId,
@@ -444,6 +467,13 @@ export async function tryCompleteRoomChangeRequest(requestId: string): Promise<{
   );
   if (!available) {
     return { ok: false, message: 'Destination bed is not available for the transfer date.' };
+  }
+
+  if (
+    (await crossRoomTransferRequired(row.fromBedId, row.toBedId)) &&
+    !(await isTransferClosingReadingVerified(row.id, row.transferMeterLogId))
+  ) {
+    return { ok: true, status: 'awaiting_meter_verification' };
   }
 
   const moved = await applyResidentBedTransfer({

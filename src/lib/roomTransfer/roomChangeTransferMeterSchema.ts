@@ -19,3 +19,15 @@ export function roomChangeTransferMeterSchemaReady(): Promise<boolean> {
     .then((rows) => Boolean(rows[0]?.ready));
   return readyPromise;
 }
+
+export async function roomTransferMeterReadingsReady(): Promise<boolean> {
+  // Not cached while false, so the feature switches on as soon as the migration runs.
+  if (readingsReady) return true;
+  const rows = await db.execute<{ ready: boolean }>(sql`
+    SELECT to_regclass('public.room_transfer_meter_readings') IS NOT NULL AS ready
+  `);
+  readingsReady = Boolean(rows[0]?.ready);
+  return readingsReady;
+}
+
+let readingsReady = false;

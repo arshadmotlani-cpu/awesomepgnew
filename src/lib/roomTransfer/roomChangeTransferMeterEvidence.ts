@@ -2,28 +2,31 @@
  * Cross-room bed transfer — old-room meter evidence (reading + photo).
  * Same-room bed changes do not use this path.
  */
-import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import { db } from '@/src/db/client';
 import {
   auditLog,
   bedReservations,
   beds,
   floors,
-  meterLogs,
   roomChangeRequests,
+  roomTransferMeterReadings,
   rooms,
 } from '@/src/db/schema';
 import { firstOfMonth } from '@/src/services/billing';
-import { formatDate } from '@/src/lib/dates';
+import { toIstParts } from '@/src/lib/dates/ist';
 import { resolveRoomPreviousMeterReading } from '@/src/services/roomMeterReadingSsot';
 import {
   adminMeterLogImageUrl,
-  buildRoomTransferMeterLogNote,
+  isAllowedMeterPhotoRef,
   isCrossRoomBedTransfer,
   validateTransferMeterSubmission,
   validateTransferReadingAgainstBaseline,
 } from '@/src/lib/roomTransfer/roomChangeTransferMeterEvidencePure';
-import { roomChangeTransferMeterSchemaReady } from '@/src/lib/roomTransfer/roomChangeTransferMeterSchema';
+import {
+  roomChangeTransferMeterSchemaReady,
+  roomTransferMeterReadingsReady,
+} from '@/src/lib/roomTransfer/roomChangeTransferMeterSchema';
 
 export {
   adminMeterLogImageUrl,
@@ -112,24 +115,41 @@ export async function assertTransferMeterEvidenceForBedMove(input: {
   };
 }
 
+/** True once staff have recorded the closing reading that the request points at. */
+export async function isTransferClosingReadingVerified(
+  requestId: string,
+  transferMeterLogId: string | null | undefined,
+): Promise<boolean> {
+  if (!transferMeterLogId || !(await roomTransferMeterReadingsReady())) return false;
+  const [row] = await db
+    .select({ id: roomTransferMeterReadings.id })
+    .from(roomTransferMeterReadings)
+    .where(
+      and(
+        eq(roomTransferMeterReadings.roomChangeRequestId, requestId),
+        eq(roomTransferMeterReadings.meterLogId, transferMeterLogId),
+        eq(roomTransferMeterReadings.source, 'staff'),
+        eq(roomTransferMeterReadings.readingKind, 'old_room_closing'),
+      ),
+    )
+    .limit(1);
+  return Boolean(row);
+}
+
+/**
+ * Resident submission — kept for staff to check. It does not move the resident
+ * and does not feed billing until staff record the closing reading.
+ */
 export async function submitRoomChangeTransferMeterEvidence(input: {
   requestId: string;
   customerId: string;
   readingUnits: number;
   meterImageUrl: string;
-  recordedAt?: string;
 }): Promise<
-  | {
-      ok: true;
-      meterLogId: string;
-      idempotent: boolean;
-      completionOk: boolean;
-      completionMessage?: string;
-    }
+  | { ok: true; readingId: string; idempotent: boolean }
   | { ok: false; message: string }
 > {
-  const schemaReady = await roomChangeTransferMeterSchemaReady();
-  if (!schemaReady) {
+  if (!(await roomTransferMeterReadingsReady())) {
     return { ok: false, message: 'Room-change meter evidence is not available yet.' };
   }
 
@@ -139,6 +159,12 @@ export async function submitRoomChangeTransferMeterEvidence(input: {
     meterImageUrl: input.meterImageUrl,
   });
   if (!validation.ok) return validation;
+  if (!isAllowedMeterPhotoRef(input.meterImageUrl)) {
+    return { ok: false, message: 'Upload the meter photo again.' };
+  }
+  if (input.readingUnits >= 100_000_000) {
+    return { ok: false, message: 'Meter reading is not a valid number.' };
+  }
 
   const [request] = await db
     .select()
@@ -149,18 +175,13 @@ export async function submitRoomChangeTransferMeterEvidence(input: {
     return { ok: false, message: 'Room change request not found.' };
   }
   if (request.workflowState === 'COMPLETED' || request.status === 'completed') {
-    if (request.transferMeterLogId) {
-      return {
-        ok: true,
-        meterLogId: request.transferMeterLogId,
-        idempotent: true,
-        completionOk: true,
-      };
-    }
     return { ok: false, message: 'This room change is already complete.' };
   }
   if (['CANCELLED', 'EXPIRED', 'FAILED'].includes(request.workflowState)) {
     return { ok: false, message: 'This room change is no longer active.' };
+  }
+  if (await isTransferClosingReadingVerified(request.id, request.transferMeterLogId)) {
+    return { ok: false, message: 'Staff have already verified the reading for this move.' };
   }
 
   const crossRoom = await crossRoomTransferRequired(request.fromBedId, request.toBedId);
@@ -186,30 +207,12 @@ export async function submitRoomChangeTransferMeterEvidence(input: {
     };
   }
 
-  if (request.transferMeterLogId) {
-    const [existing] = await db
-      .select({ id: meterLogs.id, units: meterLogs.units })
-      .from(meterLogs)
-      .where(eq(meterLogs.id, request.transferMeterLogId))
-      .limit(1);
-    if (existing && Number(existing.units) === input.readingUnits) {
-      return {
-        ok: true,
-        meterLogId: existing.id,
-        idempotent: true,
-        completionOk: true,
-      };
-    }
-    return { ok: false, message: 'Transfer meter evidence was already submitted for this request.' };
-  }
-
   const fromCtx = await loadBedRoomContext(request.fromBedId);
   if (!fromCtx) return { ok: false, message: 'Current room not found.' };
 
-  const transferDate =
-    request.expectedTransferDate ?? request.requestedShiftDate ?? formatDate(new Date());
+  const today = toIstParts(new Date()).dateYmd;
   const baseline = await resolveRoomPreviousMeterReading(fromCtx.roomId, {
-    beforeBillingMonth: firstOfMonth(transferDate),
+    beforeBillingMonth: firstOfMonth(today),
   });
   const baselineCheck = validateTransferReadingAgainstBaseline({
     readingUnits: input.readingUnits,
@@ -217,55 +220,41 @@ export async function submitRoomChangeTransferMeterEvidence(input: {
   });
   if (!baselineCheck.ok) return baselineCheck;
 
-  const [fromPg] = await db
-    .select({ pgId: floors.pgId })
-    .from(beds)
-    .innerJoin(rooms, eq(rooms.id, beds.roomId))
-    .innerJoin(floors, eq(floors.id, rooms.floorId))
-    .where(eq(beds.id, request.fromBedId))
-    .limit(1);
-  if (!fromPg) return { ok: false, message: 'Could not resolve property for meter log.' };
-
-  const recordedAt = input.recordedAt ?? formatDate(new Date());
-  const note = buildRoomTransferMeterLogNote(request.id);
-
-  let meterLogId = '';
-  await db.transaction(async (tx) => {
+  return db.transaction(async (tx) => {
     await tx.execute(sql`SELECT id FROM room_change_requests WHERE id = ${request.id}::uuid FOR UPDATE`);
-    const [locked] = await tx
-      .select({ transferMeterLogId: roomChangeRequests.transferMeterLogId })
-      .from(roomChangeRequests)
-      .where(eq(roomChangeRequests.id, request.id))
+    const [latest] = await tx
+      .select()
+      .from(roomTransferMeterReadings)
+      .where(
+        and(
+          eq(roomTransferMeterReadings.roomChangeRequestId, request.id),
+          eq(roomTransferMeterReadings.source, 'resident'),
+        ),
+      )
+      .orderBy(desc(roomTransferMeterReadings.createdAt))
       .limit(1);
-    if (locked?.transferMeterLogId) {
-      meterLogId = locked.transferMeterLogId;
-      return;
+    if (
+      latest &&
+      Number(latest.units) === input.readingUnits &&
+      latest.photoUrl === input.meterImageUrl.trim()
+    ) {
+      return { ok: true as const, readingId: latest.id, idempotent: true };
     }
 
-    const [log] = await tx
-      .insert(meterLogs)
+    // A correction adds a new row; earlier submissions stay on record.
+    const [reading] = await tx
+      .insert(roomTransferMeterReadings)
       .values({
-        pgId: fromPg.pgId,
+        roomChangeRequestId: request.id,
         roomId: fromCtx.roomId,
-        bookingId: request.bookingId,
-        readingType: 'room_transfer',
+        readingKind: 'old_room_closing',
+        source: 'resident',
         units: input.readingUnits.toString(),
-        meterImageUrl: input.meterImageUrl.trim(),
-        recordedBy: 'tenant',
+        photoUrl: input.meterImageUrl.trim(),
+        readingDate: today,
         recordedById: input.customerId,
-        recordedAt,
-        notes: note,
       })
-      .returning({ id: meterLogs.id });
-    meterLogId = log.id;
-
-    await tx
-      .update(roomChangeRequests)
-      .set({
-        transferMeterLogId: meterLogId,
-        updatedAt: new Date(),
-      })
-      .where(eq(roomChangeRequests.id, request.id));
+      .returning({ id: roomTransferMeterReadings.id });
 
     await tx.insert(auditLog).values({
       actorType: 'customer',
@@ -274,30 +263,17 @@ export async function submitRoomChangeTransferMeterEvidence(input: {
       entityId: request.id,
       action: 'transfer_meter_evidence_submitted',
       diff: {
-        meterLogId,
+        readingId: reading.id,
         roomId: fromCtx.roomId,
         fromBedId: request.fromBedId,
         toBedId: request.toBedId,
         readingUnits: input.readingUnits,
-        recordedAt,
+        readingDate: today,
       },
     });
+
+    return { ok: true as const, readingId: reading.id, idempotent: false };
   });
-
-  if (!meterLogId) {
-    return { ok: false, message: 'Could not save meter evidence.' };
-  }
-
-  const { tryCompleteRoomChangeRequest } = await import('@/src/services/roomTransferLifecycle');
-  const completion = await tryCompleteRoomChangeRequest(request.id);
-
-  return {
-    ok: true,
-    meterLogId,
-    idempotent: false,
-    completionOk: completion.ok,
-    completionMessage: completion.ok ? undefined : completion.message,
-  };
 }
 
 export type RoomTransferMeterEvidencePreview = {

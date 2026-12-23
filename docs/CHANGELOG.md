@@ -5,6 +5,20 @@
 
 ---
 
+## 2026-12-23 (PG: room transfers need a staff-verified closing reading)
+
+### Changed
+- A cross-room bed change now completes only after staff record and verify the old-room closing reading on or after the scheduled date (`/admin/room-transfers`). The new-room opening reading is recorded at the same time.
+- A resident's reading and photo are kept for staff to check; they no longer move the resident or create a billing meter log. Corrections add a new record.
+- A request with a resident reading waiting on staff is not expired by the payment window.
+- Meter photos for transfers must be stored images (private blob or image data URL).
+
+### Database
+- `0157_room_transfer_meter_readings.sql` adds one table. No existing table changes. The production build runs migrations automatically.
+
+### Open
+- Occupancy and rent still follow the scheduled date when staff verify later; the actual reading date is recorded in the audit log.
+
 ## 2026-12-23 (FYHAIR: permissions and salary are Owner-only)
 
 ### Fixed
@@ -339,20 +353,28 @@ See [[AWESOME_PG_MASTER_DOCUMENTATION]] for Phase 1–5.5 baseline (schema, bill
 [[CURRENT_STATE]] · [[BUGS]] · [[DECISIONS]] · [[AI_CONTEXT]]
 
 <!-- DOC_SYNC_PENDING_START -->
-### Pending pre-commit sync · 2026-12-23 13:08:40 UTC
+### Pending pre-commit sync · 2026-12-23 13:15:49 UTC
 
-**Areas touched:** [[ROUTES]]
+**Areas touched:** [[ROUTES]], [[DATABASE]], [[Residents]]
 
 **Docs flagged for review:**
 - `CHANGELOG.md` — review for accuracy
+- `DATABASE.md` — review for accuracy
+- `PROJECT/features.md` — review for accuracy
 - `ROUTES.md` — review for accuracy
 - `SYSTEM/CURRENT_STATE.md` — review for accuracy
+- `SYSTEM/WORKFLOWS.md` — review for accuracy
 
-**Staged code files (4):**
-- `app/(hair)/fyh/(app)/dashboard/revenue/page.tsx`
-- `app/(hair)/fyh/(app)/staff/[employeeId]/page.tsx`
-- `app/(hair)/fyh/(app)/workforce/operations/page.tsx`
-- `app/(hair)/fyh/api/staff/qr/route.ts`
+**Staged code files (9):**
+- `app/(admin)/admin/room-transfers/actions.ts`
+- `app/(admin)/admin/room-transfers/page.tsx`
+- `app/(customer)/account/resident/room-change-actions.ts`
+- `app/api/admin/room-transfer-reading/[id]/image/route.ts`
+- `src/db/migrations/0157_room_transfer_meter_readings.sql`
+- `src/db/migrations/meta/_journal.json`
+- `src/db/schema/index.ts`
+- `src/db/schema/roomTransferMeterReadings.ts`
+- `src/lib/residents/requestCenter.ts`
 
 **Changed:**
 - _(auto)_ Pre-commit doc sync — expand FEATURES/WORKFLOWS/DATABASE sections if behavior changed

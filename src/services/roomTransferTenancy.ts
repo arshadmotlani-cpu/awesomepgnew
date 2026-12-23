@@ -31,7 +31,11 @@ import {
 import { resolvePostTransferMonthlyRentPaise } from '@/src/lib/billing/postTransferRentPricing';
 import { reconcileBookingOccupancy } from '@/src/lib/occupancySync';
 import { appendRoomChangeEvent } from '@/src/services/roomChangeEvents';
-import { assertTransferMeterEvidenceForBedMove } from '@/src/lib/roomTransfer/roomChangeTransferMeterEvidence';
+import {
+  assertTransferMeterEvidenceForBedMove,
+  crossRoomTransferRequired,
+  isTransferClosingReadingVerified,
+} from '@/src/lib/roomTransfer/roomChangeTransferMeterEvidence';
 import {
   assertRoomChangeTransition,
   type RoomChangeWorkflowState,
@@ -149,6 +153,14 @@ export async function applyResidentBedTransfer(input: {
     skipTransferMeterEvidence: input.skipTransferMeterEvidence,
   });
   if (!meterGate.ok) return meterGate;
+  if (
+    input.roomChangeRequestId &&
+    !input.skipTransferMeterEvidence &&
+    (await crossRoomTransferRequired(fromCtx.bedId, input.toBedId)) &&
+    !(await isTransferClosingReadingVerified(input.roomChangeRequestId, linkedTransferMeterLogId))
+  ) {
+    return { ok: false, message: 'Staff must verify the old-room meter reading before this move.' };
+  }
 
   const snapshot = (booking.pricingSnapshot ?? {
     perBed: [],

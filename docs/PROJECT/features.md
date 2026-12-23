@@ -497,3 +497,6 @@
 
 <!-- DOC_SYNC_TOUCH_2026-10-12 -->
 > **2026-10-12 06:08:13 UTC** — Code changed in: Routes, Database, Billing. Manual review recommended.
+
+<!-- DOC_SYNC_TOUCH_2026-12-23 -->
+> **2026-12-23 13:15:49 UTC** — Code changed in: Routes, Database, Residents. Manual review recommended.

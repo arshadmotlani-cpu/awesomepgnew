@@ -126,8 +126,9 @@ describe('room change transfer meter evidence', () => {
   });
 
   test('meter log uses room_transfer reading type', () => {
+    // Written when staff verify; a resident submission alone does not create a meter log.
     const src = readFileSync(
-      join(process.cwd(), 'src/lib/roomTransfer/roomChangeTransferMeterEvidence.ts'),
+      join(process.cwd(), 'src/services/roomTransferMeterVerification.ts'),
       'utf8',
     );
     assert.match(src, /readingType: 'room_transfer'/);

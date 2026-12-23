@@ -2,6 +2,7 @@
  * Customer resident portal — tab-scoped data loaders.
  * Uses preloaded ResidentAccountContext to avoid duplicate SSOT fetches.
  */
+import { loadResidentTransferMeterStatus } from '@/src/services/roomTransferResidentMeterStatus';
 import {
   getVacatingForBooking,
   listElectricityInvoicesForBooking,
@@ -1035,6 +1036,7 @@ export async function loadResidentRequestsTabData(input: {
       adminNotes: r.adminNotes,
     });
   }
+  const transferMeters = await loadResidentTransferMeterStatus(openRoomChanges.map((rc) => rc.id));
   for (const rc of openRoomChanges) {
     if (rc.bookingId !== primaryBooking.bookingId) continue;
     activeRequests.unshift({
@@ -1048,6 +1050,8 @@ export async function loadResidentRequestsTabData(input: {
       toBedLabel: `R${rc.toRoomNumber} · ${rc.toBedCode}`,
       transferMode: rc.transferMode,
       canCancel: true,
+      bookingId: rc.bookingId,
+      transferMeter: transferMeters.get(rc.id) ?? null,
     });
   }
   if (primaryVacating && ['pending', 'approved'].includes(primaryVacating.status)) {

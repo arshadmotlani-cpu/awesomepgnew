@@ -206,18 +206,9 @@ export function RoomChangeFlow({
         setError(res.message);
         return;
       }
-      if (!res.completionOk) {
-        setError(res.completionMessage ?? 'Could not complete room change yet.');
-        return;
-      }
       setSubmitResult((prev) =>
         prev
-          ? {
-              ...prev,
-              completionOk: true,
-              status: 'completed',
-              requiresTransferMeterEvidence: false,
-            }
+          ? { ...prev, status: 'awaiting_meter_verification', requiresTransferMeterEvidence: false }
           : prev,
       );
       setStep(submitResult.totalDuePaise > 0 ? 'payment' : 'done');
@@ -273,6 +264,8 @@ export function RoomChangeFlow({
           <p className="mt-2 text-sm text-apg-silver">
             {submitResult?.status === 'completed'
               ? 'Your bed transfer is complete. Any remaining Change Bed charges stay on Payments.'
+              : submitResult?.status === 'awaiting_meter_verification'
+              ? 'Reading received. Staff will verify the meter on the day and then move you.'
               : 'Your Change Bed request is scheduled. We will move you on the transfer date. Any charges stay on Payments.'}
           </p>
           <button type="button" onClick={onClose} className={`${primaryBtn} mt-4 w-full`}>
@@ -557,7 +550,7 @@ export function RoomChangeFlow({
           {crossRoomSelected ? (
             <p className="mt-3 text-xs text-amber-200/90">
               After you confirm, you will need to photograph your current room&apos;s electricity
-              meter and enter the reading before the room change completes.
+              meter and enter the reading. Staff verify it before you move.
             </p>
           ) : null}
           <button type="button" onClick={submit} disabled={pending} className={`${primaryBtn} mt-4 w-full`}>

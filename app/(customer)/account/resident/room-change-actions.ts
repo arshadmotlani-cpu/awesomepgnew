@@ -36,6 +36,7 @@ import {
 } from '@/src/lib/roomTransfer/stateMachine';
 import { scheduleAvailabilityCacheInvalidation } from '@/src/lib/cache/invalidateAvailability';
 import { appendRoomChangeEvent } from '@/src/services/roomChangeEvents';
+import { upsertOpenAction } from '@/src/services/unresolvedActions';
 import {
   crossRoomTransferRequired,
   loadBedRoomContext,
@@ -228,6 +229,17 @@ export type RoomChangeSubmitResult = {
   totalDuePaise: number;
 };
 
+async function bedPgId(bedId: string): Promise<string | null> {
+  const [row] = await db
+    .select({ pgId: floors.pgId })
+    .from(beds)
+    .innerJoin(rooms, eq(beds.roomId, rooms.id))
+    .innerJoin(floors, eq(rooms.floorId, floors.id))
+    .where(eq(beds.id, bedId))
+    .limit(1);
+  return row?.pgId ?? null;
+}
+
 export async function submitRoomChangeAction(input: {
   bookingId: string;
   toBedId: string;
@@ -376,7 +388,22 @@ export async function submitRoomChangeAction(input: {
   await recordSelfServiceRoomChange(inserted.id);
 
   const needsTransferMeter = await crossRoomTransferRequired(fromBedId, input.toBedId);
-  // A same-day cross-room move cannot complete until the resident supplies the old-room reading.
+  if (needsTransferMeter) {
+    // Puts the move in the staff queue so someone reads the meter on the day.
+    const fromPgId = await bedPgId(fromBedId);
+    await upsertOpenAction({
+      actionType: 'room_transfer_approval',
+      entityType: 'room_change_request',
+      entityId: inserted.id,
+      residentId: session.customerId,
+      pgId: fromPgId,
+      sourceKey: `room_transfer:${inserted.id}`,
+      href: '/admin/room-transfers',
+      label: `Room transfer on ${transferDate}: record and verify meter readings`,
+      priority: 'high',
+    });
+  }
+  // A same-day cross-room move cannot complete until the old-room reading is in and staff verify it.
   const awaitMeterNow = needsTransferMeter && transferMode === 'immediate';
   let completion: { ok: true; status: string } | { ok: false; message: string } = {
     ok: true,
@@ -434,15 +461,7 @@ export async function submitRoomChangeTransferMeterAction(input: {
   requestId: string;
   readingUnits: number;
   meterImageUrl: string;
-}): Promise<
-  | {
-      ok: true;
-      meterLogId: string;
-      completionOk: boolean;
-      completionMessage?: string;
-    }
-  | { ok: false; message: string }
-> {
+}): Promise<{ ok: true } | { ok: false; message: string }> {
   const session = await requireCustomerSession('/account/profile');
   const result = await submitRoomChangeTransferMeterEvidence({
     requestId: input.requestId,
@@ -457,12 +476,7 @@ export async function submitRoomChangeTransferMeterAction(input: {
   revalidatePath('/account/resident/requests');
   revalidatePath('/account');
 
-  return {
-    ok: true,
-    meterLogId: result.meterLogId,
-    completionOk: result.completionOk,
-    completionMessage: result.completionMessage,
-  };
+  return { ok: true };
 }
 
 export async function loadRoomChangeFromRoomContextAction(input: {
