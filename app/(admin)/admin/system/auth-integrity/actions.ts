@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { requireAdminSession } from '@/src/lib/auth/guards';
+import { requireAdminSession, requireSuperAdmin } from '@/src/lib/auth/guards';
 import {
   lookupResidentAuthProfile,
   runAuthIntegrityCheck,
@@ -23,7 +23,7 @@ export async function loadAuthIntegrityReport(search?: {
 }
 
 export async function repairAuthIssueAction(formData: FormData) {
-  await requireAdminSession('/admin/system/auth-integrity');
+  await requireSuperAdmin('/admin/system/auth-integrity');
 
   const issue: AuthIntegrityIssue = {
     checkType: String(formData.get('checkType') ?? '') as AuthIntegrityIssue['checkType'],

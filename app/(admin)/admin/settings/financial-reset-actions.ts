@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { requireAdminPermission } from '@/src/lib/auth/guards';
+import { requireSuperAdmin } from '@/src/lib/auth/guards';
 import {
   previewFullFinancialCleanStart,
   runFullFinancialCleanStart,
@@ -15,7 +15,7 @@ export type FinancialResetActionState =
 
 export async function previewFinancialResetAction(): Promise<FinancialResetActionState> {
   try {
-    await requireAdminPermission('deposits:write');
+    await requireSuperAdmin();
     const preview = await previewFullFinancialCleanStart();
     return {
       status: 'ok',
@@ -36,7 +36,7 @@ export async function previewFinancialResetAction(): Promise<FinancialResetActio
 
 export async function runFinancialResetAction(): Promise<FinancialResetActionState> {
   try {
-    const session = await requireAdminPermission('deposits:write');
+    const session = await requireSuperAdmin();
     const result = await runFullFinancialCleanStart(session);
 
     revalidatePath('/admin');
@@ -66,7 +66,7 @@ export async function runFinancialResetAction(): Promise<FinancialResetActionSta
 
 export async function fixHarishDepositAction(): Promise<FinancialResetActionState> {
   try {
-    const session = await requireAdminPermission('deposits:write');
+    const session = await requireSuperAdmin();
     const result = await fixHarishDepositWallet(session.adminId);
     if (!result.ok) return { status: 'error', message: result.error };
 

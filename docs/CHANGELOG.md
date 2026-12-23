@@ -5,6 +5,22 @@
 
 ---
 
+## 2026-12-23 (Awesome PG: signing in no longer authorizes admin money and repair actions)
+
+### Security
+- Any admin login, including `viewer`, could approve and pay referral withdrawals, create or delete coupons, run repairs, cleanups and recalculations, and (with PG access) change rents. `accountant` could run the full financial clean start.
+- Repair tools, recalculation and the financial clean start: Super Admin only, matching Developer Mode.
+- Rent pricing adjustments need `pgs:write`, matching the pricing pages.
+- Action Center payment links need `payments:write`; reminders need `collections:remind`.
+
+### Changed (fail-closed default, owner to confirm)
+- Coupons and referral withdrawals had no defined right. They are now Super Admin only.
+
+### Database
+- No schema change.
+
+---
+
 ## 2026-12-23 (Tests: outdated expectations brought to current behaviour)
 
 - Seven test files still expected behaviour that earlier commits changed on purpose (staff required at checkout, general-expense listing, payment panel wording, product form parsing, Vendors nav entry, `page:staff`) or passed non-uuid ids to uuid columns. No application code changed.
@@ -410,23 +426,39 @@ See [[AWESOME_PG_MASTER_DOCUMENTATION]] for Phase 1–5.5 baseline (schema, bill
 [[CURRENT_STATE]] · [[BUGS]] · [[DECISIONS]] · [[AI_CONTEXT]]
 
 <!-- DOC_SYNC_PENDING_START -->
-### Pending pre-commit sync · 2026-12-23 16:04:37 UTC
+### Pending pre-commit sync · 2026-12-23 17:52:16 UTC
 
-**Areas touched:** [[ROUTES]]
+**Areas touched:** [[ROUTES]], [[Action Center]]
 
 **Docs flagged for review:**
+- `ARCHITECTURE.md` — review for accuracy
 - `CHANGELOG.md` — review for accuracy
+- `PROJECT/features.md` — review for accuracy
 - `ROUTES.md` — review for accuracy
 - `SYSTEM/CURRENT_STATE.md` — review for accuracy
 
-**Staged code files (7):**
-- `app/(hair)/fyh/(app)/attendance/manage/page.tsx`
-- `app/(hair)/fyh/(app)/attendance/map/page.tsx`
-- `app/(hair)/fyh/(app)/attendance/page.tsx`
-- `app/(hair)/fyh/(app)/customers/[id]/page.tsx`
-- `app/(hair)/fyh/(app)/dashboard/staff-performance/page.tsx`
-- `app/(hair)/fyh/(app)/loyalty/page.tsx`
-- `app/(hair)/fyh/(app)/staff/[employeeId]/performance/page.tsx`
+**Staged code files (21):**
+- `app/(admin)/admin/actions/actions.ts`
+- `app/(admin)/admin/overview/actions.ts`
+- `app/(admin)/admin/pricing/actions.ts`
+- `app/(admin)/admin/revenue/page.tsx`
+- `app/(admin)/admin/revenue/promo-actions.ts`
+- `app/(admin)/admin/revenue/referral-withdrawal-actions.ts`
+- `app/(admin)/admin/revenue/referral-withdrawals/page.tsx`
+- `app/(admin)/admin/settings/cleanup-actions.ts`
+- `app/(admin)/admin/settings/financial-reset-actions.ts`
+- `app/(admin)/admin/settings/occupancy-diagnostics-actions.ts`
+- `app/(admin)/admin/settings/system-repair-actions.ts`
+- `app/(admin)/admin/system/auth-integrity/actions.ts`
+- `app/(admin)/admin/system/auth-integrity/page.tsx`
+- `app/(admin)/admin/system/bed-audit/actions.ts`
+- `app/(admin)/admin/system/bed-audit/page.tsx`
+- `app/(admin)/admin/system/billing-integrity/actions.ts`
+- `app/(admin)/admin/system/billing-integrity/page.tsx`
+- `app/(admin)/admin/system/recalculate-financial/actions.ts`
+- `app/(admin)/admin/system/recalculate-financial/page.tsx`
+- `src/services/actionExecution.ts`
+- `src/services/actionItems.ts`
 
 **Changed:**
 - _(auto)_ Pre-commit doc sync — expand FEATURES/WORKFLOWS/DATABASE sections if behavior changed

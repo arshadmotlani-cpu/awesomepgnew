@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { requireAdminSession } from '@/src/lib/auth/guards';
+import { requireSuperAdmin } from '@/src/lib/auth/guards';
 import {
   approveReferralWithdrawal,
   markReferralWithdrawalPaid,
@@ -9,19 +9,19 @@ import {
 } from '@/src/services/referralWithdrawals';
 
 export async function approveReferralWithdrawalAction(id: string) {
-  const session = await requireAdminSession();
+  const session = await requireSuperAdmin();
   await approveReferralWithdrawal({ requestId: id, adminId: session.adminId });
   revalidatePath('/admin/revenue/referral-withdrawals');
 }
 
 export async function rejectReferralWithdrawalAction(id: string, reason: string) {
-  const session = await requireAdminSession();
+  const session = await requireSuperAdmin();
   await rejectReferralWithdrawal({ requestId: id, adminId: session.adminId, reason });
   revalidatePath('/admin/revenue/referral-withdrawals');
 }
 
 export async function markReferralWithdrawalPaidAction(id: string) {
-  const session = await requireAdminSession();
+  const session = await requireSuperAdmin();
   await markReferralWithdrawalPaid({ requestId: id, adminId: session.adminId });
   revalidatePath('/admin/revenue/referral-withdrawals');
 }

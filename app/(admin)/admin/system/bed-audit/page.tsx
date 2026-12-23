@@ -4,12 +4,15 @@ import { ModuleBreadcrumbs } from '@/src/components/admin/ModuleBreadcrumbs';
 import { PageHeader } from '@/src/components/admin/PageHeader';
 import { TBody, TD, TH, THead, TR, Table } from '@/src/components/admin/Table';
 import { ADMIN_MODULES, moduleHref } from '@/src/lib/admin/navigation';
+import { requireAdminSession } from '@/src/lib/auth/guards';
 import { loadBedAuditReport } from './actions';
 import { RepairBedIssueButton } from './RepairBedIssueButton';
 
 export const dynamic = 'force-dynamic';
 
 export default async function BedAuditPage() {
+  const session = await requireAdminSession('/admin/system/bed-audit');
+  const canRepair = session.role === 'super_admin';
   const { bedAudit, ghostAudit } = await loadBedAuditReport();
   const totalIssues = bedAudit.issues.length + ghostAudit.ghostIssues.length;
 
@@ -135,7 +138,7 @@ export default async function BedAuditPage() {
                     )}
                   </TD>
                   <TD className="text-right">
-                    {['missing_assignment', 'double_assignment'].includes(issue.kind) ? (
+                    {canRepair && ['missing_assignment', 'double_assignment'].includes(issue.kind) ? (
                       <RepairBedIssueButton issue={issue} />
                     ) : (
                       '—'

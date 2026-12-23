@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { requireAdminSession } from '@/src/lib/auth/guards';
+import { requireSuperAdmin } from '@/src/lib/auth/guards';
 import {
   createPromoCoupon,
   deletePromoCoupon,
@@ -11,7 +11,7 @@ import {
 export async function createPromoCouponAction(
   formData: FormData,
 ): Promise<{ ok: boolean; error?: string }> {
-  await requireAdminSession();
+  await requireSuperAdmin();
   const code = formData.get('code')?.toString() ?? '';
   const type = (formData.get('type')?.toString() ?? 'percentage') as 'percentage' | 'fixed';
   const scope = (formData.get('scope')?.toString() ?? 'booking_rent') as
@@ -59,13 +59,13 @@ export async function createPromoCouponAction(
 }
 
 export async function togglePromoCouponAction(id: string, active: boolean) {
-  await requireAdminSession();
+  await requireSuperAdmin();
   await setPromoCouponActive(id, active);
   revalidatePath('/admin/revenue');
 }
 
 export async function deletePromoCouponAction(id: string) {
-  await requireAdminSession();
+  await requireSuperAdmin();
   await deletePromoCoupon(id);
   revalidatePath('/admin/revenue');
 }

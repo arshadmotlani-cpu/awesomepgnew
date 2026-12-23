@@ -22,7 +22,8 @@ export default async function BillingIntegrityPage({
 }) {
   const sp = await searchParams;
   const billingMonth = resolveBillingMonth(sp.month);
-  await requireAdminSession('/admin/system/billing-integrity');
+  const session = await requireAdminSession('/admin/system/billing-integrity');
+  const canRepair = session.role === 'super_admin';
   const report = await loadBillingIntegrityReport(billingMonth);
 
   const grouped = new Map<string, typeof report.issues>();
@@ -47,7 +48,7 @@ export default async function BillingIntegrityPage({
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <OverviewMonthPicker billingMonth={billingMonth} />
-            {report.summary.autoRepairableCount > 0 ? (
+            {canRepair && report.summary.autoRepairableCount > 0 ? (
               <RepairAllBillingIssuesButton billingMonth={billingMonth} />
             ) : null}
           </div>
@@ -118,7 +119,7 @@ export default async function BillingIntegrityPage({
                             : ''}
                         </TD>
                         <TD>
-                          <RepairBillingIssueButton issue={issue} />
+                          {canRepair ? <RepairBillingIssueButton issue={issue} /> : null}
                           {!issue.autoRepairable ? (
                             <span className="text-[10px] text-amber-300">Manual</span>
                           ) : null}

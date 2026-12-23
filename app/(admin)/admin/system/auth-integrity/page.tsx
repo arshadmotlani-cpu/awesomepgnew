@@ -18,7 +18,8 @@ export default async function AuthIntegrityPage({
   searchParams: Promise<{ phone?: string; email?: string; name?: string }>;
 }) {
   const sp = await searchParams;
-  await requireAdminSession('/admin/system/auth-integrity');
+  const session = await requireAdminSession('/admin/system/auth-integrity');
+  const canRepair = session.role === 'super_admin';
   const { report, profiles } = await loadAuthIntegrityReport({
     phone: sp.phone,
     email: sp.email,
@@ -144,7 +145,7 @@ export default async function AuthIntegrityPage({
                   </TD>
                   <TD className="max-w-lg text-xs text-apg-silver">{issue.detail}</TD>
                   <TD>
-                    <RepairAuthIssueButton issue={issue} />
+                    {canRepair ? <RepairAuthIssueButton issue={issue} /> : null}
                     {!issue.autoRepairable ? (
                       <span className="text-[10px] text-amber-300">Manual</span>
                     ) : null}

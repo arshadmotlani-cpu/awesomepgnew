@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { requireAdminSession } from '@/src/lib/auth/guards';
+import { requireAdminSession, requireSuperAdmin } from '@/src/lib/auth/guards';
 import { resolveBillingMonth } from '@/src/lib/dateDefaults';
 import { runBillingIntegrityCheck } from '@/src/services/billingIntegrityCheck';
 import {
@@ -18,7 +18,7 @@ export async function loadBillingIntegrityReport(billingMonth?: string) {
 }
 
 export async function repairBillingIssueAction(formData: FormData) {
-  await requireAdminSession('/admin/system/billing-integrity');
+  await requireSuperAdmin('/admin/system/billing-integrity');
 
   const issue: BillingIntegrityIssue = {
     checkType: String(formData.get('checkType') ?? '') as BillingIntegrityIssue['checkType'],
@@ -46,7 +46,7 @@ export async function repairBillingIssueAction(formData: FormData) {
 }
 
 export async function repairAllBillingIssuesAction(billingMonth?: string): Promise<BillingRepairResult> {
-  await requireAdminSession('/admin/system/billing-integrity');
+  await requireSuperAdmin('/admin/system/billing-integrity');
   const month = resolveBillingMonth(billingMonth);
   const result = await repairBillingIntegrityIssues({ dryRun: false, billingMonth: month });
 

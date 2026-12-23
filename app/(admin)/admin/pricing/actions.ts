@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { requireAdminSession } from '@/src/lib/auth/guards';
+import { requireAdminPermission } from '@/src/lib/auth/guards';
 import {
   applyPgPricingAdjustment,
   type PgPricingAdjustmentSummary,
@@ -26,8 +26,8 @@ async function runAdjustment(input: {
   mode: 'percent' | 'fixed';
   value: number;
 }): Promise<PricingAdjustmentActionResult> {
-  const session = await requireAdminSession();
   try {
+    const session = await requireAdminPermission('pgs:write');
     const summary = await applyPgPricingAdjustment(session, input);
     revalidatePath('/admin/pricing');
     return {

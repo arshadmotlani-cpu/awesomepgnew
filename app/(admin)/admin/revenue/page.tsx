@@ -114,6 +114,7 @@ export default async function RevenueModulePage({
         <DateCouponAdminPanel {...couponSnapshot} />
 
         <PromoCouponsAdminPanel
+          canManage={session.role === 'super_admin'}
           coupons={promoCoupons}
           createAction={createPromoCouponAction}
           toggleAction={togglePromoCouponAction}

@@ -58,7 +58,7 @@ export async function executeOverviewActionServer(
   const detail = await getActionItemDetail(session, actionItemId);
   if (!detail) return { status: 'error', message: 'Action item not found.' };
 
-  const result = await executeActionItemAction({ actionType, detail });
+  const result = await executeActionItemAction({ actionType, detail, role: session.role });
   if (!result.ok) return { status: 'error', message: result.message };
 
   if (result.kind === 'url') {

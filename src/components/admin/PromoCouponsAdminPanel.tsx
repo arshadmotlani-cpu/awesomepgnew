@@ -54,11 +54,13 @@ function prefillFromCoupon(c: PromoCouponAdminRow): Prefill {
 
 export function PromoCouponsAdminPanel({
   coupons,
+  canManage,
   createAction,
   toggleAction,
   deleteAction,
 }: {
   coupons: PromoCouponAdminRow[];
+  canManage: boolean;
   createAction: (formData: FormData) => Promise<{ ok: boolean; error?: string }>;
   toggleAction: (id: string, active: boolean) => Promise<void>;
   deleteAction: (id: string) => Promise<void>;
@@ -85,19 +87,21 @@ export function PromoCouponsAdminPanel({
             10% (1000 bps).
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => {
-            if (showForm) {
-              setShowForm(false);
-              return;
-            }
-            openCreate();
-          }}
-          className="rounded-lg bg-[#FF5A1F] px-4 py-2 text-sm font-semibold text-white hover:brightness-110"
-        >
-          {showForm ? 'Cancel' : 'Create coupon'}
-        </button>
+        {canManage ? (
+          <button
+            type="button"
+            onClick={() => {
+              if (showForm) {
+                setShowForm(false);
+                return;
+              }
+              openCreate();
+            }}
+            className="rounded-lg bg-[#FF5A1F] px-4 py-2 text-sm font-semibold text-white hover:brightness-110"
+          >
+            {showForm ? 'Cancel' : 'Create coupon'}
+          </button>
+        ) : null}
       </div>
 
       {showForm ? (
@@ -257,29 +261,31 @@ export function PromoCouponsAdminPanel({
                     </span>
                   </td>
                   <td className="py-2">
-                    <div className="flex flex-wrap gap-2">
-                      <button
-                        type="button"
-                        onClick={() => openCreate(prefillFromCoupon(c))}
-                        className="text-xs text-apg-cyan hover:underline"
-                      >
-                        Duplicate
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => startTransition(() => toggleAction(c.id, !c.active))}
-                        className="text-xs text-apg-orange hover:underline"
-                      >
-                        {c.active ? 'Disable' : 'Enable'}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => startTransition(() => deleteAction(c.id))}
-                        className="text-xs text-rose-300 hover:underline"
-                      >
-                        Delete
-                      </button>
-                    </div>
+                    {canManage ? (
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={() => openCreate(prefillFromCoupon(c))}
+                          className="text-xs text-apg-cyan hover:underline"
+                        >
+                          Duplicate
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => startTransition(() => toggleAction(c.id, !c.active))}
+                          className="text-xs text-apg-orange hover:underline"
+                        >
+                          {c.active ? 'Disable' : 'Enable'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => startTransition(() => deleteAction(c.id))}
+                          className="text-xs text-rose-300 hover:underline"
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    ) : null}
                   </td>
                 </tr>
               ))

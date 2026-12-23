@@ -1,3 +1,5 @@
+import { canRunActionItemType } from '@/src/lib/admin/actionItemPermissions';
+import type { AdminRole } from '@/src/lib/auth/roles';
 import { sendEmail } from '@/src/lib/email/send';
 import { paiseToInr } from '@/src/lib/format';
 import type { ActionItemDetail } from '@/src/services/actionItems';
@@ -9,6 +11,8 @@ import {
 export type ExecuteActionInput = {
   actionType: string;
   detail: ActionItemDetail;
+  /** Role of the signed-in admin running the action. */
+  role: AdminRole;
 };
 
 export type ExecuteActionResult =
@@ -22,6 +26,10 @@ export async function executeActionItemAction(
 ): Promise<ExecuteActionResult> {
   const { actionType, detail } = input;
   const meta = detail.metadata;
+
+  if (!canRunActionItemType(input.role, actionType)) {
+    return { ok: false, message: 'You do not have permission to perform this action.' };
+  }
 
   switch (actionType) {
     case 'send_whatsapp': {

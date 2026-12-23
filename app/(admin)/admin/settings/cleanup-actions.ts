@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { requireAdminSession } from '@/src/lib/auth/guards';
+import { requireSuperAdmin } from '@/src/lib/auth/guards';
 import { runOperatorTestDataCleanup } from '@/src/services/operatorTestDataCleanup';
 
 export type CleanupActionState =
@@ -13,7 +13,7 @@ export async function cleanupOperatorTestDataAction(
   _prev: CleanupActionState,
   _formData: FormData,
 ): Promise<CleanupActionState> {
-  await requireAdminSession('/admin/settings');
+  await requireSuperAdmin('/admin/settings');
 
   try {
     const result = await runOperatorTestDataCleanup();

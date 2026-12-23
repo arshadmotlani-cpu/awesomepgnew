@@ -6,11 +6,13 @@ import type { ReferralWithdrawalRow } from '@/src/services/referralWithdrawals';
 
 export function ReferralWithdrawalsAdminPanel({
   rows,
+  canManage,
   approveAction,
   rejectAction,
   markPaidAction,
 }: {
   rows: ReferralWithdrawalRow[];
+  canManage: boolean;
   approveAction: (id: string) => Promise<void>;
   rejectAction: (id: string, reason: string) => Promise<void>;
   markPaidAction: (id: string) => Promise<void>;
@@ -52,7 +54,7 @@ export function ReferralWithdrawalsAdminPanel({
                   <td className="py-2 pr-3 text-apg-silver">{formatDateTime(r.requestedAt)}</td>
                   <td className="py-2">
                     <div className="flex flex-wrap gap-2">
-                      {r.status === 'pending' ? (
+                      {canManage && r.status === 'pending' ? (
                         <>
                           <button
                             type="button"
@@ -77,7 +79,7 @@ export function ReferralWithdrawalsAdminPanel({
                           </button>
                         </>
                       ) : null}
-                      {r.status === 'approved' ? (
+                      {canManage && r.status === 'approved' ? (
                         <button
                           type="button"
                           disabled={pending}

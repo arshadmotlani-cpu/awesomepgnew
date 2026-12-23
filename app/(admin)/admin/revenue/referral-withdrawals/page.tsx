@@ -11,7 +11,7 @@ import {
 export const dynamic = 'force-dynamic';
 
 export default async function ReferralWithdrawalsPage() {
-  await requireAdminSession('/admin/revenue/referral-withdrawals');
+  const session = await requireAdminSession('/admin/revenue/referral-withdrawals');
   const rows = await listReferralWithdrawalsForAdmin();
 
   return (
@@ -22,6 +22,7 @@ export default async function ReferralWithdrawalsPage() {
       />
       <ReferralWithdrawalsAdminPanel
         rows={rows}
+        canManage={session.role === 'super_admin'}
         approveAction={approveReferralWithdrawalAction}
         rejectAction={rejectReferralWithdrawalAction}
         markPaidAction={markReferralWithdrawalPaidAction}

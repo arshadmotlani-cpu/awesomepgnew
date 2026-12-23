@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { requireAdminSession } from '@/src/lib/auth/guards';
+import { requireSuperAdmin } from '@/src/lib/auth/guards';
 import {
   auditOccupancyMismatches,
   executeOccupancyRepair,
@@ -58,7 +58,7 @@ function revalidateAllAdminViews() {
 }
 
 export async function previewOccupancyRepairAction(): Promise<SystemRepairActionState> {
-  const session = await requireAdminSession('/admin/settings');
+  const session = await requireSuperAdmin('/admin/settings');
   try {
     const preview: OccupancyRepairPreview = await previewOccupancyRepair(session);
     const r = preview.rebuild;
@@ -75,7 +75,7 @@ export async function previewOccupancyRepairAction(): Promise<SystemRepairAction
 export async function executeOccupancyRepairAction(
   dryRun = false,
 ): Promise<SystemRepairActionState> {
-  const session = await requireAdminSession('/admin/settings');
+  const session = await requireSuperAdmin('/admin/settings');
   try {
     if (dryRun) {
       const preview = await previewOccupancyRepair(session);
@@ -98,7 +98,7 @@ export async function executeOccupancyRepairAction(
 }
 
 export async function auditOccupancyRepairAction(): Promise<SystemRepairActionState> {
-  const session = await requireAdminSession('/admin/settings');
+  const session = await requireSuperAdmin('/admin/settings');
   try {
     const audit: OccupancyAuditRow[] = await auditOccupancyMismatches(session);
     const summary = summarizeOccupancyAudit(audit);
@@ -116,7 +116,7 @@ export async function auditOccupancyRepairAction(): Promise<SystemRepairActionSt
 }
 
 export async function previewDepositRepairAction(): Promise<SystemRepairActionState> {
-  await requireAdminSession('/admin/settings');
+  await requireSuperAdmin('/admin/settings');
   try {
     const preview: DepositRepairPreview = await previewDepositRepair();
     return {
@@ -132,7 +132,7 @@ export async function previewDepositRepairAction(): Promise<SystemRepairActionSt
 export async function executeDepositRepairAction(
   dryRun: boolean,
 ): Promise<SystemRepairActionState> {
-  const session = await requireAdminSession('/admin/settings');
+  const session = await requireSuperAdmin('/admin/settings');
   try {
     const result: DepositRepairResult = await executeDepositRepair({
       adminId: session.adminId,
@@ -152,7 +152,7 @@ export async function executeDepositRepairAction(
 }
 
 export async function previewCheckoutRepairAction(): Promise<SystemRepairActionState> {
-  await requireAdminSession('/admin/settings');
+  await requireSuperAdmin('/admin/settings');
   try {
     const preview: CheckoutSettlementRepairPreview = await previewCheckoutSettlementRepair();
     return {
@@ -168,7 +168,7 @@ export async function previewCheckoutRepairAction(): Promise<SystemRepairActionS
 export async function executeCheckoutRepairAction(
   dryRun: boolean,
 ): Promise<SystemRepairActionState> {
-  const session = await requireAdminSession('/admin/settings');
+  const session = await requireSuperAdmin('/admin/settings');
   try {
     const result: CheckoutSettlementRepairResult = await executeCheckoutSettlementRepair({
       adminId: session.adminId,
@@ -188,7 +188,7 @@ export async function executeCheckoutRepairAction(
 }
 
 export async function previewDashboardRepairAction(): Promise<SystemRepairActionState> {
-  await requireAdminSession('/admin/settings');
+  await requireSuperAdmin('/admin/settings');
   try {
     const preview: DashboardMetricsRepairPreview = await previewDashboardMetricsRepair();
     return {
@@ -204,7 +204,7 @@ export async function previewDashboardRepairAction(): Promise<SystemRepairAction
 export async function executeDashboardRepairAction(
   dryRun: boolean,
 ): Promise<SystemRepairActionState> {
-  const session = await requireAdminSession('/admin/settings');
+  const session = await requireSuperAdmin('/admin/settings');
   try {
     const result: DashboardMetricsRepairResult = await executeDashboardMetricsRepair({
       adminId: session.adminId,
@@ -224,7 +224,7 @@ export async function executeDashboardRepairAction(
 }
 
 export async function auditBookingStayDateRepairAction(): Promise<SystemRepairActionState> {
-  await requireAdminSession('/admin/settings');
+  await requireSuperAdmin('/admin/settings');
   try {
     const issues = await auditBookingStayDateIntegrity();
     const report: BookingStayDateRepairReport = {
@@ -257,10 +257,7 @@ export async function auditBookingStayDateRepairAction(): Promise<SystemRepairAc
 export async function executeBookingStayDateRepairAction(
   dryRun: boolean,
 ): Promise<SystemRepairActionState> {
-  const session = await requireAdminSession('/admin/settings');
-  if (session.role !== 'super_admin') {
-    return { status: 'error', message: 'Super admin only.' };
-  }
+  const session = await requireSuperAdmin('/admin/settings');
   try {
     const report = await repairBookingStayDateIntegrity({ execute: !dryRun });
     if (!dryRun) {

@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { requireAdminSession } from '@/src/lib/auth/guards';
+import { requireSuperAdmin } from '@/src/lib/auth/guards';
 import { recalculateAllFinancialSummaries } from '@/src/services/financialAudit';
 
 export type RecalcActionState =
@@ -13,7 +13,7 @@ export async function runFinancialRecalcAction(
   _prev: RecalcActionState,
   formData: FormData,
 ): Promise<RecalcActionState> {
-  const session = await requireAdminSession('/admin/system/recalculate-financial');
+  const session = await requireSuperAdmin('/admin/system/recalculate-financial');
   const billingMonth = String(formData.get('billingMonth') ?? '').trim() || undefined;
 
   try {

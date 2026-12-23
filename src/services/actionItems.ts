@@ -25,6 +25,7 @@ import {
 import type { ActionItem } from '@/src/db/schema/actionItems';
 
 type ActionItemType = ActionItem['type'];
+import { canRunActionItemType } from '@/src/lib/admin/actionItemPermissions';
 import { adminCanAccessPg } from '@/src/lib/auth/roles';
 import type { AdminSession } from '@/src/lib/auth/session';
 import type { ActionItemMetadata } from '@/src/lib/actionCenter/constants';
@@ -1436,7 +1437,7 @@ export async function getActionItemDetail(
     residentPhone: phone,
     residentEmail: email,
     ledgerEntries,
-    availableActions,
+    availableActions: availableActions.filter((a) => canRunActionItemType(session.role, a.type)),
   };
 }
 

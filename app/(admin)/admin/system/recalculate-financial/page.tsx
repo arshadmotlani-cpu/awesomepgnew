@@ -16,7 +16,7 @@ export default async function RecalculateFinancialPage({
 }) {
   const sp = await searchParams;
   const billingMonth = resolveBillingMonth(sp.month);
-  await requireAdminSession('/admin/system/recalculate-financial');
+  const session = await requireAdminSession('/admin/system/recalculate-financial');
 
   return (
     <>
@@ -32,7 +32,11 @@ export default async function RecalculateFinancialPage({
         description="Emergency rebuild of SSOT aggregates and unified invoice alignment."
       />
       <div className="max-w-xl rounded-xl border border-white/10 bg-[#1A1F27] p-5">
-        <RecalculateFinancialForm billingMonth={billingMonth} />
+        {session.role === 'super_admin' ? (
+          <RecalculateFinancialForm billingMonth={billingMonth} />
+        ) : (
+          <p className="text-sm text-apg-silver">Only the Super Admin can run a recalculation.</p>
+        )}
       </div>
       <p className="mt-4 text-xs text-apg-silver">
         After recalc, run{' '}

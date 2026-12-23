@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { requireAdminSession } from '@/src/lib/auth/guards';
+import { requireSuperAdmin } from '@/src/lib/auth/guards';
 import {
   auditOccupancyMismatches,
   executeOccupancyRepair,
@@ -28,7 +28,7 @@ export async function auditOccupancyAction(
   _prev: OccupancyDiagnosticsActionState,
   _formData: FormData,
 ): Promise<OccupancyDiagnosticsActionState> {
-  const session = await requireAdminSession('/admin/settings');
+  const session = await requireSuperAdmin('/admin/settings');
   try {
     const audit = await auditOccupancyMismatches(session);
     const summary = summarizeOccupancyAudit(audit);
@@ -53,7 +53,7 @@ export async function previewOccupancyDiagnosticsAction(
   _prev: OccupancyDiagnosticsActionState,
   _formData: FormData,
 ): Promise<OccupancyDiagnosticsActionState> {
-  const session = await requireAdminSession('/admin/settings');
+  const session = await requireSuperAdmin('/admin/settings');
   try {
     const preview = await previewOccupancyRepair(session);
     const r = preview.rebuild;
@@ -75,7 +75,7 @@ export async function executeOccupancyDiagnosticsAction(
   _prev: OccupancyDiagnosticsActionState,
   formData: FormData,
 ): Promise<OccupancyDiagnosticsActionState> {
-  const session = await requireAdminSession('/admin/settings');
+  const session = await requireSuperAdmin('/admin/settings');
   const dryRun = formData.get('dryRun') === 'true';
   try {
     if (dryRun) {
