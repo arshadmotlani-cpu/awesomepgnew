@@ -5,7 +5,7 @@ import {
   upsertRecoveryCustomerProfile,
   AuthPhoneConflictError,
 } from '@/src/lib/auth/customer';
-import { isRecoveryVerifiedForEmail } from '@/src/lib/auth/recoverySession';
+import { hasProvenEmail } from '@/src/lib/auth/emailProof';
 import {
   getActiveSignupSessionForEmail,
   readSignupSessionFromRequest,
@@ -44,12 +44,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const recoveryOk = await isRecoveryVerifiedForEmail(email);
-  const signupSession =
-    (await readSignupSessionFromRequest()) ?? (await getActiveSignupSessionForEmail(email));
-  const signupOk = Boolean(signupSession?.otpVerified && signupSession.email === email);
-
-  if (!recoveryOk && !signupOk) {
+  if (!(await hasProvenEmail(email))) {
     return NextResponse.json(
       {
         ok: false,
@@ -59,6 +54,10 @@ export async function POST(request: Request) {
       { status: 401 },
     );
   }
+
+  const cookieSession = await readSignupSessionFromRequest();
+  const signupSession =
+    cookieSession?.email === email ? cookieSession : await getActiveSignupSessionForEmail(email);
 
   const existing = await findCustomerByEmail(email);
   if (existing && isAccountComplete(existing)) {

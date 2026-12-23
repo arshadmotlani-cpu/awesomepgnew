@@ -14,10 +14,8 @@ import { verifyEmailOtp } from '@/src/lib/auth/otp';
 import { validateCustomerPassword } from '@/src/lib/auth/password';
 import { createCustomerSession, destroyAllCustomerSessions } from '@/src/lib/auth/session';
 import { normaliseEmail } from '@/src/lib/email/address';
-import {
-  clearRecoveryCookie,
-  isRecoveryVerifiedForEmail,
-} from '@/src/lib/auth/recoverySession';
+import { clearRecoveryCookie } from '@/src/lib/auth/recoverySession';
+import { hasProvenEmail } from '@/src/lib/auth/emailProof';
 
 export async function POST(request: Request) {
   let body: {
@@ -64,26 +62,22 @@ export async function POST(request: Request) {
     if (!verified.ok) {
       return NextResponse.json(verified, { status: 400 });
     }
+  } else if (!(await hasProvenEmail(email))) {
+    return NextResponse.json(
+      {
+        ok: false,
+        message: 'Your verification expired. Request a new code and try again.',
+        needsNewCode: true,
+      },
+      { status: 401 },
+    );
   }
 
+  // The caller has proven `email`; only now may records be looked up by it.
   const customer = await findCustomerByEmail(email);
+  const cookieSession = await readSignupSessionFromRequest();
   const signupSession =
-    (await readSignupSessionFromRequest()) ??
-    (await getActiveSignupSessionForEmail(email));
-
-  if (!signupSession?.otpVerified && !body.code?.trim()) {
-    const recoveryOk = await isRecoveryVerifiedForEmail(email);
-    if (!recoveryOk) {
-      return NextResponse.json(
-        {
-          ok: false,
-          message: 'Your verification expired. Request a new code and try again.',
-          needsNewCode: true,
-        },
-        { status: 401 },
-      );
-    }
-  }
+    cookieSession?.email === email ? cookieSession : await getActiveSignupSessionForEmail(email);
 
   const profileReady =
     (signupSession?.profileSubmitted && signupSession.fullName && signupSession.phone) ||

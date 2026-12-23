@@ -44,7 +44,9 @@ export async function resolvePhoneConflictForRecovery(recoveringEmail: string, p
     return;
   }
 
-  if (isIncompleteSignup(phoneOwner) || !(await customerHasActivity(phoneOwner.id))) {
+  // Only an abandoned duplicate (no password, no bookings) may be archived. The phone
+  // number is not verified, so anything else must not be touched by knowing it.
+  if (isIncompleteSignup(phoneOwner) && !(await customerHasActivity(phoneOwner.id))) {
     await archiveStaleCustomerForRecovery(phoneOwner);
     return;
   }

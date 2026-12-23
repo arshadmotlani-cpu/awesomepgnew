@@ -42,8 +42,9 @@ export async function POST(request: Request) {
 
   let session: Awaited<ReturnType<typeof getActiveSignupSessionForEmail>> = null;
   try {
+    const cookieSession = await readSignupSessionFromRequest();
     session =
-      (await readSignupSessionFromRequest()) ?? (await getActiveSignupSessionForEmail(email));
+      cookieSession?.email === email ? cookieSession : await getActiveSignupSessionForEmail(email);
     if (!session?.otpVerified) {
       session = await markSignupOtpVerified(email);
     }

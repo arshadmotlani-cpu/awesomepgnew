@@ -16,6 +16,40 @@ export function customerPaymentProofViewUrl(
   return `/api/payment-proof/${segment}/${id}`;
 }
 
+/**
+ * Proofs are uploaded by residents and opened by admins on our own origin, so only
+ * types that cannot run script are served. The stored type is never trusted.
+ */
+const VIEWABLE_PROOF_TYPES = new Set([
+  'image/jpeg',
+  'image/jpg',
+  'image/png',
+  'image/webp',
+  'image/gif',
+  'image/heic',
+  'image/heif',
+  'image/avif',
+]);
+/** Safe to hand over as a file, never to render in the page. */
+const DOWNLOAD_ONLY_PROOF_TYPES = new Set(['application/pdf', 'application/octet-stream']);
+
+function proofHeaders(rawType: string): Record<string, string> | null {
+  const type = rawType.split(';')[0]!.trim().toLowerCase();
+  const viewable = VIEWABLE_PROOF_TYPES.has(type);
+  if (!viewable && !DOWNLOAD_ONLY_PROOF_TYPES.has(type)) return null;
+  return {
+    'Content-Type': type,
+    'Cache-Control': 'private, max-age=3600',
+    'Content-Disposition': viewable
+      ? 'inline; filename="payment-proof.jpg"'
+      : 'attachment; filename="payment-proof"',
+    'X-Content-Type-Options': 'nosniff',
+    'Content-Security-Policy': 'sandbox',
+  };
+}
+
+const unsupportedProof = () => new Response('Unsupported proof file type', { status: 415 });
+
 /** Parse data URIs, stream private Blob URLs, or redirect public HTTPS URLs. */
 export async function proofUrlToImageResponse(url: string): Promise<Response> {
   const trimmed = url.trim();
@@ -41,27 +75,17 @@ export async function proofUrlToImageResponse(url: string): Promise<Response> {
       return new Response('Empty image data', { status: 404 });
     }
 
-    return new Response(bytes, {
-      status: 200,
-      headers: {
-        'Content-Type': contentType,
-        'Cache-Control': 'private, max-age=3600',
-        'Content-Disposition': 'inline; filename="payment-proof.jpg"',
-      },
-    });
+    const headers = proofHeaders(contentType);
+    if (!headers) return unsupportedProof();
+    return new Response(bytes, { status: 200, headers });
   }
 
   if (isPrivateBlobUrl(trimmed)) {
     try {
       const { stream, contentType } = await getPrivate(trimmed);
-      return new Response(stream, {
-        status: 200,
-        headers: {
-          'Content-Type': contentType,
-          'Cache-Control': 'private, max-age=3600',
-          'Content-Disposition': 'inline; filename="payment-proof.jpg"',
-        },
-      });
+      const headers = proofHeaders(contentType);
+      if (!headers) return unsupportedProof();
+      return new Response(stream, { status: 200, headers });
     } catch {
       return new Response('Payment proof not found', { status: 404 });
     }

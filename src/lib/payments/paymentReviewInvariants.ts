@@ -127,6 +127,7 @@ export function isValidPaymentReviewScreenshotUrl(
   const trimmed = paymentProofUrl?.trim();
   if (!trimmed) return false;
   if (isDataProofUrl(trimmed)) {
+    if (!/^data:image\/(jpeg|jpg|png|webp|gif|heic|heif|avif);base64,/i.test(trimmed)) return false;
     const comma = trimmed.indexOf(',');
     return comma > 5 && trimmed.length > comma + 1;
   }

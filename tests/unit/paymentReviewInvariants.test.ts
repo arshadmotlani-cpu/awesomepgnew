@@ -57,6 +57,12 @@ describe('paymentReviewInvariants', () => {
     }
   });
 
+  it('accepts only image data URLs as screenshots', () => {
+    assert.equal(isValidPaymentReviewScreenshotUrl('data:image/jpeg;base64,aGk='), true);
+    assert.equal(isValidPaymentReviewScreenshotUrl('data:text/html,<script></script>'), false);
+    assert.equal(isValidPaymentReviewScreenshotUrl('data:image/svg+xml;base64,aGk='), false);
+  });
+
   it('rejects ₹100 synthetic rows that also fail month + screenshot together', () => {
     const result = base({
       billingMonth: '2099-01-01',

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { findCustomerByEmail, isAccountComplete, isIncompleteSignup, canSignInWithPassword } from '@/src/lib/auth/customer';
 import { authLog } from '@/src/lib/auth/authLog';
+import { hasProvenEmail } from '@/src/lib/auth/emailProof';
 import { preferLoginScreen, resolveCustomerAuthSnapshot } from '@/src/lib/auth/resolveCustomerAuthState';
 import {
   clearSignupSessionCookie,
@@ -69,7 +70,9 @@ export async function GET(request: Request) {
       return loginFallback(email, 'complete_account');
     }
 
-    const active = await getActiveSignupSessionForEmail(email);
+    const active = (await hasProvenEmail(email))
+      ? await getActiveSignupSessionForEmail(email)
+      : null;
     if (active) {
       authLog('signup_session_resumed', {
         email: active.email,

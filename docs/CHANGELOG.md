@@ -5,6 +5,19 @@
 
 ---
 
+## 2026-12-23 (Awesome PG: resident account takeover and payment-proof script injection)
+
+### Security
+- Knowing a resident's email was enough to set or reset their password and sign in as them. Reading or finishing a pending signup needed only the email too. Both now require proof that this browser verified a code sent to that email (`src/lib/auth/emailProof.ts`).
+- Knowing a resident's phone number was enough to archive their account. Only an abandoned duplicate (no password and no bookings) can now be archived, and only after a verified code.
+- A payment proof could be HTML or SVG that ran in an admin's browser. Proofs are served only as images (PDF as a download), with `nosniff` and a sandbox policy.
+- Signing out now drops the email proof.
+
+### Database
+- No schema change.
+
+---
+
 ## 2026-12-23 (Awesome PG: signing in no longer authorizes admin money and repair actions)
 
 ### Security
@@ -426,39 +439,26 @@ See [[AWESOME_PG_MASTER_DOCUMENTATION]] for Phase 1–5.5 baseline (schema, bill
 [[CURRENT_STATE]] · [[BUGS]] · [[DECISIONS]] · [[AI_CONTEXT]]
 
 <!-- DOC_SYNC_PENDING_START -->
-### Pending pre-commit sync · 2026-12-23 17:52:16 UTC
+### Pending pre-commit sync · 2026-12-23 18:02:17 UTC
 
-**Areas touched:** [[ROUTES]], [[Action Center]]
+**Areas touched:** [[ROUTES]], [[Auth]]
 
 **Docs flagged for review:**
 - `ARCHITECTURE.md` — review for accuracy
 - `CHANGELOG.md` — review for accuracy
-- `PROJECT/features.md` — review for accuracy
 - `ROUTES.md` — review for accuracy
 - `SYSTEM/CURRENT_STATE.md` — review for accuracy
 
-**Staged code files (21):**
-- `app/(admin)/admin/actions/actions.ts`
-- `app/(admin)/admin/overview/actions.ts`
-- `app/(admin)/admin/pricing/actions.ts`
-- `app/(admin)/admin/revenue/page.tsx`
-- `app/(admin)/admin/revenue/promo-actions.ts`
-- `app/(admin)/admin/revenue/referral-withdrawal-actions.ts`
-- `app/(admin)/admin/revenue/referral-withdrawals/page.tsx`
-- `app/(admin)/admin/settings/cleanup-actions.ts`
-- `app/(admin)/admin/settings/financial-reset-actions.ts`
-- `app/(admin)/admin/settings/occupancy-diagnostics-actions.ts`
-- `app/(admin)/admin/settings/system-repair-actions.ts`
-- `app/(admin)/admin/system/auth-integrity/actions.ts`
-- `app/(admin)/admin/system/auth-integrity/page.tsx`
-- `app/(admin)/admin/system/bed-audit/actions.ts`
-- `app/(admin)/admin/system/bed-audit/page.tsx`
-- `app/(admin)/admin/system/billing-integrity/actions.ts`
-- `app/(admin)/admin/system/billing-integrity/page.tsx`
-- `app/(admin)/admin/system/recalculate-financial/actions.ts`
-- `app/(admin)/admin/system/recalculate-financial/page.tsx`
-- `src/services/actionExecution.ts`
-- `src/services/actionItems.ts`
+**Staged code files (9):**
+- `app/api/auth/customer/email/verify/route.ts`
+- `app/api/auth/customer/forgot-password/profile/route.ts`
+- `app/api/auth/customer/forgot-password/route.ts`
+- `app/api/auth/customer/forgot-password/verify/route.ts`
+- `app/api/auth/customer/set-password/route.ts`
+- `app/api/auth/customer/signup/status/route.ts`
+- `app/api/auth/logout/route.ts`
+- `src/lib/auth/customer.ts`
+- `src/lib/auth/emailProof.ts`
 
 **Changed:**
 - _(auto)_ Pre-commit doc sync — expand FEATURES/WORKFLOWS/DATABASE sections if behavior changed

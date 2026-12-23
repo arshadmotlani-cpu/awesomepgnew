@@ -24,6 +24,8 @@ import {
   signupSessionPublicState,
   submitSignupProfile,
 } from '@/src/lib/auth/signupSession';
+import { hasProvenEmail } from '@/src/lib/auth/emailProof';
+import { issueRecoveryCookie } from '@/src/lib/auth/recoverySession';
 import { resolveCustomerAuthSnapshot } from '@/src/lib/auth/resolveCustomerAuthState';
 import { createCustomerSession } from '@/src/lib/auth/session';
 import { normaliseEmail } from '@/src/lib/email/address';
@@ -72,6 +74,25 @@ async function handleProfileStep(args: {
     );
   }
 
+  // Proof of the email comes before anything that reads or changes records for it.
+  if (!(await hasProvenEmail(email))) {
+    if (!code?.trim()) {
+      return NextResponse.json(
+        { ok: false, message: SIGNUP_SETUP_EXPIRED_MESSAGE, needsNewCode: true },
+        { status: 400 },
+      );
+    }
+    const verified = await verifyEmailOtp(email, code, otpCtx, { consume: true });
+    if (!verified.ok) {
+      const message = verified.message.includes('No active code')
+        ? SIGNUP_SETUP_EXPIRED_MESSAGE
+        : verified.message;
+      return NextResponse.json({ ok: false, message, needsNewCode: true }, { status: 400 });
+    }
+    await issueRecoveryCookie(verified.email);
+    authLog('otp_verified', { email: verified.email });
+  }
+
   const phoneOwner = await findCustomerByPhone(phone);
   if (phoneOwner && phoneOwner.email !== email) {
     try {
@@ -94,41 +115,19 @@ async function handleProfileStep(args: {
     }
   }
 
-  let sessionId = await readSignupSessionCookie();
+  const sessionId = await readSignupSessionCookie();
   let session = sessionId ? await getSignupSessionById(sessionId) : null;
-
   if (!session || session.email !== email) {
-    const active = await getActiveSignupSessionForEmail(email);
-    if (active?.otpVerified) {
-      session = active;
-      sessionId = active.id;
-    }
+    session = await getActiveSignupSessionForEmail(email);
   }
-
   if (!session?.otpVerified) {
-    if (code?.trim()) {
-      const verified = await verifyEmailOtp(email, code, otpCtx, { consume: true });
-      if (!verified.ok) {
-        const message = verified.message.includes('No active code')
-          ? SIGNUP_SETUP_EXPIRED_MESSAGE
-          : verified.message;
-        return NextResponse.json({ ok: false, message, needsNewCode: true }, { status: 400 });
-      }
-      const hadSession = Boolean(session);
-      session = await markSignupOtpVerified(verified.email);
-      sessionId = session.id;
-      authLog(hadSession ? 'signup_session_resumed' : 'signup_session_created', {
-        email: session.email,
-        sessionId: session.id,
-        step: 'PROFILE',
-      });
-      authLog('otp_verified', { email: session.email, sessionId: session.id });
-    } else {
-      return NextResponse.json(
-        { ok: false, message: SIGNUP_SETUP_EXPIRED_MESSAGE, needsNewCode: true },
-        { status: 400 },
-      );
-    }
+    const hadSession = Boolean(session);
+    session = await markSignupOtpVerified(email);
+    authLog(hadSession ? 'signup_session_resumed' : 'signup_session_created', {
+      email: session.email,
+      sessionId: session.id,
+      step: 'PROFILE',
+    });
   }
 
   if (
@@ -264,7 +263,7 @@ export async function POST(request: Request) {
 
     // ── Resume: OTP already verified for this email ──
     const pendingSession = await getActiveSignupSessionForEmail(email);
-    if (pendingSession?.otpVerified) {
+    if (pendingSession?.otpVerified && (await hasProvenEmail(email))) {
       if (existingCustomer && isAccountComplete(existingCustomer)) {
         await clearSignupSessionCookie();
         return NextResponse.json(
@@ -349,6 +348,7 @@ export async function POST(request: Request) {
 
     const session = await markSignupOtpVerified(verified.email);
     await issueSignupSessionCookie(session.id, session.expiresAt);
+    await issueRecoveryCookie(verified.email);
     await clearSignupVerificationCookie();
 
     authLog('signup_session_created', {

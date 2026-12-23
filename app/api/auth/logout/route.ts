@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { endResidentImpersonation } from '@/src/lib/auth/impersonation';
 import { IMPERSONATION_COOKIE } from '@/src/lib/auth/constants';
 import { destroyAdminSession, destroyCustomerSession } from '@/src/lib/auth/session';
+import { clearRecoveryCookie } from '@/src/lib/auth/recoverySession';
+import { clearSignupSessionCookie } from '@/src/lib/auth/signupSession';
 import { cookies } from 'next/headers';
 
 export async function POST(request: Request) {
@@ -30,6 +32,11 @@ export async function POST(request: Request) {
       await destroyCustomerSession();
     }
     await destroyAdminSession();
+  }
+  // A shared browser must not keep proof of the last person's email.
+  if (body.scope !== 'admin') {
+    await clearRecoveryCookie();
+    await clearSignupSessionCookie();
   }
   return NextResponse.json({ ok: true });
 }

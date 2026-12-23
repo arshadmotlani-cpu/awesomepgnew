@@ -31,6 +31,27 @@ describe('proofResponse', () => {
     assert.equal(body.toString(), 'fake-jpeg');
   });
 
+  it('refuses data URLs that could run script on the admin origin', async () => {
+    for (const url of [
+      'data:text/html,<script>alert(1)</script>',
+      'data:image/svg+xml,<svg onload="alert(1)"/>',
+      'data:application/xhtml+xml;base64,PHg+',
+      'data:TEXT/HTML;base64,PHNjcmlwdD4=',
+    ]) {
+      const res = await proofUrlToImageResponse(url);
+      assert.equal(res.status, 415, url);
+    }
+  });
+
+  it('serves proofs so they can never be sniffed or scripted', async () => {
+    const res = await proofUrlToImageResponse('data:image/png;base64,aGk=');
+    assert.equal(res.headers.get('X-Content-Type-Options'), 'nosniff');
+    assert.equal(res.headers.get('Content-Security-Policy'), 'sandbox');
+
+    const pdf = await proofUrlToImageResponse('data:application/pdf;base64,aGk=');
+    assert.match(pdf.headers.get('Content-Disposition') ?? '', /^attachment/);
+  });
+
   it('builds customer view URLs including deposit links', () => {
     assert.equal(
       customerPaymentProofViewUrl('deposit_link', 'link-1'),

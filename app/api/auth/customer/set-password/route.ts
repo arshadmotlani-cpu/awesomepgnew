@@ -7,6 +7,7 @@ import {
   setCustomerPassword,
 } from '@/src/lib/auth/customer';
 import { authLog } from '@/src/lib/auth/authLog';
+import { clearRecoveryCookie, isRecoveryVerifiedForEmail } from '@/src/lib/auth/recoverySession';
 import { validateCustomerPassword } from '@/src/lib/auth/password';
 import { getImpersonationCredentialBlock } from '@/src/lib/auth/impersonationGuards';
 import {
@@ -54,8 +55,9 @@ export async function POST(request: Request) {
   }
 
   if (!signupSession && body.email) {
+    // Only a browser that verified a code for this email may continue without its cookie.
     const email = normaliseEmail(body.email);
-    if (email) {
+    if (email && (await isRecoveryVerifiedForEmail(email))) {
       signupSession = await getActiveSignupSessionForEmail(email);
       const existing = await findCustomerByEmail(email);
       if (
@@ -67,6 +69,7 @@ export async function POST(request: Request) {
         existing.phone?.trim()
       ) {
         await setCustomerPassword(existing.id, password);
+        await clearRecoveryCookie();
         await createCustomerSession({
           customerId: existing.id,
           rememberMe: true,
@@ -114,6 +117,7 @@ export async function POST(request: Request) {
       });
 
       await completeSignupSession(signupSession.id);
+      await clearRecoveryCookie();
       await createCustomerSession({
         customerId: customer.id,
         rememberMe: true,
