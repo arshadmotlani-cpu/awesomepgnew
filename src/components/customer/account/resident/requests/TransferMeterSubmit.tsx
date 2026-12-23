@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
+import { ImageFileInputInline } from '@/src/components/shared/ImageFileInput';
 import { submitRoomChangeTransferMeterAction } from '@/app/(customer)/account/resident/room-change-actions';
 import { uploadDepositRefundEvidenceClient } from '@/src/lib/client/uploadDepositRefundEvidenceClient';
 
@@ -68,12 +69,11 @@ export function TransferMeterSubmit({
         placeholder="Meter reading"
         className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm"
       />
-      <input
-        type="file"
-        accept="image/*"
-        onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+      <ImageFileInputInline
         className="block w-full text-sm"
+        onFileSelected={(selected) => setFile(selected ?? null)}
       />
+      {file ? <p className="text-xs text-zinc-500">{file.name}</p> : null}
       <button
         type="button"
         onClick={submit}

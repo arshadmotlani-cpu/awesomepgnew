@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
+import { ImageFileInputInline } from '@/src/components/shared/ImageFileInput';
 import { verifyRoomTransferAction } from '@/app/(admin)/admin/room-transfers/actions';
 import { prepareProofImageForUpload } from '@/src/lib/payments/clientProofImagePrep';
 
@@ -23,17 +24,16 @@ export function VerifyRoomTransferForm({
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
+  // The shared picker clears its own value, so keep the chosen files here.
+  const [photos, setPhotos] = useState<{ closingPhoto?: File; openingPhoto?: File }>({});
 
   function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     startTransition(async () => {
       try {
-        for (const key of ['closingPhoto', 'openingPhoto']) {
-          const file = data.get(key);
-          if (file instanceof File && file.size > 0) {
-            data.set(key, (await prepareProofImageForUpload(file)).file);
-          }
+        for (const [key, file] of Object.entries(photos)) {
+          if (file) data.set(key, (await prepareProofImageForUpload(file)).file);
         }
         setResult(await verifyRoomTransferAction(data));
         router.refresh();
@@ -64,7 +64,11 @@ export function VerifyRoomTransferForm({
           </label>
           <label className="grid gap-1 text-sm">
             Old room meter photo (optional if the resident sent one)
-            <input name="closingPhoto" type="file" accept="image/*" className={field} />
+            <ImageFileInputInline
+              className={field}
+              onFileSelected={(file) => setPhotos((p) => ({ ...p, closingPhoto: file }))}
+            />
+            {photos.closingPhoto ? <span className="text-xs">{photos.closingPhoto.name}</span> : null}
           </label>
           <label className="grid gap-1 text-sm">
             New room opening reading (at least {openingBaselineUnits})
@@ -79,7 +83,11 @@ export function VerifyRoomTransferForm({
           </label>
           <label className="grid gap-1 text-sm">
             New room meter photo (optional)
-            <input name="openingPhoto" type="file" accept="image/*" className={field} />
+            <ImageFileInputInline
+              className={field}
+              onFileSelected={(file) => setPhotos((p) => ({ ...p, openingPhoto: file }))}
+            />
+            {photos.openingPhoto ? <span className="text-xs">{photos.openingPhoto.name}</span> : null}
           </label>
         </>
       )}
