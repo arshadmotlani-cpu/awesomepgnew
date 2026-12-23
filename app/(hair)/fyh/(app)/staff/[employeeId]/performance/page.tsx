@@ -22,10 +22,10 @@ import { getEmployeeDashboard } from '@/src/workforce/brains/employeeBrain';
 import { hasWorkforcePermission } from '@/src/workforce/permissions/resolve';
 import { isWorkforceEngineEnabled } from '@/src/workforce/types';
 
-type Props = { params: Promise<{ id: string }> };
+type Props = { params: Promise<{ employeeId: string }> };
 
 export default async function StaffPerformancePage({ params }: Props) {
-  const { id } = await params;
+  const { employeeId: id } = await params;
   const ctx = await getTenantContextForPage();
 
   // Staff may only open their own performance page under Workforce.

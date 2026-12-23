@@ -5,6 +5,16 @@
 
 ---
 
+## 2026-12-23 (duplicate dynamic route folders)
+
+### Fixed
+- `next dev` / `next start` returned 500 on every route: FYHAIR `staff/[id]/performance` and `staff/[employeeId]` used two slug names for the same URL position. The performance page now lives under `staff/[employeeId]/performance`; public URLs are unchanged.
+
+### Added
+- Regression test: `tests/unit/dynamicRouteSlugConsistency.test.ts`
+
+---
+
 ## 2026-12-23 (product status roadmap pages)
 
 ### Added
@@ -284,7 +294,7 @@ See [[AWESOME_PG_MASTER_DOCUMENTATION]] for Phase 1–5.5 baseline (schema, bill
 [[CURRENT_STATE]] · [[BUGS]] · [[DECISIONS]] · [[AI_CONTEXT]]
 
 <!-- DOC_SYNC_PENDING_START -->
-### Pending pre-commit sync · 2026-12-23 10:00:35 UTC
+### Pending pre-commit sync · 2026-12-23 10:26:32 UTC
 
 **Areas touched:** [[ROUTES]]
 
@@ -293,10 +303,8 @@ See [[AWESOME_PG_MASTER_DOCUMENTATION]] for Phase 1–5.5 baseline (schema, bill
 - `ROUTES.md` — review for accuracy
 - `SYSTEM/CURRENT_STATE.md` — review for accuracy
 
-**Staged code files (3):**
-- `app/(admin)/admin/development-status/page.tsx`
-- `app/(admin)/layout.tsx`
-- `app/(customer)/software/page.tsx`
+**Staged code files (1):**
+- `app/(hair)/fyh/(app)/staff/[employeeId]/performance/page.tsx`
 
 **Changed:**
 - _(auto)_ Pre-commit doc sync — expand FEATURES/WORKFLOWS/DATABASE sections if behavior changed
