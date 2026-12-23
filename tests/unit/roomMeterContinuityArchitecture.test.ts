@@ -43,16 +43,18 @@ describe('continuous room meter architecture', () => {
     assert.doesNotMatch(src, /from\(meterLogs\)/);
   });
 
-  test('previous reading resolver filters by billing month before latest bill lookup', () => {
+  test('previous reading resolver follows the meter chain, not the billing month', () => {
     const src = read('src/services/roomMeterReadingSsot.ts');
-    assert.match(src, /beforeBillingMonth/);
-    assert.match(src, /lt\(electricityBills\.billingMonth/);
+    assert.match(src, /assessMeterPeriodChainContinuity/);
+    assert.match(src, /chain\.lastFinalizedBill/);
+    assert.doesNotMatch(src, /lt\(electricityBills\.billingMonth/);
   });
 
-  test('createElectricityBill validates continuity against month-scoped baseline', () => {
+  test('createElectricityBill validates the opening reading against the meter chain', () => {
     const src = read('src/services/electricityBilling.ts');
-    assert.match(src, /assessConsumptionMonthContinuityForRoom\(input\.roomId, billingMonth\)/);
     assert.match(src, /resolveOfficialPreviousReading\(input\.roomId, billingMonth/);
+    assert.match(src, /expectedPreviousUnits: baseline\.previousReadingUnits/);
+    assert.match(src, /allowOverride: input\.allowPreviousReadingOverride/);
   });
 
   test('resolveRoomPreviousMeterReading requires beforeBillingMonth in signature', () => {
@@ -68,10 +70,10 @@ describe('continuous room meter architecture', () => {
     assert.doesNotMatch(src, /beforeBillingMonth\?:/);
   });
 
-  test('pickPreviousMeterReadingFromFinalizedBills requires beforeBillingMonth', () => {
+  test('pickPreviousMeterReadingFromFinalizedBills takes the last finalized bill', () => {
     const src = read('src/lib/billing/roomMeterReadingSsot.ts');
-    assert.match(src, /beforeBillingMonth: string/);
-    assert.doesNotMatch(src, /beforeBillingMonth\?:/);
+    assert.match(src, /lastFinalizedBill\(asMeterPeriodRows\(bills\)\)/);
+    assert.match(src, /void _beforeBillingMonth/);
   });
 
   test('last-reading API always resolves with a billing month', () => {

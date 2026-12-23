@@ -35,7 +35,7 @@ describe('booking reinstate after proof rejection', () => {
 describe('PG electricity checklist not eligible copy', () => {
   it('does not claim available beds for not_eligible status', () => {
     const ui = read('src/components/admin/electricity/PgElectricityBillingChecklist.tsx');
-    assert.match(ui, /No billable monthly residents for this month/);
+    assert.match(ui, /No billable residents in the open meter period/);
     assert.doesNotMatch(ui, /available beds/i);
   });
 

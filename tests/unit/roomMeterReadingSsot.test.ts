@@ -29,35 +29,37 @@ describe('pickPreviousMeterReadingFromFinalizedBills', () => {
     },
   ];
 
-  test('uses latest bill before target month, not a later erroneous month', () => {
+  test('opens from the last finalized closing, even for an earlier target month', () => {
     const result = pickPreviousMeterReadingFromFinalizedBills(bills, '2026-08-01');
     assert.ok(result);
-    assert.equal(result.previousReadingUnits, 707);
-    assert.equal(result.lastBillingMonth, '2026-07-01');
-    assert.equal(result.meterImageUrl, 'july.jpg');
+    assert.equal(result.previousReadingUnits, 5248);
+    assert.equal(result.lastBillingMonth, '2026-09-01');
   });
 
-  test('generating July bill opens from June closing reading', () => {
-    const result = pickPreviousMeterReadingFromFinalizedBills(bills, '2026-07-01');
+  test('chain follows the order bills were finalized, not the month label', () => {
+    const result = pickPreviousMeterReadingFromFinalizedBills([
+      { billingMonth: '2026-08-01', currentReadingUnits: 700, createdAt: '2026-09-01T00:00:00Z' },
+      { billingMonth: '2026-07-01', currentReadingUnits: 600, createdAt: '2026-09-02T00:00:00Z' },
+    ]);
     assert.ok(result);
-    assert.equal(result.previousReadingUnits, 565);
-    assert.equal(result.lastBillingMonth, '2026-06-01');
+    assert.equal(result.previousReadingUnits, 600);
+    assert.equal(result.lastBillingMonth, '2026-07-01');
   });
 
-  test('first bill for a room falls back to bootstrap when no prior month exists', () => {
-    const result = pickPreviousMeterReadingFromFinalizedBills(
+  test('returns null only when the room has no finalized bill', () => {
+    assert.equal(pickPreviousMeterReadingFromFinalizedBills([], '2026-07-01'), null);
+    const sameMonth = pickPreviousMeterReadingFromFinalizedBills(
       [{ billingMonth: '2026-07-01', currentReadingUnits: 707 }],
       '2026-07-01',
     );
-    assert.equal(result, null);
+    assert.equal(sameMonth?.previousReadingUnits, 707);
   });
 
-  test('707 to 849 yields 142 units consumed for August generation', () => {
-    const previous = pickPreviousMeterReadingFromFinalizedBills(bills, '2026-08-01');
+  test('a skipped month does not reset the chain: 707 to 849 is 142 units', () => {
+    const previous = pickPreviousMeterReadingFromFinalizedBills(bills.slice(0, 2), '2026-10-01');
     assert.ok(previous);
-    const currentReading = 849;
-    const unitsConsumed = Math.round((currentReading - previous.previousReadingUnits) * 100) / 100;
-    assert.equal(unitsConsumed, 142);
+    assert.equal(previous.meterImageUrl, 'july.jpg');
+    assert.equal(849 - previous.previousReadingUnits, 142);
   });
 });
 
