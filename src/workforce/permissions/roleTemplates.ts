@@ -5,6 +5,7 @@ import {
   WORKFORCE_PERMISSION_LIBRARY_FULL,
   type WorkforcePermissionKey,
 } from '@/src/workforce/permissions/library';
+import { restrictGrantsToRole } from '@/src/workforce/permissions/ownerOnly';
 
 const OWNER_ONLY_KEYS = new Set(
   WORKFORCE_PERMISSION_LIBRARY_FULL.filter((d) => d.ownerOnly).map((d) => d.key),
@@ -18,7 +19,10 @@ const ALL = [...WORKFORCE_PERMISSION_KEYS] as WorkforcePermissionKey[];
 
 const OWNER_TEMPLATE: WorkforcePermissionKey[] = [...ALL];
 
-/** Owner-only by default — grant explicitly via Additional Rights. */
+/**
+ * Not in the Manager default. Permission and salary rights are Owner-only and cannot be
+ * granted at all (see ownerOnly.ts); the rest can be granted via Additional Rights.
+ */
 const MANAGER_EXCLUDED: WorkforcePermissionKey[] = [
   'permissions.manage',
   'system.settings',
@@ -172,7 +176,7 @@ export function codeTemplateForAccessRole(accessRole: WorkforceJobRole): Workfor
   const key = role as keyof typeof TEMPLATE_BY_ROLE;
   const tpl = TEMPLATE_BY_ROLE[key] ?? TEMPLATE_BY_ROLE.staff;
   return {
-    permissions: [...tpl.permissions],
+    permissions: restrictGrantsToRole(role, tpl.permissions),
     maxBackdateDays: tpl.maxBackdateDays,
     maxDiscountPercent: tpl.maxDiscountPercent,
   };

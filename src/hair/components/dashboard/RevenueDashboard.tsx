@@ -141,13 +141,22 @@ function ActualCollectionSection({
 
 type Props = {
   report: RevenueDashboardReport;
+  /** Staff pay is Owner-only. */
+  showStaffPay: boolean;
   locationOptions: TenantLocationOption[];
   fromDayKey: string;
   toDayKey: string;
   locationsParam: string;
 };
 
-export function RevenueDashboard({ report, locationOptions, fromDayKey, toDayKey, locationsParam }: Props) {
+export function RevenueDashboard({
+  report,
+  showStaffPay,
+  locationOptions,
+  fromDayKey,
+  toDayKey,
+  locationsParam,
+}: Props) {
   const { sales, netContribution, comparison } = report;
 
   return (
@@ -279,6 +288,7 @@ export function RevenueDashboard({ report, locationOptions, fromDayKey, toDayKey
       </section>
 
       <div className="grid gap-3 sm:gap-4 lg:grid-cols-2">
+        {showStaffPay ? (
         <section className={sectionCard}>
           <h2 className={sectionTitle}>Staff pay</h2>
           {report.staffPay.payrollPeriodLabel ? (
@@ -315,6 +325,7 @@ export function RevenueDashboard({ report, locationOptions, fromDayKey, toDayKey
             </div>
           )}
         </section>
+        ) : null}
 
         <section className={sectionCard}>
           <h2 className={sectionTitle}>Expense</h2>

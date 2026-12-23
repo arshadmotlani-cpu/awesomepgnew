@@ -103,9 +103,8 @@ export async function saveWeeklyScheduleAction(
 
 export async function setCommissionAction(formData: FormData): Promise<void> {
   const actorId = await requireActor();
-  if (!(await employeeHasPermission(actorId, 'fyh_salon', 'staff.edit'))) {
-    throw new Error('Not allowed');
-  }
+  // Commission is pay, so it is Owner-only.
+  await requireWorkforcePermission('finance.manage_salary');
   const employeeId = String(formData.get('employeeId') ?? '');
   const typeRaw = String(formData.get('type') ?? 'none');
   const type = typeRaw === 'fixed' || typeRaw === 'percent' ? typeRaw : 'none';
@@ -142,10 +141,7 @@ export async function setPerformanceTargetAction(formData: FormData): Promise<vo
 
 export async function addIncentiveAction(formData: FormData): Promise<void> {
   const actorId = await requireActor();
-  const canPay =
-    (await employeeHasPermission(actorId, 'fyh_salon', 'staff.edit')) ||
-    (await employeeHasPermission(actorId, 'fyh_salon', 'finance.manage_salary'));
-  if (!canPay) throw new Error('Not allowed');
+  await requireWorkforcePermission('finance.manage_salary');
 
   const employeeId = String(formData.get('employeeId') ?? '');
   const label = String(formData.get('label') ?? 'Incentive');

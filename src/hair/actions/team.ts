@@ -6,12 +6,15 @@ import type { PlatformMembershipRole } from '@/src/platform/db/schema';
 import {
   TeamManagementError,
   canAssignTeamRole,
+  nonOwnerTeamEditError,
   requireTeamEditAccess,
   requireTeamInviteAccess,
 } from '@/src/hair/lib/auth/teamManagementAccess';
 import { getTenantContextForAction } from '@/src/hair/lib/tenant/getTenantContext';
 import { isFyhSaasTenantEnabled } from '@/src/hair/lib/tenant/flags';
 import {
+  emailAlreadyHasAccount,
+  getTeamMember,
   inviteTeamMember,
   updateTeamMember,
 } from '@/src/hair/services/team';
@@ -44,6 +47,11 @@ export async function inviteTeamMemberAction(
     const accessRole = formStr(formData, 'accessRole') as PlatformMembershipRole;
     if (!canAssignTeamRole(access.membershipRole, accessRole)) {
       return { error: 'You cannot assign that role' };
+    }
+
+    const isOwner = access.membershipRole === 'owner' || access.membershipRole === 'co_owner';
+    if (!isOwner && (await emailAlreadyHasAccount(formStr(formData, 'email')))) {
+      return { error: 'That email already has an account. Ask the owner to add it.' };
     }
 
     const { token } = await inviteTeamMember({
@@ -79,7 +87,19 @@ export async function updateTeamMemberAction(formData: FormData): Promise<void> 
     const accessRole = formStr(formData, 'accessRole') as PlatformMembershipRole;
     const isActive = formData.get('isActive') === 'on' || formData.get('isActive') === 'true';
 
-    if (!canAssignTeamRole(access.membershipRole, accessRole)) {
+    const member = await getTeamMember(ctx, membershipId);
+    if (!member) throw new TeamManagementError('Team member not found in this organization');
+    const isOwner = access.membershipRole === 'owner' || access.membershipRole === 'co_owner';
+    const denied = nonOwnerTeamEditError({
+      actorRole: access.membershipRole,
+      isSelf: membershipId === access.membershipId,
+      currentRole: member.accessRole,
+      nextRole: accessRole,
+      currentLocationIds: member.locationIds,
+      nextLocationIds: collectLocationIds(formData),
+    });
+    if (denied) throw new TeamManagementError(denied);
+    if (isOwner && !canAssignTeamRole(access.membershipRole, accessRole)) {
       throw new TeamManagementError('You cannot assign that role');
     }
     if (!isActive && !access.canDeactivate) {
@@ -97,6 +117,7 @@ export async function updateTeamMemberAction(formData: FormData): Promise<void> 
       isActive,
       fullName: formStr(formData, 'fullName') || null,
       mobile: formStr(formData, 'mobile') || null,
+      preserveWorkforceRole: !isOwner,
     });
 
     revalidatePath('/team');

@@ -7,6 +7,7 @@ import { resolvePreviousMonthPeriod } from '@/src/workforce/lib/payrollPeriod';
 import { weekOffDaysFromSchedule } from '@/src/workforce/lib/weekOff';
 import {
   canEditStaffProfiles,
+  canViewStaffFinancialProfiles,
   requireStaffManagementAccess,
 } from '@/src/hair/lib/auth/staffManagementAccess';
 import { getHairSession } from '@/src/hair/lib/auth/session';
@@ -32,8 +33,9 @@ export default async function EmployeeProfilePage({ params }: Props) {
   const incentivePlan = await getIncentivePlan(employeeId, 'fyh_salon');
   const weekOffDays = weekOffDaysFromSchedule(dash.schedule);
   const canEdit = canEditStaffProfiles(access);
-  const canToggleIncentive =
+  const viewerIsOwner =
     access.grants === null || viewerDash?.membership?.jobRole === 'owner';
+  const canViewPay = canViewStaffFinancialProfiles(access);
 
   const prevPeriod = resolvePreviousMonthPeriod();
   const periodIncentive = await computeSalonPeriodIncentive({
@@ -50,16 +52,36 @@ export default async function EmployeeProfilePage({ params }: Props) {
     isOff: Boolean(row.isOff),
   }));
 
+  // Everything passed below reaches the browser: never the password hash, and pay only for the Owner.
+  const employee = {
+    ...dash.employee,
+    passwordHash: null,
+    ...(canViewPay
+      ? {}
+      : {
+          salaryPaise: 0,
+          salaryEffectiveFrom: null,
+          bankAccountHolderName: null,
+          bankName: null,
+          accountNumber: null,
+          ifscCode: null,
+          upiId: null,
+          qrCodeUrl: null,
+        }),
+  };
+
   return (
     <EmployeeProfilePanel
-      employee={dash.employee}
+      employee={employee}
+      viewerIsOwner={viewerIsOwner}
+      isSelf={session?.workforceEmployeeId === employeeId}
       membership={dash.membership}
       grants={dash.grants}
-      incentivePlan={incentivePlan}
+      incentivePlan={canViewPay ? incentivePlan : null}
       weekOffDays={weekOffDays}
       canEdit={canEdit}
-      canToggleIncentive={canToggleIncentive}
-      periodIncentive={periodIncentive}
+      canToggleIncentive={viewerIsOwner}
+      periodIncentive={canViewPay ? periodIncentive : null}
       scheduleDays={scheduleDays}
     />
   );

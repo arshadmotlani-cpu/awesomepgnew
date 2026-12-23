@@ -37,12 +37,40 @@ const OWNER_ASSIGN_ROLES: PlatformMembershipRole[] = [
   'biller',
   'staff',
 ];
-const MANAGER_ASSIGN_ROLES: PlatformMembershipRole[] = ['manager', 'receptionist', 'biller', 'staff'];
+/** Giving anyone a role above Staff is permission granting, which is Owner-only. */
+const MANAGER_ASSIGN_ROLES: PlatformMembershipRole[] = ['staff'];
 
 export function allowedAssignRolesForMembershipRole(role: MembershipRole): PlatformMembershipRole[] {
   if (role === 'owner' || role === 'co_owner') return OWNER_ASSIGN_ROLES;
   if (role === 'manager') return MANAGER_ASSIGN_ROLES;
   return [];
+}
+
+const MANAGER_EDITABLE_ROLES: PlatformMembershipRole[] = ['receptionist', 'biller', 'staff'];
+
+/**
+ * What a non-owner may not change on a team member. Owners are not restricted.
+ * Returns the reason, or null when the change is allowed.
+ */
+export function nonOwnerTeamEditError(input: {
+  actorRole: MembershipRole;
+  isSelf: boolean;
+  currentRole: PlatformMembershipRole;
+  nextRole: PlatformMembershipRole;
+  currentLocationIds: string[];
+  nextLocationIds: string[];
+}): string | null {
+  if (input.actorRole === 'owner' || input.actorRole === 'co_owner') return null;
+  if (input.nextRole !== input.currentRole) return 'Only the owner can change roles';
+  if (input.isSelf) {
+    const same =
+      input.currentLocationIds.length === input.nextLocationIds.length &&
+      input.nextLocationIds.every((id) => input.currentLocationIds.includes(id));
+    return same ? null : 'Only the owner can change your own locations';
+  }
+  return MANAGER_EDITABLE_ROLES.includes(input.currentRole)
+    ? null
+    : 'Only the owner can edit this member';
 }
 
 export function canAssignTeamRole(

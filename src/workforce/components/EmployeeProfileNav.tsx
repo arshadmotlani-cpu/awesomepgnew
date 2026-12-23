@@ -12,19 +12,30 @@ export const EMPLOYEE_PROFILE_SECTIONS = [
 
 export type EmployeeProfileSectionId = (typeof EMPLOYEE_PROFILE_SECTIONS)[number]['id'];
 
+/** Tabs for anyone other than the Owner: no pay, bank or permission sections. */
+export const NON_OWNER_PROFILE_SECTION_IDS: readonly EmployeeProfileSectionId[] = [
+  'staff-details',
+  'schedule',
+];
+
 export function EmployeeProfileNav({
   active,
   onChange,
+  sectionIds,
 }: {
   active: EmployeeProfileSectionId;
   onChange: (id: EmployeeProfileSectionId) => void;
+  /** Limit the tabs shown; all sections when omitted. */
+  sectionIds?: readonly EmployeeProfileSectionId[];
 }) {
   return (
     <nav
       className="flex flex-wrap gap-1 border-b border-[color:var(--fyh-border)] pb-2"
       aria-label="Employee profile sections"
     >
-      {EMPLOYEE_PROFILE_SECTIONS.map((section) => {
+      {EMPLOYEE_PROFILE_SECTIONS.filter(
+        (section) => !sectionIds || sectionIds.includes(section.id),
+      ).map((section) => {
         const isActive = active === section.id;
         return (
           <button

@@ -12,15 +12,17 @@ export async function POST(request: Request) {
   }
 
   const session = await getHairSession();
-  if (session?.admin.role !== 'super_admin' && session?.workforceEmployeeId) {
-    const allowed = await employeeHasPermission(
-      session.workforceEmployeeId,
-      'fyh_salon',
-      'finance.view_salary_qr',
-    );
-    if (!allowed) {
-      return NextResponse.json({ error: 'Permission denied.' }, { status: 403 });
-    }
+  const allowed =
+    session?.admin.role === 'super_admin' ||
+    (session?.workforceEmployeeId
+      ? await employeeHasPermission(
+          session.workforceEmployeeId,
+          'fyh_salon',
+          'finance.view_salary_qr',
+        )
+      : false);
+  if (!allowed) {
+    return NextResponse.json({ error: 'Permission denied.' }, { status: 403 });
   }
 
   let file: File | null = null;

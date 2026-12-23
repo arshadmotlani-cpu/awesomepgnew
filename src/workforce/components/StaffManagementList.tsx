@@ -48,7 +48,11 @@ export async function StaffManagementList({ canAdd, grants }: Props) {
             ) : null}
           </div>
         </div>
-        {canAdd ? <AddEmployeePopup /> : null}
+        {canAdd ? (
+          <AddEmployeePopup
+            viewerIsOwner={grants === null || hasWorkforcePermission(grants, 'permissions.manage')}
+          />
+        ) : null}
       </div>
 
       <section className="overflow-hidden rounded-xl border border-[color:var(--fyh-border)]">

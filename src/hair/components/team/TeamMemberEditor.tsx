@@ -26,6 +26,8 @@ export function TeamMemberEditor({
   access: TeamManagementAccess;
   error?: string;
 }) {
+  const canChangeRole = access.membershipRole === 'owner' || access.membershipRole === 'co_owner';
+
   return (
     <div className="space-y-6">
       <div>
@@ -58,6 +60,7 @@ export function TeamMemberEditor({
             className="rounded-lg border border-[color:var(--fyh-border)] bg-[color:var(--fyh-bg)] px-3 py-2"
           />
         </label>
+        {canChangeRole ? (
         <label className="grid gap-2 text-sm">
           <span>Role</span>
           <select
@@ -72,6 +75,15 @@ export function TeamMemberEditor({
             ))}
           </select>
         </label>
+        ) : (
+          <div className="grid gap-2 text-sm">
+            <span>Role</span>
+            <input type="hidden" name="accessRole" value={member.accessRole} />
+            <p className="px-3 py-2 text-fyh-text-secondary">
+              {ROLE_LABEL[member.accessRole]} · only the owner can change this
+            </p>
+          </div>
+        )}
         <label className="flex items-center gap-2 text-sm">
           <input
             name="isActive"

@@ -74,7 +74,7 @@ export const FYH_GRANT_IMPLIES: Record<string, readonly string[]> = {
   'billing.invoices.view': ['billing.invoice.view', 'billing.view'],
   'configuration.edit': ['configuration.view', 'configuration.edit', 'settings.manage', 'action:settings.edit'],
   'configuration.view': ['configuration.view', 'settings.view', 'services.view', 'products.view', 'packages.view', 'memberships.view'],
-  'staff.edit': ['staff.view', 'staff.add', 'staff.profile.view', 'staff.profile.edit', 'permissions.manage'],
+  'staff.edit': ['staff.view', 'staff.add', 'staff.profile.view', 'staff.profile.edit'],
   'staff.view': ['staff.view', 'staff.profile.view'],
   'expenses.general.edit': ['expenses.general.view', 'expenses.expense.view', 'expenses.expense.edit', 'expenses.edit'],
   'expenses.general.add': ['expenses.general.view', 'expenses.expense.create'],

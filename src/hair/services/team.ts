@@ -10,6 +10,7 @@ import {
   listSalonPendingInvitations,
   listSalonTeamLocations,
   listSalonTeamMembers,
+  platformAccountExists,
   type SalonTeamInvitationRow,
   type SalonTeamLocationOption,
 } from '@/src/platform/services/salonTeam';
@@ -41,6 +42,8 @@ async function syncWorkforceForMembership(input: {
   fullName?: string | null;
   email?: string | null;
   mobile?: string | null;
+  /** Leave the workforce role as the Owner set it. */
+  preserveWorkforceRole?: boolean;
 }) {
   const [employee] = await hairDb
     .select()
@@ -82,8 +85,7 @@ async function syncWorkforceForMembership(input: {
       .update(wfEngineMemberships)
       .set({
         organizationId: input.organizationId,
-        rank,
-        jobRole,
+        ...(input.preserveWorkforceRole ? {} : { rank, jobRole }),
         isActive: input.isActive,
         updatedAt: new Date(),
       })
@@ -122,6 +124,20 @@ async function enrichMembersWithWorkforce(
       mobile: employee?.mobile ?? null,
     };
   });
+}
+
+/**
+ * Accepting an invitation sets the password on whatever account has that email,
+ * so only the Owner may invite an address that is already in use.
+ */
+export async function emailAlreadyHasAccount(email: string): Promise<boolean> {
+  const normalized = email.trim().toLowerCase();
+  const [employee] = await hairDb
+    .select({ id: wfEmployees.id })
+    .from(wfEmployees)
+    .where(eq(wfEmployees.email, normalized))
+    .limit(1);
+  return Boolean(employee) || (await platformAccountExists(normalized));
 }
 
 export async function listTeamLocations(ctx: TenantContext): Promise<TeamLocationOption[]> {
@@ -179,6 +195,7 @@ export async function updateTeamMember(input: {
   isActive: boolean;
   fullName?: string | null;
   mobile?: string | null;
+  preserveWorkforceRole?: boolean;
 }): Promise<void> {
   if (!hasPlatformDatabaseUrl()) throw new Error('Platform database is not configured');
 
@@ -210,5 +227,6 @@ export async function updateTeamMember(input: {
     fullName: input.fullName ?? member.fullName,
     email: member.email,
     mobile: input.mobile ?? member.mobile,
+    preserveWorkforceRole: input.preserveWorkforceRole,
   });
 }

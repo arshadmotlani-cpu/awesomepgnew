@@ -28,16 +28,13 @@ test('owner and co_owner can assign all operational roles including co_owner', (
   assert.equal(canAssignTeamRole('co_owner', 'manager'), true);
 });
 
-test('manager cannot assign owner or co_owner', () => {
-  assert.deepEqual(allowedAssignRolesForMembershipRole('manager'), [
-    'manager',
-    'receptionist',
-    'biller',
-    'staff',
-  ]);
+test('manager can only add Staff — assigning higher roles is Owner-only', () => {
+  assert.deepEqual(allowedAssignRolesForMembershipRole('manager'), ['staff']);
   assert.equal(canAssignTeamRole('manager', 'owner'), false);
   assert.equal(canAssignTeamRole('manager', 'co_owner'), false);
-  assert.equal(canAssignTeamRole('manager', 'biller'), true);
+  assert.equal(canAssignTeamRole('manager', 'manager'), false);
+  assert.equal(canAssignTeamRole('manager', 'biller'), false);
+  assert.equal(canAssignTeamRole('manager', 'staff'), true);
 });
 
 test('biller and staff cannot manage team', () => {

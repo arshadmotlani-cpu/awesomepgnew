@@ -168,7 +168,7 @@ export const LEGACY_HAIR_TO_V2: Record<HairPermission, readonly string[]> = {
   'action:billing.checkout': ['quick_sale.sale.complete', 'billing.invoice.create'],
   'action:reports.export': ['reports.export'],
   'action:settings.edit': ['settings.manage', 'configuration.edit'],
-  'action:staff.commission_pay': ['performance.record.edit', 'payroll.incentive.manage'],
+  'action:staff.commission_pay': ['payroll.incentive.manage'],
   'action:packages.edit': ['packages.package.edit'],
   'action:import.historical': ['settings.manage'],
 };

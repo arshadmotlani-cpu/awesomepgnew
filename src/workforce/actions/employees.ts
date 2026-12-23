@@ -2,7 +2,13 @@
 
 import { revalidatePath } from 'next/cache';
 import { getEmployeeDashboard } from '@/src/workforce/brains/employeeBrain';
-import { createEmployee, updateEmployee } from '@/src/workforce/services/employees';
+import {
+  createEmployee,
+  setEmployeeReceiveBookings,
+  updateEmployee,
+} from '@/src/workforce/services/employees';
+import { nonOwnerProfileEditError } from '@/src/workforce/permissions/ownerOnly';
+import { buildDefaultIncentivePlan } from '@/src/workforce/lib/salonCompensationRules';
 import { getIncentivePlan } from '@/src/workforce/services/incentivePlans';
 import { requireWorkforcePermission } from '@/src/workforce/permissions/guards';
 import {
@@ -20,7 +26,11 @@ import {
 } from '@/src/workforce/types';
 import { parseStaffRightsFromForm } from '@/src/workforce/permissions/parseStaffRights';
 import { codeTemplateForAccessRole } from '@/src/workforce/permissions/roleTemplates';
-import { parseHrFieldsFromForm, parseScheduleDaysFromForm } from '@/src/workforce/actions/parseHrForm';
+import {
+  parseBasicCreateHrDefaults,
+  parseHrFieldsFromForm,
+  parseScheduleDaysFromForm,
+} from '@/src/workforce/actions/parseHrForm';
 import {
   reconcileScheduleWithWeekOff,
   validateScheduleDays,
@@ -71,7 +81,6 @@ export async function createWorkforceEmployeeAction(
 
     const staffRights = parseStaffRightsFromForm(formData);
     const template = codeTemplateForAccessRole(accessRole);
-    const permissions = staffRights.length ? staffRights : undefined;
     const maxBackdateDays = template.maxBackdateDays;
 
     const email = formStr(formData, 'email');
@@ -88,17 +97,26 @@ export async function createWorkforceEmployeeAction(
       session?.admin.role === 'super_admin' ||
       sessionDash?.membership?.jobRole === 'owner';
 
-    const hr = parseHrFieldsFromForm(formData, {
-      canToggleIncentive: viewerIsOwner,
-      defaultIncentiveEnabled: true,
-    });
+    if (!viewerIsOwner && accessRole !== 'staff') {
+      return { error: 'Only the owner can give a new employee a role other than Staff.' };
+    }
+    // Salary, bank details and incentive rules are Owner-only; others get the salon defaults.
+    const hr = viewerIsOwner
+      ? parseHrFieldsFromForm(formData, {
+          canToggleIncentive: true,
+          defaultIncentiveEnabled: true,
+        })
+      : {
+          ...parseBasicCreateHrDefaults(formData),
+          incentivePlan: buildDefaultIncentivePlan(true),
+        };
     const scheduleDays = reconcileScheduleWithWeekOff(
       parseScheduleDaysFromForm(formData),
       hr.weekOffDays,
     );
     validateScheduleDays(scheduleDays);
 
-    const qrCodeUrl = await resolveQrCodeUrlFromForm(formData);
+    const qrCodeUrl = viewerIsOwner ? await resolveQrCodeUrlFromForm(formData) : null;
 
     const emp = await createEmployee({
       fullName: formStr(formData, 'fullName'),
@@ -113,7 +131,7 @@ export async function createWorkforceEmployeeAction(
       photoUrl: formStr(formData, 'photoUrl') || null,
       status: formStr(formData, 'status') === 'inactive' ? 'inactive' : 'active',
       accessRole,
-      permissions,
+      permissions: viewerIsOwner && staffRights.length ? staffRights : undefined,
       maxBackdateDays,
       receiveBookings,
       canLogin: password.length >= 6,
@@ -150,6 +168,11 @@ export async function updateWorkforceEmployeeAction(
 
     const section = formStr(formData, 'saveSection');
     const actorEmployeeId = session.workforceEmployeeId ?? null;
+    const viewerDash = actorEmployeeId
+      ? await getEmployeeDashboard(actorEmployeeId, 'fyh_salon')
+      : null;
+    const viewerIsOwner =
+      session.admin.role === 'super_admin' || viewerDash?.membership?.jobRole === 'owner';
 
     if (section === 'credentials' || section === 'salary') {
       await requireWorkforcePermission('staff.view_financials');
@@ -185,12 +208,6 @@ export async function updateWorkforceEmployeeAction(
       });
     } else if (section === 'salary') {
       const existingPlan = await getIncentivePlan(id, 'fyh_salon');
-      const sessionDash = session.workforceEmployeeId
-        ? await getEmployeeDashboard(session.workforceEmployeeId, 'fyh_salon')
-        : null;
-      const viewerIsOwner =
-        session.admin.role === 'super_admin' ||
-        sessionDash?.membership?.jobRole === 'owner';
       const existingNormalized = existingPlan
         ? normalizeIncentivePlan(existingPlan.planType, existingPlan.config)
         : null;
@@ -208,6 +225,7 @@ export async function updateWorkforceEmployeeAction(
         actorEmployeeId,
       });
     } else if (section === 'rights') {
+      if (!viewerIsOwner) return { error: 'Only the owner can change permissions.' };
       const accessRole = parseAccessRole(formStr(formData, 'accessRole'));
       const perms = parseStaffRightsFromForm(formData);
       const template = codeTemplateForAccessRole(accessRole);
@@ -219,6 +237,43 @@ export async function updateWorkforceEmployeeAction(
         maxBackdateDays: template.maxBackdateDays,
         actorEmployeeId,
       });
+    } else if (!viewerIsOwner) {
+      const target = await getEmployeeDashboard(id, 'fyh_salon');
+      if (!target?.membership) return { error: 'Missing employee' };
+      const password = formStr(formData, 'password');
+      const denied = nonOwnerProfileEditError({
+        actorEmployeeId,
+        target: {
+          id,
+          accessRole: target.membership.jobRole,
+          email: target.employee.email,
+        },
+        submitted: {
+          accessRole: formStr(formData, 'accessRole'),
+          email: formStr(formData, 'email'),
+          password,
+        },
+      });
+      if (denied) return { error: denied };
+      const isSelf = id === actorEmployeeId;
+      await updateEmployee(id, {
+        fullName: formStr(formData, 'fullName') || undefined,
+        ...(isSelf ? { email: formStr(formData, 'email') || null } : {}),
+        mobile: formStr(formData, 'mobile') || null,
+        ...(isSelf && password.length >= 6 ? { password, canLogin: true } : {}),
+        gender: (formStr(formData, 'gender') || undefined) as 'unspecified' | undefined,
+        emergencyContact: formStr(formData, 'emergencyContact') || null,
+        joiningDate: formStr(formData, 'joiningDate') || null,
+        aadhaarNumber: formStr(formData, 'aadhaarNumber') || null,
+        panNumber: formStr(formData, 'panNumber') || null,
+        status: formStr(formData, 'status') === 'inactive' ? 'inactive' : 'active',
+        actorEmployeeId,
+      });
+      await setEmployeeReceiveBookings(
+        id,
+        formData.get('receiveBookings') === '1',
+        actorEmployeeId,
+      );
     } else {
       const accessRole = parseAccessRole(formStr(formData, 'accessRole'));
       const password = formStr(formData, 'password');

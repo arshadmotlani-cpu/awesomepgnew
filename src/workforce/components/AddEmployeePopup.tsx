@@ -20,6 +20,7 @@ import { ShiftScheduleSection } from '@/src/workforce/components/ShiftScheduleSe
 import {
   EmployeeProfileNav,
   EMPLOYEE_PROFILE_SECTIONS,
+  NON_OWNER_PROFILE_SECTION_IDS,
   type EmployeeProfileSectionId,
 } from '@/src/workforce/components/EmployeeProfileNav';
 import { Button } from '@/src/hair/components/ui/button';
@@ -57,7 +58,7 @@ function panelClass(active: boolean) {
  * Add Employee — professional five-section configuration UI.
  * Same tab structure as the employee profile for create and future editing.
  */
-export function AddEmployeePopup() {
+export function AddEmployeePopup({ viewerIsOwner = false }: { viewerIsOwner?: boolean }) {
   const [open, setOpen] = useState(false);
   const [dialogKey, setDialogKey] = useState(0);
   const [banner, setBanner] = useState<string | null>(null);
@@ -80,6 +81,7 @@ export function AddEmployeePopup() {
       {open ? (
         <AddEmployeeDialog
           key={dialogKey}
+          viewerIsOwner={viewerIsOwner}
           onClose={() => setOpen(false)}
           onCreated={(message) => {
             setBanner(message);
@@ -93,9 +95,11 @@ export function AddEmployeePopup() {
 }
 
 function AddEmployeeDialog({
+  viewerIsOwner,
   onClose,
   onCreated,
 }: {
+  viewerIsOwner: boolean;
   onClose: () => void;
   onCreated: (message: string) => void;
 }) {
@@ -112,8 +116,9 @@ function AddEmployeeDialog({
 
   const salaryPaise = salaryInr ? Math.round(Number(salaryInr) * 100) : 0;
   const defaultRules = defaultSalonRulesConfig();
-  const sectionIndex = SECTION_ORDER.indexOf(activeSection);
-  const isLastSection = sectionIndex === SECTION_ORDER.length - 1;
+  const sections = viewerIsOwner ? SECTION_ORDER : NON_OWNER_PROFILE_SECTION_IDS;
+  const sectionIndex = sections.indexOf(activeSection);
+  const isLastSection = sectionIndex === sections.length - 1;
 
   useEffect(() => {
     if (state.success) onCreated(state.success);
@@ -147,13 +152,13 @@ function AddEmployeeDialog({
   function handleContinue() {
     if (activeSection === 'staff-details' && !validateStaffDetails()) return;
     if (!isLastSection) {
-      setActiveSection(SECTION_ORDER[sectionIndex + 1]!);
+      setActiveSection(sections[sectionIndex + 1]!);
     }
   }
 
   function handleBack() {
     if (sectionIndex > 0) {
-      setActiveSection(SECTION_ORDER[sectionIndex - 1]!);
+      setActiveSection(sections[sectionIndex - 1]!);
     }
   }
 
@@ -226,7 +231,11 @@ function AddEmployeeDialog({
               </div>
 
               <div className="shrink-0 border-b border-[color:var(--fyh-border)] px-5 pt-3">
-                <EmployeeProfileNav active={activeSection} onChange={setActiveSection} />
+                <EmployeeProfileNav
+                  active={activeSection}
+                  onChange={setActiveSection}
+                  sectionIds={sections}
+                />
               </div>
 
               <form
@@ -281,7 +290,7 @@ function AddEmployeeDialog({
                         <label className="space-y-1 text-sm">
                           <span className="fyh-form-label">Access Role</span>
                           <select name="accessRole" className={fieldClass} defaultValue="staff">
-                            {WORKFORCE_ACCESS_ROLES.map((r) => (
+                            {WORKFORCE_ACCESS_ROLES.filter((r) => viewerIsOwner || r === 'staff').map((r) => (
                               <option key={r} value={r}>
                                 {workforceAccessRoleLabel(r)}
                               </option>
@@ -345,6 +354,8 @@ function AddEmployeeDialog({
                     </Section>
                   </div>
 
+                  {viewerIsOwner ? (
+                  <>
                   <div className={panelClass(activeSection === 'credentials')}>
                     <Section title="Payment credentials">
                       <p className="text-xs text-fyh-text-secondary">Used for salary payouts only.</p>
@@ -474,6 +485,8 @@ function AddEmployeeDialog({
                       <StaffRightsEditor granted={[]} />
                     </Section>
                   </div>
+                  </>
+                  ) : null}
 
                   <div className={panelClass(activeSection === 'schedule')}>
                     <Section title="Shift schedule">
@@ -518,7 +531,9 @@ function AddEmployeeDialog({
                       </Button>
                     ) : (
                       <Button type="button" disabled={busy} onClick={handleContinue}>
-                        {CREATE_CONTINUE_LABELS[activeSection]}
+                        {!viewerIsOwner && activeSection === 'staff-details'
+                          ? 'Continue to shift schedule'
+                          : CREATE_CONTINUE_LABELS[activeSection]}
                       </Button>
                     )}
                   </div>

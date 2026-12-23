@@ -5,6 +5,20 @@
 
 ---
 
+## 2026-12-23 (FYHAIR: permissions and salary are Owner-only)
+
+### Fixed
+- Every Workforce Manager session was treated as `super_admin`: `staff.edit` implied `permissions.manage`, and the Hair session bridge promotes anyone holding it. Managers could therefore do anything the Owner could.
+- Permission granting and salary viewing/management are now stripped from every non-owner role, including custom overrides and stored templates (`src/workforce/permissions/ownerOnly.ts`).
+- Non-owners can no longer change access roles or rights, edit the Owner's profile, or set another person's password or login email. They can create and invite Staff only, and cannot invite an email that already has an account.
+- Pay data is no longer sent to non-owners (staff profile props, revenue dashboard staff pay, commission and incentive forms, staff QR route).
+
+### Behaviour change for Managers
+- Rights they held only through the super_admin promotion are gone (settings and service pricing, team attendance and corrections, imports). The Owner can grant the non-salary, non-permission ones under Additional Rights.
+
+### Open
+- Accepting a platform invitation replaces the password of an existing account. Closed for Manager invites; still present for Owner invites.
+
 ## 2026-12-23 (room-change pay-all deposit invoice)
 
 ### Fixed
@@ -325,7 +339,7 @@ See [[AWESOME_PG_MASTER_DOCUMENTATION]] for Phase 1–5.5 baseline (schema, bill
 [[CURRENT_STATE]] · [[BUGS]] · [[DECISIONS]] · [[AI_CONTEXT]]
 
 <!-- DOC_SYNC_PENDING_START -->
-### Pending pre-commit sync · 2026-12-23 10:35:02 UTC
+### Pending pre-commit sync · 2026-12-23 13:08:40 UTC
 
 **Areas touched:** [[ROUTES]]
 
@@ -334,8 +348,11 @@ See [[AWESOME_PG_MASTER_DOCUMENTATION]] for Phase 1–5.5 baseline (schema, bill
 - `ROUTES.md` — review for accuracy
 - `SYSTEM/CURRENT_STATE.md` — review for accuracy
 
-**Staged code files (1):**
-- `app/(customer)/account/resident/room-change-actions.ts`
+**Staged code files (4):**
+- `app/(hair)/fyh/(app)/dashboard/revenue/page.tsx`
+- `app/(hair)/fyh/(app)/staff/[employeeId]/page.tsx`
+- `app/(hair)/fyh/(app)/workforce/operations/page.tsx`
+- `app/(hair)/fyh/api/staff/qr/route.ts`
 
 **Changed:**
 - _(auto)_ Pre-commit doc sync — expand FEATURES/WORKFLOWS/DATABASE sections if behavior changed

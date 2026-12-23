@@ -3,6 +3,7 @@ import { normalizeAccessRole } from '@/src/workforce/accessRoles';
 import { codeTemplateForAccessRole } from '@/src/workforce/permissions/roleTemplates';
 import type { WorkforcePermissionKey } from '@/src/workforce/permissions/library';
 import { permissionSatisfied } from '@/src/workforce/permissions/aliases';
+import { restrictGrantsToRole } from '@/src/workforce/permissions/ownerOnly';
 import { getRoleTemplateFromDb } from '@/src/workforce/services/roleTemplates';
 
 export type GrantRow = {
@@ -23,7 +24,7 @@ export async function resolveEffectiveGrants(input: {
 
   if (grant && !grant.usesRoleTemplate && grant.permissions) {
     return {
-      permissions: [...grant.permissions],
+      permissions: restrictGrantsToRole(role, grant.permissions),
       maxBackdateDays: grant.maxBackdateDays,
       maxDiscountPercent: grant.maxDiscountPercent ?? null,
     };
@@ -32,7 +33,7 @@ export async function resolveEffectiveGrants(input: {
   const fromDb = await getRoleTemplateFromDb(input.engineId, role);
   if (fromDb) {
     return {
-      permissions: [...fromDb.permissions],
+      permissions: restrictGrantsToRole(role, fromDb.permissions),
       maxBackdateDays:
         grant?.maxBackdateDays !== undefined && grant?.maxBackdateDays !== null
           ? grant.maxBackdateDays

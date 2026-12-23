@@ -185,10 +185,11 @@ describe('Receptionist team management', () => {
     assert.ok(allowedAssignRolesForMembershipRole('owner').includes('receptionist'));
   });
 
-  test('manager can assign receptionist but not owner', () => {
-    assert.ok(canAssignTeamRole('manager', 'receptionist'));
+  test('only the owner can assign receptionist — managers can add Staff only', () => {
+    assert.ok(canAssignTeamRole('owner', 'receptionist'));
+    assert.equal(canAssignTeamRole('manager', 'receptionist'), false);
     assert.equal(canAssignTeamRole('manager', 'owner'), false);
-    assert.ok(allowedAssignRolesForMembershipRole('manager').includes('receptionist'));
+    assert.deepEqual(allowedAssignRolesForMembershipRole('manager'), ['staff']);
   });
 
   test('receptionist cannot manage team', () => {

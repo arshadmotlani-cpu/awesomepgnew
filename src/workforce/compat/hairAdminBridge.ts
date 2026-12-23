@@ -145,7 +145,6 @@ export function employeeToHairAdmin(
 export function canManagePermissions(grants: WorkforcePermissionGrants): boolean {
   return (
     hasWorkforcePermission(grants, 'permissions.manage') ||
-    hasWorkforcePermission(grants, 'system.settings') ||
-    hasWorkforcePermission(grants, 'staff.edit')
+    hasWorkforcePermission(grants, 'system.settings')
   );
 }

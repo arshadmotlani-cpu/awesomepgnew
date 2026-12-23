@@ -36,6 +36,22 @@ export type SalonTeamInvitationRow = {
   locationIds: string[];
 };
 
+/** Whether any platform account, in any organization, already uses this email. */
+export async function platformAccountExists(email: string): Promise<boolean> {
+  if (!hasPlatformDatabaseUrl()) return false;
+  const { db, close } = createPlatformClient({ max: 1 });
+  try {
+    const [row] = await db
+      .select({ id: platformUsers.id })
+      .from(platformUsers)
+      .where(eq(platformUsers.email, email.trim().toLowerCase()))
+      .limit(1);
+    return Boolean(row);
+  } finally {
+    await close();
+  }
+}
+
 export async function listSalonTeamLocations(
   organizationId: string,
 ): Promise<SalonTeamLocationOption[]> {

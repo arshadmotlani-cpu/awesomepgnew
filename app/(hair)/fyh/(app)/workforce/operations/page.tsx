@@ -37,6 +37,7 @@ export default async function WorkforceOperationsPage() {
   const canViewStaff = hasWorkforcePermission(dash.grants, 'staff.view');
   const canEditStaff = hasWorkforcePermission(dash.grants, 'staff.edit');
   const canViewSalary = hasWorkforcePermission(dash.grants, 'finance.view_salary');
+  const canManageSalary = hasWorkforcePermission(dash.grants, 'finance.manage_salary');
 
   if (!canViewStaff && !canViewSalary) {
     redirect('/me');
@@ -138,6 +139,7 @@ export default async function WorkforceOperationsPage() {
 
       {canEditStaff ? (
         <section className="grid gap-4 lg:grid-cols-2">
+          {canManageSalary ? (
           <div className="rounded-2xl border border-[color:var(--fyh-border)] bg-[color:var(--fyh-surface)] p-5">
             <h2 className="text-lg font-medium text-fyh-text">Commission</h2>
             <form action={setCommissionAction} className="mt-3 space-y-3 text-sm">
@@ -184,6 +186,7 @@ export default async function WorkforceOperationsPage() {
               </button>
             </form>
           </div>
+          ) : null}
 
           <div className="rounded-2xl border border-[color:var(--fyh-border)] bg-[color:var(--fyh-surface)] p-5">
             <h2 className="text-lg font-medium text-fyh-text">Performance target</h2>
@@ -219,10 +222,10 @@ export default async function WorkforceOperationsPage() {
         </section>
       ) : null}
 
-      {canViewSalary || canEditStaff ? (
+      {canViewSalary ? (
         <section className="rounded-2xl border border-[color:var(--fyh-border)] bg-[color:var(--fyh-surface)] p-5">
           <h2 className="text-lg font-medium text-fyh-text">Incentives</h2>
-          {canEditStaff ? (
+          {canManageSalary ? (
             <form action={addIncentiveAction} className="mt-3 grid gap-3 sm:grid-cols-4 text-sm">
               <select
                 name="employeeId"

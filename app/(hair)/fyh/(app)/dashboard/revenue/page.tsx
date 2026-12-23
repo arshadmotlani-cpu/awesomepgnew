@@ -8,6 +8,7 @@ import {
   resolveDefaultReportRange,
 } from '@/src/hair/services/revenueDashboardReport';
 import { getSalonSettings } from '@/src/hair/services/settings';
+import { canViewTeamPayroll } from '@/src/workforce/permissions/payrollAccess';
 
 export default async function RevenueDashboardPage({
   searchParams,
@@ -21,7 +22,7 @@ export default async function RevenueDashboardPage({
   const timezone = settings.timezone?.trim() || 'Asia/Kolkata';
   const defaults = resolveDefaultReportRange(timezone);
 
-  const [report, locationOptions] = await Promise.all([
+  const [fullReport, locationOptions, canViewSalary] = await Promise.all([
     getRevenueDashboardReportForPage(
       {
         fromDayKey: params.from,
@@ -31,7 +32,12 @@ export default async function RevenueDashboardPage({
       ctx,
     ),
     listTenantLocationOptions(),
+    canViewTeamPayroll(),
   ]);
+  // Staff pay is Owner-only: do not send it to anyone else's browser.
+  const report = canViewSalary
+    ? fullReport
+    : { ...fullReport, staffPay: { payrollMonthKey: '', payrollPeriodLabel: null, rows: [] } };
 
   const fromDayKey = params.from?.trim() || defaults.fromDayKey;
   const toDayKey = params.to?.trim() || defaults.toDayKey;
@@ -42,6 +48,7 @@ export default async function RevenueDashboardPage({
   return (
     <RevenueDashboard
       report={report}
+      showStaffPay={canViewSalary}
       locationOptions={locationOptions}
       fromDayKey={fromDayKey}
       toDayKey={toDayKey}

@@ -20,6 +20,7 @@ import { ShiftScheduleSection } from '@/src/workforce/components/ShiftScheduleSe
 import type { ScheduleDayValue } from '@/src/workforce/lib/scheduleEditor';
 import {
   EmployeeProfileNav,
+  NON_OWNER_PROFILE_SECTION_IDS,
   type EmployeeProfileSectionId,
 } from '@/src/workforce/components/EmployeeProfileNav';
 import { Button } from '@/src/hair/components/ui/button';
@@ -81,6 +82,8 @@ type Props = {
   canToggleIncentive: boolean;
   periodIncentive: SalonPeriodIncentiveResult | null;
   scheduleDays: ScheduleDayValue[];
+  viewerIsOwner: boolean;
+  isSelf: boolean;
 };
 
 export function EmployeeProfilePanel({
@@ -93,6 +96,8 @@ export function EmployeeProfilePanel({
   canToggleIncentive,
   periodIncentive,
   scheduleDays,
+  viewerIsOwner,
+  isSelf,
 }: Props) {
   const formId = useId();
   const [activeSection, setActiveSection] = useState<EmployeeProfileSectionId>('staff-details');
@@ -156,7 +161,11 @@ export function EmployeeProfilePanel({
         <p className="fyh-alert-danger-box text-sm">{clientError || state.error}</p>
       ) : null}
 
-      <EmployeeProfileNav active={activeSection} onChange={setActiveSection} />
+      <EmployeeProfileNav
+        active={activeSection}
+        onChange={setActiveSection}
+        sectionIds={viewerIsOwner ? undefined : NON_OWNER_PROFILE_SECTION_IDS}
+      />
 
       <form
         id={formId}
@@ -195,6 +204,7 @@ export function EmployeeProfilePanel({
                     defaultValue={employee.email ?? ''}
                     required
                     disabled={!canEdit}
+                    readOnly={!viewerIsOwner && !isSelf}
                   />
                 </label>
                 <label className="space-y-1 text-sm">
@@ -207,8 +217,12 @@ export function EmployeeProfilePanel({
                     name="password"
                     type="password"
                     minLength={6}
-                    placeholder="Leave blank to keep current"
-                    disabled={!canEdit}
+                    placeholder={
+                      viewerIsOwner || isSelf
+                        ? 'Leave blank to keep current'
+                        : 'Only the owner can set this'
+                    }
+                    disabled={!canEdit || (!viewerIsOwner && !isSelf)}
                   />
                 </label>
               </div>
@@ -222,7 +236,7 @@ export function EmployeeProfilePanel({
                     name="accessRole"
                     className={fieldClass}
                     defaultValue={membership.jobRole}
-                    disabled={!canEdit}
+                    disabled={!canEdit || !viewerIsOwner}
                   >
                     {WORKFORCE_ACCESS_ROLES.map((r) => (
                       <option key={r} value={r}>

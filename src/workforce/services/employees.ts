@@ -19,6 +19,7 @@ import { formatPostgresError } from '@/src/lib/db/postgresError';
 import { writeEmployeeAudit } from '@/src/workforce/brains/employeeBrain';
 import { publishWorkforceEcosystemRefresh } from '@/src/workforce/connectors/ecosystemRefresh';
 import { codeTemplateForAccessRole } from '@/src/workforce/permissions/roleTemplates';
+import { resolveEffectiveGrants } from '@/src/workforce/permissions/resolve';
 import type {
   WorkforceEngineId,
   WorkforceGender,
@@ -618,6 +619,66 @@ export async function updateEmployee(
     employeeId,
     engineId,
     sourceRef: 'workforce.services.updateEmployee',
+  });
+}
+
+/**
+ * Turn online bookings on or off without rebuilding the employee's other rights.
+ * Used when the editor is not allowed to change permissions.
+ */
+export async function setEmployeeReceiveBookings(
+  employeeId: string,
+  receiveBookings: boolean,
+  actorEmployeeId?: string | null,
+  engineId: WorkforceEngineId = 'fyh_salon',
+) {
+  const [mem] = await hairDb
+    .select()
+    .from(wfEngineMemberships)
+    .where(
+      and(eq(wfEngineMemberships.employeeId, employeeId), eq(wfEngineMemberships.engineId, engineId)),
+    )
+    .limit(1);
+  if (!mem) return;
+
+  const [pg] = await hairDb
+    .select()
+    .from(wfPermissionGrants)
+    .where(eq(wfPermissionGrants.membershipId, mem.id))
+    .limit(1);
+  const current = await resolveEffectiveGrants({
+    engineId,
+    accessRole: mem.jobRole,
+    grantRow: pg ?? null,
+  });
+  const has = current.permissions.includes('appointments.receive_bookings');
+  if (has === receiveBookings) return;
+
+  // Start from what is stored so rights hidden by the Owner-only rule are not rewritten.
+  const stored = pg && !pg.usesRoleTemplate ? pg.permissions : current.permissions;
+  const without = stored.filter((k) => k !== 'appointments.receive_bookings');
+  const permissions: typeof stored = receiveBookings
+    ? [...without, 'appointments.receive_bookings']
+    : without;
+
+  if (pg) {
+    await hairDb
+      .update(wfPermissionGrants)
+      .set({ permissions, usesRoleTemplate: false, updatedAt: new Date() })
+      .where(eq(wfPermissionGrants.id, pg.id));
+  } else {
+    await hairDb.insert(wfPermissionGrants).values({
+      membershipId: mem.id,
+      permissions,
+      maxBackdateDays: current.maxBackdateDays,
+      usesRoleTemplate: false,
+    });
+  }
+  await writeEmployeeAudit({
+    employeeId,
+    actorEmployeeId,
+    action: 'employee.receive_bookings.changed',
+    diff: { receiveBookings },
   });
 }
 
