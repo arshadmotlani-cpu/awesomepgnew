@@ -142,8 +142,9 @@ describe('Receptionist hair permission bridge', () => {
 describe('Receptionist route guards', () => {
   test('restricted routes map to protected permissions', () => {
     assert.equal(pagePermissionForPath('/settings'), 'page:settings');
-    assert.equal(pagePermissionForPath('/staff'), 'page:dashboard');
-    assert.equal(pagePermissionForPath('/team'), 'page:dashboard');
+    assert.equal(pagePermissionForPath('/staff'), 'page:staff');
+    assert.equal(pagePermissionForPath('/team'), 'page:staff');
+    assert.equal(hasPermission(hairAdminFromRole('receptionist'), 'page:staff'), false);
     assert.equal(pagePermissionForPath('/inventory'), 'page:inventory');
     assert.equal(pagePermissionForPath('/purchases'), 'page:purchases');
     assert.equal(pagePermissionForPath('/expenses'), 'page:expenses');

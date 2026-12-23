@@ -5,6 +5,13 @@
 
 ---
 
+## 2026-12-23 (Tests: outdated expectations brought to current behaviour)
+
+- Seven test files still expected behaviour that earlier commits changed on purpose (staff required at checkout, general-expense listing, payment panel wording, product form parsing, Vendors nav entry, `page:staff`) or passed non-uuid ids to uuid columns. No application code changed.
+- Six tests stay failing until the owner decides what receptionist, biller and manager roles may do, and whether customer phone numbers are redacted.
+
+---
+
 ## 2026-12-23 (FYHAIR: money actions, salary and attendance permissions)
 
 ### Security

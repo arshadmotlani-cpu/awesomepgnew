@@ -23,7 +23,8 @@ describe('Product catalog → Quick Sale → staff performance', () => {
     const actions = read('src/hair/actions/products.ts');
     assert.match(actions, /getTenantContextForAction\(\)/);
     assert.match(actions, /revalidatePath\('\/quick-sale'\)/);
-    assert.match(actions, /category:/);
+    assert.match(actions, /parseProductConfigurationForm\(/);
+    assert.match(read('src/hair/lib/productConfigurationForm.ts'), /category: values\.category/);
   });
 
   it('retail product requires selling price in server validation', () => {

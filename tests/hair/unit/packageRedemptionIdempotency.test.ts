@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -51,8 +52,9 @@ test('redeemPackageCredits is idempotent for the same business key', async (t) =
     .limit(1);
   assert.ok(credit);
 
-  const invoiceId = `inv-test-${Date.now()}`;
-  const invoiceLineId = `line-test-${Date.now()}`;
+  // The ledger's invoice columns are uuids.
+  const invoiceId = randomUUID();
+  const invoiceLineId = randomUUID();
   const idempotencyKey = `redeem:${invoiceId}:${credit!.id}`;
 
   const first = await redeemPackageCredits(hairDb, {
@@ -77,7 +79,7 @@ test('redeemPackageCredits is idempotent for the same business key', async (t) =
     creditId: credit!.id,
     quantity: 1,
     invoiceId,
-    invoiceLineId: `${invoiceLineId}-retry`,
+    invoiceLineId: randomUUID(),
     idempotencyKey,
   });
   assert.equal(second.effectiveValuePaise, first.effectiveValuePaise);

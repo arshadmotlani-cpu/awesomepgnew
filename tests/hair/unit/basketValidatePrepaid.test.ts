@@ -65,10 +65,11 @@ test('validateBasket requires staff for prepaid redemption', () => {
       }),
     ]),
   );
-  assert.match(err ?? '', /Select staff for package redemption/);
+  // ae182c30: one staff-required rule covers redemptions and normal services.
+  assert.match(err ?? '', /Staff member is required for:\n• Wash/);
 });
 
-test('validateBasket still allows normal services without staff', () => {
+test('validateBasket requires staff for normal services too', () => {
   const err = validateBasket(
     basket([
       baseLine({
@@ -84,5 +85,5 @@ test('validateBasket still allows normal services without staff', () => {
       }),
     ]),
   );
-  assert.equal(err, null);
+  assert.match(err ?? '', /Staff member is required for:\n• Cut/);
 });

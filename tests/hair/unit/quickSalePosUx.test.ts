@@ -199,7 +199,8 @@ test('payment panel exposes POS allocation summary and due action', () => {
   const panel = readSrc('src/hair/components/quick-sale/QuickSalePaymentPanel.tsx');
   const shell = readSrc('src/hair/components/quick-sale/QuickSaleShell.tsx');
   const checkout = readSrc('src/hair/components/quick-sale/QuickSaleCheckoutBar.tsx');
-  assert.match(panel, /Remaining to allocate/i);
+  assert.match(panel, /summary\.isDueMarked \? 'Due' : 'Remaining'/);
+  assert.match(panel, /summary\.remainingToAllocatePaise/);
   assert.match(panel, /Mark .* as Due/);
   assert.match(panel, /\+ Add Payment/);
   assert.match(checkout, /Complete Sale/);

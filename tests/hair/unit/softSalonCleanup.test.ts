@@ -89,6 +89,6 @@ describe('Purchases and Expenses pages use tenant context', () => {
   it('loads expenses with tenant context', () => {
     const page = read('app/(hair)/fyh/(app)/expenses/page.tsx');
     assert.match(page, /getTenantContextForPage/);
-    assert.match(page, /listExpenses\(200, ctx\)/);
+    assert.match(page, /listGeneralExpenses\(filters, ctx\)/);
   });
 });

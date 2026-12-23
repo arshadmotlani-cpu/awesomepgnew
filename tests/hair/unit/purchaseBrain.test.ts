@@ -41,15 +41,15 @@ describe('Purchase Brain foundation', () => {
     assert.equal(pagePermissionForPath('/purchases/new'), 'page:purchases');
   });
 
-  it('places Purchases between Vendors and Expenses in nav', () => {
+  it('places Purchases before Expenses in nav, without a Vendors entry', () => {
     const labels = HAIR_NAV_ENTRIES.filter((e) => e.type === 'link').map((e) =>
       e.type === 'link' ? e.label : '',
     );
     const vendorsIdx = labels.indexOf('Vendors');
     const purchasesIdx = labels.indexOf('Purchases');
     const expensesIdx = labels.indexOf('Expenses');
-    assert.ok(vendorsIdx >= 0 && purchasesIdx >= 0 && expensesIdx >= 0);
-    assert.ok(vendorsIdx < purchasesIdx);
+    assert.equal(vendorsIdx, -1);
+    assert.ok(purchasesIdx >= 0 && expensesIdx >= 0);
     assert.ok(purchasesIdx < expensesIdx);
   });
 
