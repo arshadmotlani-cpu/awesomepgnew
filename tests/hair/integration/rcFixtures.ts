@@ -109,9 +109,13 @@ export async function requireRcFixtures() {
   return { staff, staff2, chair, cut, blow, product, membership, pkgPlan };
 }
 
+let lastPhoneStamp = 0;
+
 export async function createRcCustomer(suffix: string) {
   assertHairIntegrationWritesAllowed();
-  const phone = `9${String(Date.now()).slice(-9)}`.slice(0, 10);
+  // Two customers made in the same millisecond must not share a phone number.
+  lastPhoneStamp = Math.max(Date.now(), lastPhoneStamp + 1);
+  const phone = `9${String(lastPhoneStamp).slice(-9)}`;
   const [row] = await hairDb
     .insert(fyhCustomers)
     .values({
