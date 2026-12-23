@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Plus, X } from 'lucide-react';
+import { ImageFileInput } from '@/src/components/shared/ImageFileInput';
 import {
   createVendorMasterAction,
   type VendorMasterActionState,
@@ -87,6 +88,8 @@ export function VendorFormDrawer({
   const [state, formAction, pending] = useActionState(createVendorMasterAction, initialState);
   const [values, setValues] = useState<VendorFormValues>(emptyVendorFormValues());
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<VendorFormFieldKey, string>>>({});
+  // ImageFileInput clears itself after selection, so the chosen file is held here until submit.
+  const [qrFile, setQrFile] = useState<File | null>(null);
   const wasOpenRef = useRef(false);
   const brandNamesJson = useMemo(() => JSON.stringify(values.brandNames), [values.brandNames]);
 
@@ -94,6 +97,7 @@ export function VendorFormDrawer({
     if (open && !wasOpenRef.current) {
       setValues(emptyVendorFormValues());
       setFieldErrors({});
+      setQrFile(null);
     }
     wasOpenRef.current = open;
   }, [open]);
@@ -110,6 +114,7 @@ export function VendorFormDrawer({
       onClose();
       setValues(emptyVendorFormValues());
       setFieldErrors({});
+      setQrFile(null);
     }
   }, [state.success, state.vendor, onClose, onCreated]);
 
@@ -146,7 +151,10 @@ export function VendorFormDrawer({
         </div>
         <form
           id="vendor-master-form"
-          action={formAction}
+          action={(fd: FormData) => {
+            if (qrFile) fd.set('qrCodeFile', qrFile);
+            formAction(fd);
+          }}
           onSubmit={handleSubmit}
           encType="multipart/form-data"
           className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3"
@@ -257,7 +265,14 @@ export function VendorFormDrawer({
               />
               <div className="sm:col-span-2 space-y-1">
                 <label className="fyh-label text-xs" htmlFor="qrCodeFile">QR code (image)</label>
-                <Input id="qrCodeFile" name="qrCodeFile" type="file" accept="image/*" />
+                <ImageFileInput
+                  id="qrCodeFile"
+                  name="qrCodeFile"
+                  accept="image/*"
+                  inputClassName={fieldClass}
+                  onFileSelected={(file) => setQrFile(file ?? null)}
+                />
+                {qrFile ? <p className="text-xs text-fyh-text-muted">Selected: {qrFile.name}</p> : null}
               </div>
             </div>
           </fieldset>

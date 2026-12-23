@@ -226,7 +226,6 @@ export function ExpenseForm({
             name="attachment"
             type="file"
             accept="image/*,application/pdf"
-            capture="environment"
           />
           <p className="text-xs text-fyh-text-muted">PDF or image, max 10 MB</p>
         </div>

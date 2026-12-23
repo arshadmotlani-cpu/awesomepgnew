@@ -600,7 +600,6 @@ export function RoomChangeFlow({
             <input
               type="file"
               accept="image/*"
-              capture="environment"
               className="mt-1 block w-full text-sm text-apg-silver"
               onChange={(e) => void onMeterPhotoSelected(e.target.files?.[0] ?? null)}
             />
