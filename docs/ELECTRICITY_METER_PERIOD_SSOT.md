@@ -58,3 +58,14 @@ Labels like “Jun/Jul/Sep” are **reporting months**, not consumption boundari
 - Bill B `424→479` (if generated as a monthly bill) gets its own row and invoices; checkout tail uses `424→479` without rebilling `337→424`.
 
 Run read-only timeline: `USE_PRODUCTION_DB=1 npx tsx scripts/audit-room-102-meter-period-timeline-readonly.ts`
+
+## Pending decision: which earlier bill supplies the opening reading (2026-12-23)
+
+Not decided. Behaviour is unchanged.
+
+- Today: the opening reading is the closing of the bill **entered last** (`created_at`).
+- Alternative: the closing of the bill with the **latest meter period** (highest closing reading).
+- They differ only when an older period is entered after a newer one. Example: bills are entered for 337→424 first, then a missed 241→337. "Entered last" opens the next bill at 337 and charges 337→424 again (87 units, ₹1,392). "Latest period" opens at 424.
+- The alternative needs its own handling for meter replacement or rollover, where the newest reading is lower.
+- Production check (read-only, 2026-12-23): 24 bills in 7 rooms, no out-of-order entries and no chain breaks. Both rules currently give the same result. Only 7 bills have period dates.
+- Checkout already uses the greatest closing at or below the checkout reading.
