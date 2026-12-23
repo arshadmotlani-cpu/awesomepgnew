@@ -14,6 +14,8 @@ import { LoyaltyForms } from '@/src/hair/components/loyalty/LoyaltyForms';
 import { CommissionRows } from '@/src/hair/components/loyalty/CommissionRows';
 import { NotificationOutboxPanel } from '@/src/hair/components/loyalty/NotificationOutboxPanel';
 import { getTenantContextForPage } from '@/src/hair/lib/tenant/getTenantContext';
+import { getCustomerActionCapabilities } from '@/src/hair/lib/auth/customerActionAccess';
+import { canViewTeamPayroll } from '@/src/workforce/permissions/payrollAccess';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,12 +24,16 @@ export default async function LoyaltyHubPage() {
   const ctx = await getTenantContextForPage();
   await ensureDefaultMembershipPlans().catch(() => []);
   await ensureNotificationTemplates().catch(() => undefined);
+  const [can, canSeePay] = await Promise.all([
+    getCustomerActionCapabilities(),
+    canViewTeamPayroll(),
+  ]);
 
   const [plans, packages, bridal, commissions, outbox, customers] = await Promise.all([
-    listMembershipPlans().catch(() => []),
-    listPackagePlans().catch(() => []),
-    listBridalProfiles().catch(() => []),
-    listCommissionSummary().catch(() => []),
+    listMembershipPlans(ctx).catch(() => []),
+    listPackagePlans(ctx).catch(() => []),
+    listBridalProfiles(ctx).catch(() => []),
+    canSeePay ? listCommissionSummary(ctx).catch(() => []) : Promise.resolve([]),
     listOutbox(20).catch(() => []),
     listCustomers(undefined, ctx).catch(() => []),
   ]);
@@ -45,6 +51,7 @@ export default async function LoyaltyHubPage() {
       </div>
 
       <LoyaltyForms
+        can={can}
         customers={customerOpts}
         membershipPlans={plans.map((p) => ({
           id: p.id,
@@ -107,16 +114,18 @@ export default async function LoyaltyHubPage() {
             Browse customers →
           </Link>
         </Panel>
-        <Panel title="Staff commissions">
-          <CommissionRows
-            rows={commissions.map((c) => ({
-              staffId: c.staffId,
-              staffName: c.staffName,
-              pendingPaise: Number(c.pendingPaise),
-              paidPaise: Number(c.paidPaise),
-            }))}
-          />
-        </Panel>
+        {canSeePay ? (
+          <Panel title="Staff commissions">
+            <CommissionRows
+              rows={commissions.map((c) => ({
+                staffId: c.staffId,
+                staffName: c.staffName,
+                pendingPaise: Number(c.pendingPaise),
+                paidPaise: Number(c.paidPaise),
+              }))}
+            />
+          </Panel>
+        ) : null}
       </section>
 
       <NotificationOutboxPanel rows={outbox} />

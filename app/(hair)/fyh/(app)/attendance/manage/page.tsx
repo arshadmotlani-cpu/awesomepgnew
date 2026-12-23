@@ -47,6 +47,24 @@ export default async function OwnerAttendanceManagePage({
           'attendance.correct',
         )
       : false);
+  const canMark =
+    isSuperAdmin ||
+    (session.workforceEmployeeId
+      ? await employeeHasPermission(
+          session.workforceEmployeeId,
+          'fyh_salon',
+          'attendance.staff.mark',
+        )
+      : false);
+  const canManageOffice =
+    isSuperAdmin ||
+    (session.workforceEmployeeId
+      ? await employeeHasPermission(
+          session.workforceEmployeeId,
+          'fyh_salon',
+          'attendance.manage_office',
+        )
+      : false);
 
   const params = await searchParams;
   const monthKey = params.month ?? new Date().toISOString().slice(0, 7);
@@ -71,6 +89,11 @@ export default async function OwnerAttendanceManagePage({
     : null;
 
   const todayMarked = Boolean(todayRecord?.clockInAt && todayRecord?.lockedAt);
+  // Mirrors markStaffPresentByOwnerAction.
+  const showMarkPresent =
+    canMark &&
+    !todayMarked &&
+    (canCorrect || (!todayRecord && selectedStaff?.id !== session.workforceEmployeeId));
   const inspectDate = params.inspectDate ?? null;
   const inspectDay = inspectDate ? summary?.days.find((d) => d.workDate === inspectDate) : null;
 
@@ -80,12 +103,21 @@ export default async function OwnerAttendanceManagePage({
         <div>
           <h1 className="text-2xl font-semibold">Team attendance</h1>
           <p className="text-sm text-fyh-text-secondary">
-            Mark or correct staff attendance for today and past dates.
+            {canCorrect
+              ? 'Mark or correct staff attendance for today and past dates.'
+              : 'View team attendance and history, and mark team members present for today.'}
           </p>
+          {!canCorrect ? (
+            <Link href="/attendance" className="mt-2 inline-block text-sm text-fyh-accent underline">
+              My attendance
+            </Link>
+          ) : null}
         </div>
-        <Link href="/settings/attendance" className="text-sm text-fyh-accent underline">
-          Office location
-        </Link>
+        {canManageOffice ? (
+          <Link href="/settings/attendance" className="text-sm text-fyh-accent underline">
+            Office location
+          </Link>
+        ) : null}
       </header>
 
       <AttendanceSectionSubNav />
@@ -119,10 +151,14 @@ export default async function OwnerAttendanceManagePage({
               <span className="font-medium">{todayMarked ? 'Present (locked)' : 'Not marked'}</span>
             </p>
 
-            {canCorrect && !todayMarked ? (
+            {showMarkPresent ? (
               <form action={submitOwnerMarkPresentForm} className="mt-4 flex flex-wrap items-end gap-3">
                 <input type="hidden" name="employeeId" value={selectedStaff.id} />
-                <input type="hidden" name="reason" value="Owner marked present for today" />
+                <input
+                  type="hidden"
+                  name="reason"
+                  value={canCorrect ? 'Owner marked present for today' : 'Manager marked present for today'}
+                />
                 <button
                   type="submit"
                   className="rounded-lg bg-fyh-accent px-4 py-2 text-sm font-medium text-black"

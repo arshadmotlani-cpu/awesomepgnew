@@ -21,6 +21,7 @@ import { getHairSession } from '@/src/hair/lib/auth/session';
 import { getEmployeeDashboard } from '@/src/workforce/brains/employeeBrain';
 import { hasWorkforcePermission } from '@/src/workforce/permissions/resolve';
 import { isWorkforceEngineEnabled } from '@/src/workforce/types';
+import { canViewTeamPayroll } from '@/src/workforce/permissions/payrollAccess';
 
 type Props = { params: Promise<{ employeeId: string }> };
 
@@ -53,14 +54,16 @@ export default async function StaffPerformancePage({ params }: Props) {
   const { end } = salonDayBounds(tz);
   const from = salonMonthStartUtc(tz);
   const range = { from, to: end };
+  // Commission is pay information: Owner only.
+  const canSeePay = await canViewTeamPayroll();
 
   const [detail, trend, target, commissions, rangedCommission, topServices, topProducts, workingDays, recent] =
     await Promise.all([
       getStaffDetailPerformance(id, range),
       getStaffMonthlyTrend(id, 6, tz),
       getStaffTargetProgress(id, range),
-      getStaffCommissionTotals(id),
-      getStaffCommissionInRange(id, range),
+      canSeePay ? getStaffCommissionTotals(id) : null,
+      canSeePay ? getStaffCommissionInRange(id, range) : null,
       getStaffTopCatalogItems(id, range, 'service', 8),
       getStaffTopCatalogItems(id, range, 'product', 8),
       getStaffWorkingDays(id, range),
@@ -125,12 +128,14 @@ export default async function StaffPerformancePage({ params }: Props) {
           icon={CalendarDays}
           hint="Distinct paid days this month"
         />
-        <KpiCard
-          label="Commission (MTD)"
-          value={formatInrFromPaise(rangedCommission.totalPaise)}
-          icon={Target}
-          hint={`Pending ${formatInrFromPaise(rangedCommission.pendingPaise)} · all-time paid ${formatInrFromPaise(commissions.paidPaise)}`}
-        />
+        {commissions && rangedCommission ? (
+          <KpiCard
+            label="Commission (MTD)"
+            value={formatInrFromPaise(rangedCommission.totalPaise)}
+            icon={Target}
+            hint={`Pending ${formatInrFromPaise(rangedCommission.pendingPaise)} · all-time paid ${formatInrFromPaise(commissions.paidPaise)}`}
+          />
+        ) : null}
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">

@@ -525,6 +525,8 @@ export async function getStaffPerformanceCommandCenter(input?: {
   locationIds?: RevenueDashboardLocationFilter;
   /** When set and salon revenue is off, all aggregates are scoped to this staff id. */
   personalScopeStaffId?: string | null;
+  /** Commission is pay information: only the Owner may receive it. Omitted means no. */
+  includeCommission?: boolean;
 }, ctx?: TenantContext | null): Promise<StaffPerformanceCommandCenterSnapshot> {
   ctx = await resolveTenantContextForService(ctx);
   const settings = await getSalonSettings(ctx);
@@ -549,7 +551,9 @@ export async function getStaffPerformanceCommandCenter(input?: {
     await Promise.all([
       metricTotals(range, ctx, locationIds, staffFilter),
       staffAttributedAggregates(range, ctx, locationIds, staffFilter),
-      commissionByStaff(range, ctx, staffFilter),
+      input?.includeCommission
+        ? commissionByStaff(range, ctx, staffFilter)
+        : Promise.resolve(new Map<string, number>()),
       refundsByStaff(range, staffFilter),
       customerMetrics(range, ctx, locationIds, staffFilter),
       hairDb

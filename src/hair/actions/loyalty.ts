@@ -1,8 +1,9 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { requireHairAuth } from '@/src/hair/lib/auth/guards';
+import { requireCustomerBusinessAction } from '@/src/hair/lib/auth/customerActionAccess';
 import { requirePermission } from '@/src/hair/lib/auth/permissions';
+import { getTenantContextForAction } from '@/src/hair/lib/tenant/getTenantContext';
 import {
   createBridalProfile,
   sellMembership,
@@ -21,10 +22,11 @@ export async function sellMembershipAction(
   formData: FormData,
 ): Promise<LoyaltyActionState> {
   try {
-    await requireHairAuth();
-    await sellMembership(formStr(formData, 'customerId'), formStr(formData, 'planId'));
+    const actor = await requireCustomerBusinessAction('membershipSale');
+    const ctx = await getTenantContextForAction();
+    await sellMembership(formStr(formData, 'customerId'), formStr(formData, 'planId'), ctx, actor);
     revalidatePath('/loyalty');
-    revalidatePath(`/customers/${formStr(formData, 'customerId')}`);
+    revalidatePath('/customers');
     return { success: 'Membership activated' };
   } catch (e) {
     return { error: e instanceof Error ? e.message : 'Failed' };
@@ -36,10 +38,10 @@ export async function sellPackageAction(
   formData: FormData,
 ): Promise<LoyaltyActionState> {
   try {
-    await requireHairAuth();
-    await sellPackage(formStr(formData, 'customerId'), formStr(formData, 'planId'));
+    const actor = await requireCustomerBusinessAction('packageSale');
+    const ctx = await getTenantContextForAction();
+    await sellPackage(formStr(formData, 'customerId'), formStr(formData, 'planId'), ctx, actor);
     revalidatePath('/loyalty');
-    revalidatePath(`/customers/${formStr(formData, 'customerId')}`);
     return { success: 'Package sold' };
   } catch (e) {
     return { error: e instanceof Error ? e.message : 'Failed' };
@@ -51,13 +53,21 @@ export async function createBridalAction(
   formData: FormData,
 ): Promise<LoyaltyActionState> {
   try {
-    await requireHairAuth();
-    await createBridalProfile({
-      customerId: formStr(formData, 'customerId'),
-      brideName: formStr(formData, 'brideName'),
-      weddingDate: formStr(formData, 'weddingDate') || null,
-      notes: formStr(formData, 'notes') || null,
-    });
+    const actor = await requireCustomerBusinessAction('bridalProfile');
+    const ctx = await getTenantContextForAction();
+    const customerId = formStr(formData, 'customerId');
+    const brideName = formStr(formData, 'brideName');
+    if (!customerId || !brideName.trim()) return { error: 'Choose a customer and enter the bride name' };
+    await createBridalProfile(
+      {
+        customerId,
+        brideName,
+        weddingDate: formStr(formData, 'weddingDate') || null,
+        notes: formStr(formData, 'notes') || null,
+      },
+      ctx,
+      actor,
+    );
     revalidatePath('/loyalty');
     return { success: 'Bridal profile created' };
   } catch (e) {
@@ -70,11 +80,11 @@ export async function topUpWalletAction(
   amountRupees: number,
 ): Promise<LoyaltyActionState> {
   try {
-    await requireHairAuth();
-    const paise = Math.round(Number(amountRupees || 0) * 100);
-    await topUpWallet(customerId, paise);
+    const actor = await requireCustomerBusinessAction('walletTopUp');
+    const ctx = await getTenantContextForAction();
+    const paise = Math.round(Number(amountRupees) * 100);
+    await topUpWallet(customerId, paise, ctx, actor);
     revalidatePath(`/customers/${customerId}`);
-    revalidatePath('/loyalty');
     return { success: 'Wallet topped up' };
   } catch (e) {
     return { error: e instanceof Error ? e.message : 'Failed' };
@@ -85,7 +95,7 @@ export async function markCommissionsPaidAction(staffId: string): Promise<Loyalt
   try {
     await requirePermission('action:staff.commission_pay');
     const { markCommissionsPaid } = await import('@/src/hair/services/loyaltyOps');
-    await markCommissionsPaid(staffId);
+    await markCommissionsPaid(staffId, await getTenantContextForAction());
     revalidatePath('/loyalty');
     revalidatePath('/staff');
     return { success: 'Commissions marked paid' };

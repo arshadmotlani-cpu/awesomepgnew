@@ -14,6 +14,7 @@ import {
 import { requireHairAuthPage } from '@/src/hair/lib/auth/guards';
 import { hasPermission } from '@/src/hair/lib/auth/permissionTypes';
 import { ADVANCE_RECEIVE_PERMISSION } from '@/src/hair/lib/advancePaymentPermissions';
+import { getCustomerActionCapabilities } from '@/src/hair/lib/auth/customerActionAccess';
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -26,6 +27,7 @@ async function CustomerAccountData({ id, tab }: { id: string; tab?: string }) {
   const ctx = await getTenantContextForPage();
   const admin = await requireHairAuthPage();
   const canReceiveAdvance = hasPermission(admin, ADVANCE_RECEIVE_PERMISSION);
+  const { walletTopUp: canTopUpWallet } = await getCustomerActionCapabilities();
   const profile = await getCustomerProfile(id, ctx);
   if (!profile) notFound();
 
@@ -45,6 +47,7 @@ async function CustomerAccountData({ id, tab }: { id: string; tab?: string }) {
       creditSummary={creditSummary}
       creditHistory={creditHistory}
       canReceiveAdvance={canReceiveAdvance}
+      canTopUpWallet={canTopUpWallet}
       initialTab={PROFILE_TABS.includes(tab as (typeof PROFILE_TABS)[number]) ? (tab as (typeof PROFILE_TABS)[number]) : 'overview'}
     />
   );

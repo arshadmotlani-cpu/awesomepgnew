@@ -2,6 +2,7 @@ import { StaffPerformanceCommandCenter } from '@/src/hair/components/dashboard/S
 import { listTenantLocationOptions } from '@/src/hair/actions/tenant';
 import { parseStaffPerformanceSearchParams } from '@/src/hair/lib/staffPerformancePeriod';
 import { getStaffPerformanceCommandCenter } from '@/src/hair/services/staffPerformanceDashboard';
+import { canViewTeamPayroll } from '@/src/workforce/permissions/payrollAccess';
 import { getSalonSettings } from '@/src/hair/services/settings';
 import { getTenantContextForPage } from '@/src/hair/lib/tenant/getTenantContext';
 import { getHairSession } from '@/src/hair/lib/auth/session';
@@ -58,6 +59,7 @@ export default async function StaffPerformanceDashboardPage({ searchParams }: Pr
         category: parsed.category,
         locationIds: parsed.locationIds,
         personalScopeStaffId,
+        includeCommission: await canViewTeamPayroll(),
       },
       ctx,
     ),

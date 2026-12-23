@@ -10,6 +10,7 @@ import {
   exportStaffPerformanceExcel,
   exportStaffPerformancePdfHtml,
 } from '@/src/hair/services/staffPerformanceExport';
+import { canViewTeamPayroll } from '@/src/workforce/permissions/payrollAccess';
 
 export type StaffPerformanceExportFormat = 'xlsx' | 'csv' | 'pdf';
 
@@ -42,6 +43,7 @@ export async function exportStaffPerformanceAction(input: {
         staffIds: parsed.staffIds,
         category: parsed.category,
         locationIds: parsed.locationIds,
+        includeCommission: await canViewTeamPayroll(),
       },
       ctx,
     );

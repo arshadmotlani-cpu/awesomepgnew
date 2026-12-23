@@ -35,6 +35,13 @@ export default async function StaffAttendancePage() {
   );
   if (canViewTeam) redirect('/attendance/manage');
 
+  // Managers stay here to mark their own attendance with location, and get a team link.
+  const canViewTeamHistory = await employeeHasPermission(
+    session.workforceEmployeeId,
+    'fyh_salon',
+    'attendance.staff.view',
+  );
+
   const settings = await getSalonSettings();
   const timezone = settings.timezone ?? 'Asia/Kolkata';
   const todayKey = canonicalBusinessDate(timezone);
@@ -108,6 +115,14 @@ export default async function StaffAttendancePage() {
             <AttendanceMonthCalendar days={month.days} compact />
           </div>
         </section>
+      ) : null}
+
+      {canViewTeamHistory ? (
+        <p className="text-center text-sm">
+          <Link href="/attendance/manage" className="text-fyh-accent underline">
+            Team attendance
+          </Link>
+        </p>
       ) : null}
 
       <p className="text-center text-sm">

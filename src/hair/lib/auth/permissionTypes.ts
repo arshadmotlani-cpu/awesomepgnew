@@ -121,6 +121,12 @@ export const PERMISSIONS_CATALOG: ReadonlyArray<{
 
 const ALL_PERMISSIONS = new Set<HairPermission>(HAIR_PERMISSIONS);
 
+/**
+ * Stored in place of an empty list when rights were resolved and none apply, so the
+ * role preset (meant for admins with nothing configured) is not used instead.
+ */
+export const NO_PERMISSIONS_MARKER = 'access:none';
+
 function isHairPermission(value: unknown): value is HairPermission {
   return typeof value === 'string' && ALL_PERMISSIONS.has(value as HairPermission);
 }
@@ -141,6 +147,9 @@ export function resolvePermissions(admin: PermissionAdmin): Set<HairPermission> 
 
   const custom = parseStoredPermissions(admin.permissions);
   if (custom.length > 0) return new Set(custom);
+  if (Array.isArray(admin.permissions) && admin.permissions.includes(NO_PERMISSIONS_MARKER)) {
+    return new Set();
+  }
 
   return new Set(ROLE_PRESETS[admin.role] ?? ROLE_PRESETS.admin);
 }

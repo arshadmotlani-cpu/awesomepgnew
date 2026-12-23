@@ -160,3 +160,19 @@ export async function computeAttendanceDeductionForPayroll(input: {
   });
   return summary?.absenceDeductionPaise ?? 0;
 }
+
+/**
+ * Remove pay figures before a summary is sent to anyone but the Owner. Hiding them in
+ * the UI is not enough: component props and action results reach the browser.
+ */
+export function redactAttendancePay(
+  summary: StaffMonthAttendanceSummary,
+): StaffMonthAttendanceSummary {
+  return {
+    ...summary,
+    salaryPaise: 0,
+    dailySalaryPaise: 0,
+    absenceDeductionPaise: 0,
+    finalSalaryPaise: 0,
+  };
+}

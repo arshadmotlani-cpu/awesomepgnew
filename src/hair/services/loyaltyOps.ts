@@ -28,6 +28,22 @@ import {
   computePackageNormalValuePaise,
 } from '@/src/hair/domain/packages/economics';
 import { createCustomerPackageEntitlement } from '@/src/hair/domain/packages/credits';
+import { recordBusinessAudit, type BusinessAuditActor } from '@/src/hair/services/businessAudit';
+
+/** The customer must belong to the caller's organisation. */
+async function requireOrgCustomer(
+  db: typeof hairDb,
+  customerId: string,
+  ctx?: TenantContext | null,
+) {
+  const [customer] = await db
+    .select({ id: fyhCustomers.id, isActive: fyhCustomers.isActive })
+    .from(fyhCustomers)
+    .where(and(orgFilter(fyhCustomers.organizationId, ctx), eq(fyhCustomers.id, customerId)))
+    .limit(1);
+  if (!customer) throw new Error('Customer not found');
+  return customer;
+}
 
 export async function listMembershipPlans(ctx?: TenantContext | null) {
   return hairDb
@@ -57,9 +73,28 @@ export async function ensureDefaultMembershipPlans(ctx?: TenantContext | null) {
   return listMembershipPlans();
 }
 
-export async function sellMembership(customerId: string, planId: string, ctx?: TenantContext | null) {
+/** Direct sale (no invoice). Pass `actor` so the sale is audited. */
+export async function sellMembership(
+  customerId: string,
+  planId: string,
+  ctx?: TenantContext | null,
+  actor?: BusinessAuditActor,
+) {
   return hairDb.transaction(async (tx) => {
-    return sellMembershipWithDb(tx as unknown as typeof hairDb, customerId, planId);
+    const db = tx as unknown as typeof hairDb;
+    const row = await sellMembershipWithDb(db, customerId, planId, ctx);
+    if (actor) {
+      await recordBusinessAudit(
+        db,
+        {
+          action: 'finance.membership_sale',
+          actor,
+          diff: { customerId, planId, customerMembershipId: row!.id },
+        },
+        ctx,
+      );
+    }
+    return row;
   });
 }
 
@@ -75,6 +110,7 @@ export async function sellMembershipWithDb(
     .where(and(orgFilter(fyhMembershipPlans.organizationId, ctx), eq(fyhMembershipPlans.id, planId)))
     .limit(1);
   if (!plan) throw new Error('Plan not found');
+  await requireOrgCustomer(db, customerId, ctx);
   const starts = new Date();
   const expires = new Date(starts);
   expires.setDate(expires.getDate() + plan.validityDays);
@@ -85,6 +121,7 @@ export async function sellMembershipWithDb(
   const [row] = await db
     .insert(fyhCustomerMemberships)
     .values({
+      ...tenantOrgDefaults(ctx),
       customerId,
       planId,
       startsOn: starts.toISOString().slice(0, 10),
@@ -106,9 +143,33 @@ export async function listPackagePlans(ctx?: TenantContext | null) {
     .orderBy(asc(fyhPackagePlans.name));
 }
 
-export async function sellPackage(customerId: string, planId: string, ctx?: TenantContext | null) {
+/** Direct sale (no invoice). Pass `actor` so the sale is audited. */
+export async function sellPackage(
+  customerId: string,
+  planId: string,
+  ctx?: TenantContext | null,
+  actor?: BusinessAuditActor,
+) {
   return hairDb.transaction(async (tx) => {
-    return sellPackageWithDb(tx as unknown as typeof hairDb, customerId, planId, undefined, ctx);
+    const db = tx as unknown as typeof hairDb;
+    const row = await sellPackageWithDb(db, customerId, planId, undefined, ctx);
+    if (actor) {
+      await recordBusinessAudit(
+        db,
+        {
+          action: 'finance.package_sale',
+          actor,
+          diff: {
+            customerId,
+            planId,
+            customerPackageId: row.id,
+            offerPricePaise: row.offerPricePaise,
+          },
+        },
+        ctx,
+      );
+    }
+    return row;
   });
 }
 
@@ -129,6 +190,7 @@ export async function sellPackageWithDb(
     .limit(1);
   if (!plan) throw new Error('Package not found');
   if (!plan.isActive) throw new Error('Package is not available for purchase');
+  await requireOrgCustomer(db, customerId, ctx);
 
   const planItems = await db
     .select({
@@ -230,6 +292,7 @@ export async function listCommissionSummary(ctx?: TenantContext | null) {
     })
     .from(fyhCommissionEntries)
     .innerJoin(fyhStaff, eq(fyhStaff.id, fyhCommissionEntries.staffId))
+    .where(orgFilter(fyhCommissionEntries.organizationId, ctx))
     .groupBy(fyhCommissionEntries.staffId, fyhStaff.fullName)
     .orderBy(desc(sql`sum(${fyhCommissionEntries.amountPaise})`));
 }
@@ -238,7 +301,13 @@ export async function markCommissionsPaid(staffId: string, ctx?: TenantContext |
   await hairDb
     .update(fyhCommissionEntries)
     .set({ status: 'paid', paidAt: new Date() })
-    .where(and(eq(fyhCommissionEntries.staffId, staffId), eq(fyhCommissionEntries.status, 'pending')));
+    .where(
+      and(
+        orgFilter(fyhCommissionEntries.organizationId, ctx),
+        eq(fyhCommissionEntries.staffId, staffId),
+        eq(fyhCommissionEntries.status, 'pending'),
+      ),
+    );
 }
 
 export async function listBridalProfiles(ctx?: TenantContext | null) {
@@ -250,25 +319,46 @@ export async function listBridalProfiles(ctx?: TenantContext | null) {
     })
     .from(fyhBridalProfiles)
     .innerJoin(fyhCustomers, eq(fyhCustomers.id, fyhBridalProfiles.customerId))
+    .where(orgFilter(fyhBridalProfiles.organizationId, ctx))
     .orderBy(desc(fyhBridalProfiles.createdAt));
 }
 
-export async function createBridalProfile(input: {
-  customerId: string;
-  brideName: string;
-  weddingDate?: string | null;
-  notes?: string | null;
-}) {
-  const [row] = await hairDb
-    .insert(fyhBridalProfiles)
-    .values({
-      customerId: input.customerId,
-      brideName: input.brideName.trim(),
-      weddingDate: input.weddingDate || null,
-      notes: input.notes || null,
-    })
-    .returning();
-  return row!;
+export async function createBridalProfile(
+  input: {
+    customerId: string;
+    brideName: string;
+    weddingDate?: string | null;
+    notes?: string | null;
+  },
+  ctx?: TenantContext | null,
+  actor?: BusinessAuditActor,
+) {
+  return hairDb.transaction(async (tx) => {
+    const db = tx as unknown as typeof hairDb;
+    await requireOrgCustomer(db, input.customerId, ctx);
+    const [row] = await db
+      .insert(fyhBridalProfiles)
+      .values({
+        ...tenantOrgDefaults(ctx),
+        customerId: input.customerId,
+        brideName: input.brideName.trim(),
+        weddingDate: input.weddingDate || null,
+        notes: input.notes || null,
+      })
+      .returning();
+    if (actor) {
+      await recordBusinessAudit(
+        db,
+        {
+          action: 'customer.bridal_profile_created',
+          actor,
+          diff: { customerId: input.customerId, bridalProfileId: row!.id },
+        },
+        ctx,
+      );
+    }
+    return row!;
+  });
 }
 
 export async function addBridalEvent(
@@ -343,28 +433,42 @@ export async function processOutboxBatch(limit = 20, ctx?: TenantContext | null)
   return result.processed;
 }
 
-export async function topUpWallet(customerId: string, amountPaise: number, ctx?: TenantContext | null) {
-  if (amountPaise <= 0) throw new Error('Top-up amount must be positive');
+export async function topUpWallet(
+  customerId: string,
+  amountPaise: number,
+  ctx?: TenantContext | null,
+  actor?: BusinessAuditActor,
+) {
+  if (!Number.isSafeInteger(amountPaise) || amountPaise <= 0) {
+    throw new Error('Top-up amount must be positive');
+  }
 
   return hairDb.transaction(async (tx) => {
     const db = tx as unknown as typeof hairDb;
-    const [customer] = await tx
-      .select({ id: fyhCustomers.id })
-      .from(fyhCustomers)
-      .where(and(eq(fyhCustomers.id, customerId), eq(fyhCustomers.isActive, true)))
-      .limit(1);
-    if (!customer) throw new Error('Customer not found');
+    const customer = await requireOrgCustomer(db, customerId, ctx);
+    if (!customer.isActive) throw new Error('Customer not found');
 
     const { creditWalletAdvance, reconcileCustomerWalletCache } = await import(
       '@/src/hair/domain/ledger/service'
     );
-    await creditWalletAdvance(db, {
-      customerId: customer.id,
-      invoiceId: null,
-      amountPaise,
-      reference: 'wallet_top_up',
-    });
-    return reconcileCustomerWalletCache(db, customer.id);
+    await creditWalletAdvance(
+      db,
+      { customerId: customer.id, invoiceId: null, amountPaise, reference: 'wallet_top_up' },
+      ctx,
+    );
+    const balance = await reconcileCustomerWalletCache(db, customer.id, ctx);
+    if (actor) {
+      await recordBusinessAudit(
+        db,
+        {
+          action: 'finance.wallet_top_up',
+          actor,
+          diff: { customerId: customer.id, amountPaise },
+        },
+        ctx,
+      );
+    }
+    return balance;
   });
 }
 

@@ -127,12 +127,6 @@ const STAFF_TEMPLATE: WorkforcePermissionKey[] = [
   'attendance.own.view',
   'attendance.own.mark',
   'performance.own.view',
-  'payroll.own.salary.view',
-  'payroll.own.payments.view',
-  'payroll.own.advance.view',
-  'payroll.own.tips.view',
-  'payroll.own.incentive.view',
-  'finance.view_own_salary',
 ];
 
 const TEMPLATE_BY_ROLE: Record<

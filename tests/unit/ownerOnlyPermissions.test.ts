@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
+import { resolvePermissions } from '@/src/hair/lib/auth/permissionTypes';
 import { nonOwnerTeamEditError } from '@/src/hair/lib/auth/teamManagementAccess';
 import { employeeToHairAdmin } from '@/src/workforce/compat/hairAdminBridge';
 import { permissionSatisfied } from '@/src/workforce/permissions/aliases';
@@ -146,5 +147,53 @@ describe('server wiring', () => {
 
   it('non-owners cannot invite an email that already has an account', () => {
     assert.match(read('src/hair/actions/team.ts'), /!isOwner && \(await emailAlreadyHasAccount/);
+  });
+});
+
+describe('salary and attendance policy (23 Dec 2026)', () => {
+  const holds = (role: 'owner' | 'manager' | 'biller' | 'receptionist' | 'staff', key: string) =>
+    permissionSatisfied(codeTemplateForAccessRole(role).permissions, key);
+
+  it('only the owner can view or manage any salary, including their own', () => {
+    for (const key of ['finance.view_own_salary', 'payroll.own.salary.view', 'payroll.salary.view', 'finance.manage_salary']) {
+      assert.equal(holds('owner', key), true, key);
+      for (const role of ['manager', 'biller', 'receptionist', 'staff'] as const) {
+        assert.equal(holds(role, key), false, `${role} ${key}`);
+      }
+    }
+  });
+
+  it('managers view and mark team attendance but cannot correct it', () => {
+    assert.equal(holds('manager', 'attendance.staff.view'), true);
+    assert.equal(holds('manager', 'attendance.staff.mark'), true);
+    assert.equal(holds('manager', 'attendance.correct'), false);
+    assert.equal(holds('manager', 'attendance.backdate'), false);
+    assert.equal(holds('staff', 'attendance.staff.view'), false);
+    assert.equal(holds('staff', 'attendance.staff.mark'), false);
+    assert.equal(holds('owner', 'attendance.correct'), true);
+  });
+
+  it('commission is left out of performance data unless the caller may see pay', () => {
+    assert.match(
+      read('src/hair/services/staffPerformanceDashboard.ts'),
+      /input\?\.includeCommission\s*\?/,
+    );
+    for (const caller of [
+      'app/(hair)/fyh/(app)/dashboard/staff-performance/page.tsx',
+      'src/hair/actions/staffPerformanceExport.ts',
+    ]) {
+      assert.match(read(caller), /includeCommission: await canViewTeamPayroll\(\)/);
+    }
+  });
+});
+
+describe('unchecking every right removes access', () => {
+  it('does not fall back to the default admin preset', () => {
+    const employee = { id: 'e1', fullName: 'B', createdAt: new Date() } as never;
+    const admin = employeeToHairAdmin(employee, {
+      ...codeTemplateForAccessRole('biller'),
+      permissions: [],
+    });
+    assert.equal(resolvePermissions(admin).size, 0);
   });
 });

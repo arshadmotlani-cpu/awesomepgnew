@@ -19,12 +19,30 @@ import {
   markPresentWithGeolocation,
   type AttendanceStatus,
 } from '@/src/workforce/services/attendance';
-import { buildStaffMonthAttendanceSummary } from '@/src/workforce/services/attendancePayroll';
+import {
+  buildStaffMonthAttendanceSummary,
+  redactAttendancePay,
+} from '@/src/workforce/services/attendancePayroll';
+import { listTeamStaffForAttendance } from '@/src/hair/adapters/workforceStaffAdapter';
+import { hairDb } from '@/src/hair/db/client';
+import { getTenantContextForAction } from '@/src/hair/lib/tenant/getTenantContext';
+import { recordBusinessAudit } from '@/src/hair/services/businessAudit';
 import { updateOfficeLocationConfig } from '@/src/workforce/services/officeLocation';
-import { requireWorkforcePermission } from '@/src/workforce/permissions/guards';
+import {
+  requireWorkforcePermission,
+  sessionHasPermission,
+} from '@/src/workforce/permissions/guards';
 import { isWorkforceEngineEnabled } from '@/src/workforce/types';
 
 export type AttendanceActionState = { error?: string; success?: string };
+
+/** Attendance of another organisation's staff must not be readable or writable by id. */
+async function requireTeamMember(employeeId: string): Promise<void> {
+  const roster = await listTeamStaffForAttendance(await getTenantContextForAction());
+  if (!roster.some((member) => member.id === employeeId)) {
+    throw new Error('Staff member not found.');
+  }
+}
 
 async function requireSelfEmployeeId(): Promise<string> {
   if (!isWorkforceEngineEnabled()) throw new Error('Workforce Engine is not enabled');
@@ -51,7 +69,7 @@ export async function requireTeamAttendanceAccess(): Promise<{
       ? await employeeHasPermission(
           session.workforceEmployeeId,
           'fyh_salon',
-          'attendance.view_team',
+          'attendance.staff.view',
         )
       : false);
 
@@ -116,18 +134,50 @@ export async function markPresentWithPhotoAction(formData: FormData): Promise<At
   }
 }
 
+/**
+ * Mark a team member present for today. Managers may do this for others when nothing is
+ * recorded yet; changing an existing record, or marking yourself without the location
+ * check, needs the correction right (Owner).
+ */
 export async function markStaffPresentByOwnerAction(formData: FormData): Promise<AttendanceActionState> {
   try {
     const actorId = await requireSelfEmployeeId();
-    await requireWorkforcePermission('attendance.correct');
+    await requireWorkforcePermission('attendance.staff.mark');
     const employeeId = String(formData.get('employeeId') ?? '').trim();
     if (!employeeId) return { error: 'Select a staff member.' };
+    await requireTeamMember(employeeId);
 
-    await markPresentByOwner({
+    const canCorrect = await sessionHasPermission('attendance.correct');
+    if (!canCorrect) {
+      if (employeeId === actorId) {
+        return { error: 'Mark your own attendance from My attendance, at the salon.' };
+      }
+      const settings = await getSalonSettings();
+      const today = await getTodayAttendance({
+        employeeId,
+        timezone: settings.timezone ?? 'Asia/Kolkata',
+      });
+      if (today) {
+        return { error: 'Attendance is already recorded for today. Ask the owner to correct it.' };
+      }
+    }
+
+    const row = await markPresentByOwner({
       employeeId,
       actorEmployeeId: actorId,
-      reason: String(formData.get('reason') ?? 'Owner marked present').trim() || 'Owner marked present',
+      reason:
+        String(formData.get('reason') ?? '').trim() ||
+        (canCorrect ? 'Owner marked present' : 'Manager marked present'),
     });
+    await recordBusinessAudit(
+      hairDb,
+      {
+        action: 'attendance.team_mark',
+        actor: { employeeId: actorId, adminUserId: null },
+        diff: { employeeId, attendanceId: row.id, workDate: row.workDate },
+      },
+      await getTenantContextForAction(),
+    );
 
     revalidatePath(ATTENDANCE_MANAGE_HREF);
     revalidatePath(ATTENDANCE_MAP_HREF);
@@ -179,6 +229,7 @@ export async function correctAttendanceAction(
     const actorId = await requireSelfEmployeeId();
     await requireWorkforcePermission('attendance.correct');
     const employeeId = String(formData.get('employeeId') ?? '').trim();
+    if (employeeId) await requireTeamMember(employeeId);
     const workDate = String(formData.get('workDate') ?? '').trim();
     const status = String(formData.get('status') ?? '').trim() as AttendanceStatus;
     const reason = String(formData.get('reason') ?? '').trim();
@@ -204,7 +255,9 @@ export async function loadOwnAttendancePageData() {
   const settings = await getSalonSettings();
   const timezone = settings.timezone ?? 'Asia/Kolkata';
   const today = await getTodayAttendance({ employeeId, timezone });
-  const month = await buildStaffMonthAttendanceSummary({ employeeId });
+  const summary = await buildStaffMonthAttendanceSummary({ employeeId });
+  // Pay figures never travel with a self-service attendance response.
+  const month = summary ? redactAttendancePay(summary) : summary;
   const office = await import('@/src/workforce/services/officeLocation').then((m) =>
     m.getOfficeLocationConfig(),
   );
@@ -215,7 +268,7 @@ export async function canViewTeamAttendance(): Promise<boolean> {
   const session = await getHairSession();
   if (!session?.workforceEmployeeId) return session?.admin.role === 'super_admin';
   if (session.admin.role === 'super_admin') return true;
-  return employeeHasPermission(session.workforceEmployeeId, 'fyh_salon', 'attendance.view_team');
+  return employeeHasPermission(session.workforceEmployeeId, 'fyh_salon', 'attendance.staff.view');
 }
 
 export async function submitCorrectionForm(formData: FormData): Promise<void> {

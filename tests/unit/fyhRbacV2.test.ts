@@ -43,9 +43,11 @@ describe('permission alias resolution', () => {
     assert.equal(permissionSatisfied(['billing.create_invoice'], 'quick_sale.access'), true);
   });
 
-  test('staff template grants own salary via alias', () => {
+  // Owner decision 23 Dec 2026: Staff cannot view salary information, including their own.
+  test('staff template grants no salary view, own or team', () => {
     const staff = codeTemplateForAccessRole('staff');
-    assert.equal(hasWorkforcePermission(staff, 'payroll.own.salary.view'), true);
+    assert.equal(hasWorkforcePermission(staff, 'payroll.own.salary.view'), false);
+    assert.equal(hasWorkforcePermission(staff, 'finance.view_own_salary'), false);
     assert.equal(hasWorkforcePermission(staff, 'payroll.salary.view'), false);
   });
 
@@ -63,7 +65,7 @@ describe('scope evaluation', () => {
     assert.equal(
       evaluateScope({
         grants: staffGrants,
-        permission: 'payroll.own.salary.view',
+        permission: 'attendance.own.view',
         scope: 'self',
         session: { workforceEmployeeId: 'emp-1', organizationId: 'org-1', locationId: null },
         resource: { type: 'employee', employeeId: 'emp-1' },
@@ -76,7 +78,7 @@ describe('scope evaluation', () => {
     assert.equal(
       evaluateScope({
         grants: staffGrants,
-        permission: 'payroll.own.salary.view',
+        permission: 'attendance.own.view',
         scope: 'self',
         session: { workforceEmployeeId: 'emp-1', organizationId: 'org-1', locationId: null },
         resource: { type: 'employee', employeeId: 'emp-2' },

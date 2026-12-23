@@ -92,6 +92,7 @@ export function CustomerProfile({
   creditHistory,
   timelineLoading = false,
   canReceiveAdvance = false,
+  canTopUpWallet = false,
   initialTab = 'overview',
 }: {
   customer: FyhCustomer;
@@ -102,6 +103,7 @@ export function CustomerProfile({
   creditHistory: CustomerCreditHistoryRow[];
   timelineLoading?: boolean;
   canReceiveAdvance?: boolean;
+  canTopUpWallet?: boolean;
   initialTab?: TabId;
 }) {
   const [tab, setTab] = useState<TabId>(initialTab);
@@ -467,7 +469,7 @@ export function CustomerProfile({
                 {formatInrFromPaise(financialSummary.advancePaise)} · packages{' '}
                 {customer.packagesPurchased ?? 0}.
               </p>
-              <WalletTopUp customerId={customer.id} />
+              {canTopUpWallet ? <WalletTopUp customerId={customer.id} /> : null}
               <HiddenDefaults customer={customer} includeBasics includeSalon />
             </div>
           ) : null}

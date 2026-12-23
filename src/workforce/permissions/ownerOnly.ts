@@ -1,9 +1,10 @@
 /**
- * Permission granting and salary viewing/management belong to the Owner only.
- * Applied when grants are resolved, so role templates stored in the database and
- * per-employee overrides cannot hand these to anyone else.
+ * Permission granting, all salary information (including one's own) and historical
+ * attendance changes belong to the Owner only. Applied when grants are resolved, so
+ * role templates stored in the database and per-employee overrides cannot hand these
+ * to anyone else.
  *
- * "Own salary" keys (finance.view_own_salary, payroll.own.*) are not restricted.
+ * Also guarantees Managers operational team attendance (view, mark, history).
  */
 import { normalizeAccessRole } from '@/src/workforce/accessRoles';
 import { permissionSatisfied } from '@/src/workforce/permissions/aliases';
@@ -32,7 +33,21 @@ export const OWNER_ONLY_CAPABILITIES = [
   'expenses.salary.edit',
   'staff.view_financials',
   'staff.banking.view',
+  'finance.view_own_salary',
+  'payroll.own.salary.view',
+  'payroll.own.payments.view',
+  'payroll.own.advance.view',
+  'payroll.own.tips.view',
+  'payroll.own.incentive.view',
+  'attendance.correct',
+  'attendance.backdate',
+  'attendance.approve',
 ] as const;
+
+const MANAGER_ATTENDANCE_RIGHTS: readonly WorkforcePermissionKey[] = [
+  'attendance.staff.view',
+  'attendance.staff.mark',
+];
 
 /** True when holding `key` would satisfy any Owner-only capability. */
 export function isOwnerOnlyGrant(key: string): boolean {
@@ -69,8 +84,15 @@ export function restrictGrantsToRole(
   accessRole: string | null | undefined,
   permissions: readonly WorkforcePermissionKey[],
 ): WorkforcePermissionKey[] {
-  if (normalizeAccessRole(accessRole) !== 'owner') {
-    return permissions.filter((key) => !isOwnerOnlyGrant(key));
+  const role = normalizeAccessRole(accessRole);
+  if (role !== 'owner') {
+    const kept = permissions.filter((key) => !isOwnerOnlyGrant(key));
+    if (role === 'manager') {
+      for (const key of MANAGER_ATTENDANCE_RIGHTS) {
+        if (!kept.includes(key)) kept.push(key);
+      }
+    }
+    return kept;
   }
   // Owners who manage staff also manage permissions.
   if (permissions.includes('staff.edit') && !permissions.includes('permissions.manage')) {

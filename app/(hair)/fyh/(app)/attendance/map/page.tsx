@@ -8,7 +8,10 @@ import { AttendanceStaffSummaryCard } from '@/src/workforce/components/attendanc
 import { OwnerStaffSelector } from '@/src/workforce/components/attendance/OwnerStaffSelector';
 import { requireTeamAttendanceAccess } from '@/src/workforce/actions/attendance';
 import { ATTENDANCE_MANAGE_HREF } from '@/src/workforce/lib/attendanceRoutes';
-import { listTeamMonthAttendanceSummaries } from '@/src/workforce/services/attendancePayroll';
+import {
+  listTeamMonthAttendanceSummaries,
+  redactAttendancePay,
+} from '@/src/workforce/services/attendancePayroll';
 import { employeeHasPermission } from '@/src/workforce/brains/employeeBrain';
 import { isWorkforceEngineEnabled } from '@/src/workforce/types';
 
@@ -32,6 +35,16 @@ export default async function OwnerAttendanceMapPage({
         )
       : false);
 
+  const canManageOffice =
+    isSuperAdmin ||
+    (session.workforceEmployeeId
+      ? await employeeHasPermission(
+          session.workforceEmployeeId,
+          'fyh_salon',
+          'attendance.manage_office',
+        )
+      : false);
+
   const params = await searchParams;
   const monthKey = params.month ?? new Date().toISOString().slice(0, 7);
   const ctx = await getTenantContextForPage();
@@ -42,10 +55,12 @@ export default async function OwnerAttendanceMapPage({
     ? roster.filter((r) => r.id === filterEmployeeId).map((r) => r.id)
     : roster.map((r) => r.id);
 
-  const summaries = await listTeamMonthAttendanceSummaries({
+  const fullSummaries = await listTeamMonthAttendanceSummaries({
     employeeIds,
     monthKey,
   });
+  // The card is a client component, so hidden figures would still reach the browser.
+  const summaries = canSalary ? fullSummaries : fullSummaries.map(redactAttendancePay);
 
   const inspectBaseHref = `${ATTENDANCE_MANAGE_HREF}?month=${monthKey}`;
 
@@ -58,9 +73,11 @@ export default async function OwnerAttendanceMapPage({
             Monthly attendance overview for your team.
           </p>
         </div>
-        <Link href="/settings/attendance" className="text-sm text-fyh-accent underline">
-          Office location
-        </Link>
+        {canManageOffice ? (
+          <Link href="/settings/attendance" className="text-sm text-fyh-accent underline">
+            Office location
+          </Link>
+        ) : null}
       </header>
 
       <AttendanceSectionSubNav />

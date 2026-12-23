@@ -1018,7 +1018,7 @@ export async function applyPaidSideEffects(
     });
     for (const line of lines) {
       if (line.kind === 'membership' && line.membershipId) {
-        await sellMembershipWithDb(db, invoice.customerId, line.membershipId);
+        await sellMembershipWithDb(db, invoice.customerId, line.membershipId, ctx);
       }
       if (line.kind === 'package' && line.packageId) {
         await sellPackageWithDb(

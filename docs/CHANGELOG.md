@@ -5,6 +5,23 @@
 
 ---
 
+## 2026-12-23 (FYHAIR: money actions, salary and attendance permissions)
+
+### Security
+- Wallet top-up, package sale, membership sale and bridal profile creation needed only a signed-in account. Each now needs an explicit right on the server (`src/hair/lib/auth/customerActionPermissions.ts`), is limited to the caller's salon and writes `wf_audit_log`. Screens offer only what the server allows.
+- Unchecking every right for a person gave them the default admin preset (including checkout). They now get nothing.
+- Salary figures were sent to non-owners in attendance and performance data. Removed.
+- Team attendance actions accepted any employee id. They are now limited to the caller's salon.
+
+### Changed (owner decisions)
+- Salary is Owner-only. Staff no longer see their own. Commission figures are treated as pay.
+- Managers can view and mark team attendance (once per day, not their own) and see history. Correcting, backdating and approving are Owner-only.
+
+### Database
+- No schema change.
+
+---
+
 ## 2026-12-23 (Platform: invitations never replace a password)
 
 ### Security
@@ -385,7 +402,7 @@ See [[AWESOME_PG_MASTER_DOCUMENTATION]] for Phase 1–5.5 baseline (schema, bill
 [[CURRENT_STATE]] · [[BUGS]] · [[DECISIONS]] · [[AI_CONTEXT]]
 
 <!-- DOC_SYNC_PENDING_START -->
-### Pending pre-commit sync · 2026-12-23 16:02:35 UTC
+### Pending pre-commit sync · 2026-12-23 16:04:37 UTC
 
 **Areas touched:** [[ROUTES]]
 
@@ -394,9 +411,14 @@ See [[AWESOME_PG_MASTER_DOCUMENTATION]] for Phase 1–5.5 baseline (schema, bill
 - `ROUTES.md` — review for accuracy
 - `SYSTEM/CURRENT_STATE.md` — review for accuracy
 
-**Staged code files (2):**
-- `app/(platform)/platform/auth/accept-invite/accept-invite-form.tsx`
-- `app/(platform)/platform/auth/accept-invite/page.tsx`
+**Staged code files (7):**
+- `app/(hair)/fyh/(app)/attendance/manage/page.tsx`
+- `app/(hair)/fyh/(app)/attendance/map/page.tsx`
+- `app/(hair)/fyh/(app)/attendance/page.tsx`
+- `app/(hair)/fyh/(app)/customers/[id]/page.tsx`
+- `app/(hair)/fyh/(app)/dashboard/staff-performance/page.tsx`
+- `app/(hair)/fyh/(app)/loyalty/page.tsx`
+- `app/(hair)/fyh/(app)/staff/[employeeId]/performance/page.tsx`
 
 **Changed:**
 - _(auto)_ Pre-commit doc sync — expand FEATURES/WORKFLOWS/DATABASE sections if behavior changed

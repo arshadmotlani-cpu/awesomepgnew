@@ -1,4 +1,4 @@
-import type { HairPermission } from '@/src/hair/lib/auth/permissionTypes';
+import { NO_PERMISSIONS_MARKER, type HairPermission } from '@/src/hair/lib/auth/permissionTypes';
 import type { HairAdmin } from '@/src/hair/lib/auth/session';
 import type { WfEmployee } from '@/src/workforce/db/schema';
 import type { WorkforcePermissionGrants } from '@/src/workforce/types';
@@ -128,6 +128,7 @@ export function employeeToHairAdmin(
   const elevated =
     hasWorkforcePermission(grants, 'permissions.manage') ||
     hasWorkforcePermission(grants, 'system.settings');
+  const permissions = workforceGrantsToHairPermissions(grants);
   return {
     id: employee.legacyAdminUserId ?? employee.id,
     organizationId: employee.organizationId ?? null,
@@ -136,7 +137,8 @@ export function employeeToHairAdmin(
     passwordHash: employee.passwordHash ?? '',
     displayName: employee.fullName,
     role: elevated ? 'super_admin' : 'admin',
-    permissions: workforceGrantsToHairPermissions(grants),
+    permissions:
+      permissions.length > 0 ? permissions : ([NO_PERMISSIONS_MARKER] as unknown as HairPermission[]),
     lastLoginAt: null,
     createdAt: employee.createdAt,
   };

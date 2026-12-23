@@ -19,17 +19,23 @@ export function LoyaltyForms({
   customers,
   membershipPlans,
   packagePlans,
+  can,
 }: {
   customers: CustomerOpt[];
   membershipPlans: PlanOpt[];
   packagePlans: PlanOpt[];
+  /** Mirrors the server guard; the actions check again. */
+  can: { membershipSale: boolean; packageSale: boolean; bridalProfile: boolean };
 }) {
   const [memState, memAction, memPending] = useActionState(sellMembershipAction, empty);
   const [pkgState, pkgAction, pkgPending] = useActionState(sellPackageAction, empty);
   const [bridalState, bridalAction, bridalPending] = useActionState(createBridalAction, empty);
 
+  if (!can.membershipSale && !can.packageSale && !can.bridalProfile) return null;
+
   return (
     <section className="grid gap-4 lg:grid-cols-3">
+      {can.membershipSale ? (
       <form action={memAction} className="space-y-2 rounded-2xl border border-[color:var(--fyh-border)] p-4">
         <h2 className="text-sm font-semibold">Sell membership</h2>
         <CustomerSelect customers={customers} />
@@ -54,7 +60,9 @@ export function LoyaltyForms({
           Activate
         </Button>
       </form>
+      ) : null}
 
+      {can.packageSale ? (
       <form action={pkgAction} className="space-y-2 rounded-2xl border border-[color:var(--fyh-border)] p-4">
         <h2 className="text-sm font-semibold">Sell package</h2>
         <CustomerSelect customers={customers} />
@@ -79,7 +87,9 @@ export function LoyaltyForms({
           Sell
         </Button>
       </form>
+      ) : null}
 
+      {can.bridalProfile ? (
       <form action={bridalAction} className="space-y-2 rounded-2xl border border-[color:var(--fyh-border)] p-4">
         <h2 className="text-sm font-semibold">Create bridal profile</h2>
         <CustomerSelect customers={customers} />
@@ -94,6 +104,7 @@ export function LoyaltyForms({
           Create
         </Button>
       </form>
+      ) : null}
     </section>
   );
 }
