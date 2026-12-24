@@ -89,10 +89,28 @@ export const EVIDENCE_FILES: readonly EvidenceFile[] = [
   ].map((name) => png(`${EXPRESS}/${name}`, null)),
 ];
 
-const BY_PATH = new Map(EVIDENCE_FILES.map((file) => [file.relativePath, file]));
+export const STAGING_PG_A_SLUG = 'staging-pg-a';
+
+export const STAGING_EVIDENCE_FILES: readonly EvidenceFile[] = [
+  json('synthetic-report.json', STAGING_PG_A_SLUG),
+  png('synthetic-meter.png', STAGING_PG_A_SLUG),
+  png('synthetic-kyc-selfie.png', STAGING_PG_A_SLUG),
+];
+
+const PRODUCTION_BY_PATH = new Map(EVIDENCE_FILES.map((file) => [file.relativePath, file]));
+const STAGING_BY_PATH = new Map(STAGING_EVIDENCE_FILES.map((file) => [file.relativePath, file]));
+
+/** Production keeps the preserved files. Staging and other non-production hosts never serve them. */
+export function usesProductionEvidencePack(): boolean {
+  return process.env.VERCEL_ENV === 'production';
+}
+
+export function evidenceAllowlist(): readonly EvidenceFile[] {
+  return usesProductionEvidencePack() ? EVIDENCE_FILES : STAGING_EVIDENCE_FILES;
+}
 
 export function evidenceRoot(): string {
-  return path.join(process.cwd(), 'qa-evidence');
+  return path.join(process.cwd(), usesProductionEvidencePack() ? 'qa-evidence' : 'qa-evidence-staging');
 }
 
 /** Reject traversal and anything that is not an allowlisted evidence file. */
@@ -102,7 +120,7 @@ export function resolveEvidenceFile(segments: string[]): EvidenceFile | null {
     return null;
   }
   const relativePath = segments.join('/');
-  const file = BY_PATH.get(relativePath);
+  const file = (usesProductionEvidencePack() ? PRODUCTION_BY_PATH : STAGING_BY_PATH).get(relativePath);
   if (!file) return null;
   const absolute = path.join(evidenceRoot(), relativePath);
   if (!absolute.startsWith(evidenceRoot() + path.sep)) return null;
@@ -129,7 +147,7 @@ export async function adminCanReadEvidence(
 
 export async function listEvidenceForAdmin(session: AdminSession): Promise<EvidenceFile[]> {
   const visible: EvidenceFile[] = [];
-  for (const file of EVIDENCE_FILES) {
+  for (const file of evidenceAllowlist()) {
     if (await adminCanReadEvidence(session, file)) visible.push(file);
   }
   return visible;

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Vercel build entrypoint — production always migrates; preview can build when DB is unset.
+# Vercel build entrypoint — production always migrates; the staging branch fails closed;
+# other previews can build when DB is unset.
 set -euo pipefail
 
 # shellcheck source=scripts/vercel-build-phase.sh
@@ -13,9 +14,18 @@ is_production_deployment() {
   [[ "${VERCEL_ENV:-}" == "production" ]]
 }
 
+is_pg_staging_deployment() {
+  [[ "${VERCEL_GIT_COMMIT_REF:-}" == "staging" ]]
+}
+
 run_migrate() {
   npm run db:migrate
 }
+
+if is_pg_staging_deployment; then
+  vercel_build_phase "PG staging safety gate"
+  npx tsx scripts/pg-staging-safety-gate.ts
+fi
 
 if has_db_url; then
   if is_production_deployment; then
@@ -23,12 +33,15 @@ if has_db_url; then
     run_migrate
     vercel_build_phase "Production data consistency audit (read-only)"
     npx tsx scripts/audit-production-data-consistency.ts || true
+  elif is_pg_staging_deployment; then
+    vercel_build_phase "PG staging database migrations (npm run db:migrate)"
+    run_migrate
   elif ! run_migrate; then
     echo "⚠ Non-production: db:migrate failed — continuing build so the PR preview can still deploy."
     echo "  Fix migrations on a branch or run db:migrate against preview DB manually."
   fi
-elif is_production_deployment; then
-  echo "✗ Production build requires DATABASE_URL (or POSTGRES_URL)."
+elif is_production_deployment || is_pg_staging_deployment; then
+  echo "✗ Production and staging builds require DATABASE_URL (or POSTGRES_URL)."
   exit 1
 else
   echo "⚠ Non-production: DATABASE_URL not set — skipping db:migrate (UI preview only)."

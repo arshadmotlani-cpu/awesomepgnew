@@ -16,6 +16,7 @@
 - **Room change:** resident-initiated, **no admin approval**. Target hold is exactly 72 hours. Payment settlement auto-completes the transfer. Expiry/cancel/complete/fail are asserted. Quote is frozen. Room-change payables are not wallet-deducted.
 - **Electricity:** historical **room occupancy coverage** (not current bed ID). Same-room bed changes coalesce. Cross-room splits at the reservation boundary. Holds create zero electricity liability. Generation is idempotent by room+month and requires a validated calculation breakdown before financial commit. **Due date exists; new electricity late fee is always ₹0.** Historical invoices may still store a locked late-fee residual from the old policy — do not rewrite them.
 - **Migrations:** drizzle `_journal.json` on `main` ends at `0149_room_change_engine`. SQL files `0132`–`0138` exist in the repo but are **not registered** in that journal. Production may already contain Room OS tables from an earlier out-of-band apply; PG occupancy/electricity/room-change **do not depend** on applying those files again. Writers skip missing `room_os_outbox`. Do not re-run 0132–0138 for this stability cleanup.
+- **Staging:** Awesome PG staging is documented in [`PG_STAGING.md`](PG_STAGING.md). Staging uses https://staging.awesomepg.in and a separate PG database. Production remains `main`.
 - **Read-only certs:** `npm run cert:electricity-room-coverage-readonly`, `npm run cert:room-change-occupancy-readonly`.
 
 ## Platform
@@ -27,9 +28,9 @@
 <!-- DOC_SYNC_STATE_START -->
 ## Automated doc sync
 
-> **Last sync:** 2026-12-24 07:35:59 UTC  
-> **Areas touched:** [[ROUTES]], [[KYC]]  
-> **Docs flagged:** CHANGELOG.md, PROJECT/features.md, ROUTES.md, SYSTEM/CURRENT_STATE.md, SYSTEM/WORKFLOWS.md  
-> **Staged code files:** 5  
+> **Last sync:** 2026-12-24 08:34:30 UTC  
+> **Areas touched:** [[DATABASE]]  
+> **Docs flagged:** CHANGELOG.md, DATABASE.md, SYSTEM/CURRENT_STATE.md  
+> **Staged code files:** 18  
 > **Action:** Review [[CHANGELOG#Pending pre-commit sync · 2026-12-24]] (Pending section) before push.
 <!-- DOC_SYNC_STATE_END -->

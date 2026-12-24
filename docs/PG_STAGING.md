@@ -1,0 +1,73 @@
+# Awesome PG staging
+
+Permanent staging for Awesome PG lives at **https://staging.awesomepg.in**.
+
+Production stays on `main` at https://www.awesomepg.in. Staging never uses the production PG database, production Blob store, or production auth secret.
+
+## Workflow
+
+1. Develop locally.
+2. Merge or push the change to the Git `staging` branch.
+3. Vercel builds `staging` and serves it on https://staging.awesomepg.in.
+4. The owner inspects staging.
+5. Production `main` is updated only after the owner's explicit approval.
+
+A push to `staging` must not deploy production. Do not merge `staging` into `main` until the owner approves that release.
+
+## Isolation
+
+| Resource | Staging | Production |
+|---|---|---|
+| Git branch | `staging` | `main` |
+| URL | https://staging.awesomepg.in | https://www.awesomepg.in |
+| PG database | dedicated Neon project `awesomepg-pg-staging` | production Neon project |
+| Private Blob | dedicated staging store | production KYC store |
+| Payments | `PAYMENT_PROVIDER=mock` | production provider |
+| Auth secret | Preview-only `AUTH_SECRET` | Production `AUTH_SECRET` |
+| Evidence files | `qa-evidence-staging/` synthetic files | `qa-evidence/` |
+
+Preview PG variables must keep pointing at the staging database. The production Neon integration is still connected to Preview at the project level, so a future integration resync could try to rewrite Preview `DATABASE_URL`. The staging build runs `scripts/pg-staging-safety-gate.ts` and fails closed if the database host is missing, localhost, or the production host.
+
+Never print connection strings. Confirm isolation by host hash only.
+
+## Safety gate
+
+On the `staging` branch, `scripts/vercel-build.sh`:
+
+- requires `DATABASE_URL` (or `POSTGRES_URL`)
+- runs the PG staging safety gate
+- fails the build if migrations fail
+
+Local seed and migrate against staging:
+
+```bash
+npm run pg:staging:safety-gate
+npm run db:migrate
+npm run pg:staging:seed
+```
+
+These commands load gitignored `.env.staging.local`. They refuse the production host.
+
+## Synthetic data
+
+The seed creates two properties (`staging-pg-a`, `staging-pg-b`), occupied and vacant beds, bookings, deposits, rent invoices with proof images, electricity readings, a submitted room-change request, mock payment records, and synthetic KYC images.
+
+It does not copy production residents.
+
+Staging logins use `@staging.awesomepg.test` addresses. Passwords stay in gitignored `.env.staging.local` and in the local credentials note. Do not commit them.
+
+## Evidence and mail
+
+Non-production hosts never serve packaged production `qa-evidence/` screenshots. Staging Super Admin can open only the synthetic staging evidence files.
+
+`RESEND_API_KEY` remains Production-only. Password-reset mail may not send on staging until a separate staging mail key is added. Do not copy the production mail key onto Preview.
+
+## Migrations on a fresh staging database
+
+`0115_payment_approval_allocations` is now registered in the PG journal so a clean database can create `payment_approval_allocations` before later migrations alter it.
+
+`0139`, `0140` and `0141` are registered because the current schema expects those tables and the electricity late-fee waiver column.
+
+`0132`–`0138` stay unregistered, matching production journal practice. Occupancy, electricity and room-change do not depend on re-applying those Room OS files.
+
+Do not run these journal repairs against production as part of staging setup.

@@ -717,213 +717,241 @@
       "breakpoints": true
     },
     {
-      "idx": 103,
+      "idx": 102,
       "version": "7",
       "when": 1791550000000,
       "tag": "0102_superseded_booking_status",
       "breakpoints": true
     },
     {
-      "idx": 104,
+      "idx": 103,
       "version": "7",
       "when": 1791600000000,
       "tag": "0103_supersede_orphan_open_bookings",
       "breakpoints": true
     },
     {
-      "idx": 106,
+      "idx": 104,
       "version": "7",
       "when": 1791700000000,
       "tag": "0105_supersede_orphan_open_bookings_completed_anchor",
       "breakpoints": true
     },
     {
-      "idx": 107,
+      "idx": 105,
       "version": "7",
       "when": 1791750000000,
       "tag": "0101_checkout_source",
       "breakpoints": true
     },
     {
-      "idx": 108,
+      "idx": 106,
       "version": "7",
       "when": 1791800000000,
       "tag": "0104_promo_discount_system",
       "breakpoints": true
     },
     {
-      "idx": 109,
+      "idx": 107,
       "version": "7",
       "when": 1791850000000,
       "tag": "0106_room_transfer_availability",
       "breakpoints": true
     },
     {
-      "idx": 110,
+      "idx": 108,
       "version": "7",
       "when": 1791900000000,
       "tag": "0107_reservation_under_review",
       "breakpoints": true
     },
     {
-      "idx": 111,
+      "idx": 109,
       "version": "7",
       "when": 1791950000000,
       "tag": "0108_reservation_overlap_under_review",
       "breakpoints": true
     },
     {
-      "idx": 112,
+      "idx": 110,
       "version": "7",
       "when": 1792000000000,
       "tag": "0109_reservation_lifecycle_backfill",
       "breakpoints": true
     },
     {
-      "idx": 113,
+      "idx": 111,
       "version": "7",
       "when": 1792050000000,
       "tag": "0110_bed_waitlist_entries",
       "breakpoints": true
     },
     {
-      "idx": 114,
+      "idx": 112,
       "version": "7",
       "when": 1792100000000,
       "tag": "0111_bed_reserve_under_review_enum",
       "breakpoints": true
     },
     {
-      "idx": 115,
+      "idx": 113,
       "version": "7",
       "when": 1792120000000,
       "tag": "0112_bed_reserve_draft_lifecycle",
       "breakpoints": true
     },
     {
-      "idx": 116,
+      "idx": 114,
       "version": "7",
       "when": 1792150000000,
       "tag": "0113_reservation_lifecycle_ttl",
       "breakpoints": true
     },
     {
-      "idx": 117,
+      "idx": 115,
       "version": "7",
       "when": 1792200000000,
       "tag": "0114_rent_invoice_proof_snapshot",
       "breakpoints": true
     },
     {
-      "idx": 119,
+      "idx": 116,
+      "version": "7",
+      "when": 1792500000000,
+      "tag": "0115_payment_approval_allocations",
+      "breakpoints": true
+    },
+    {
+      "idx": 117,
       "version": "7",
       "when": 1792800000000,
       "tag": "0116_billing_engine",
       "breakpoints": true
     },
     {
-      "idx": 120,
+      "idx": 118,
       "version": "7",
       "when": 1793100000000,
       "tag": "0117_partial_deposit_allocation",
       "breakpoints": true
     },
     {
-      "idx": 121,
+      "idx": 119,
       "version": "7",
       "when": 1793200000000,
       "tag": "0118_payment_allocation_electricity_other",
       "breakpoints": true
     },
     {
-      "idx": 122,
+      "idx": 120,
       "version": "7",
       "when": 1793300000000,
       "tag": "0119_deposit_closed_uncollected",
       "breakpoints": true
     },
     {
-      "idx": 123,
+      "idx": 121,
       "version": "7",
       "when": 1793400000000,
       "tag": "0120_notice_rent_coverage",
       "breakpoints": true
     },
     {
-      "idx": 124,
+      "idx": 122,
       "version": "7",
       "when": 1793500000000,
       "tag": "0121_booking_payment_proof_snapshot",
       "breakpoints": true
     },
     {
-      "idx": 125,
+      "idx": 123,
       "version": "7",
       "when": 1793600000000,
       "tag": "0122_proof_snapshot_submitted_paise",
       "breakpoints": true
     },
     {
-      "idx": 126,
+      "idx": 124,
       "version": "7",
       "when": 1793700000000,
       "tag": "0123_checkout_settlement_v2",
       "breakpoints": true
     },
     {
-      "idx": 127,
+      "idx": 125,
       "version": "7",
       "when": 1793800000000,
       "tag": "0124_approval_baseline",
       "breakpoints": true
     },
     {
-      "idx": 128,
+      "idx": 126,
       "version": "7",
       "when": 1793900000000,
       "tag": "0125_vacating_date_change_requests",
       "breakpoints": true
     },
     {
-      "idx": 129,
+      "idx": 127,
       "version": "7",
       "when": 1794000000000,
       "tag": "0126_coupon_usage_lifecycle",
       "breakpoints": true
     },
     {
-      "idx": 130,
+      "idx": 128,
       "version": "7",
       "when": 1794100000000,
       "tag": "0127_company_reimbursement_invoice",
       "breakpoints": true
     },
     {
-      "idx": 131,
+      "idx": 129,
       "version": "7",
       "when": 1794200000000,
       "tag": "0128_collections_receptionist_role",
       "breakpoints": true
     },
     {
-      "idx": 132,
+      "idx": 130,
       "version": "7",
       "when": 1794300000000,
       "tag": "0129_billing_events",
       "breakpoints": true
     },
     {
-      "idx": 133,
+      "idx": 131,
       "version": "7",
       "when": 1794400000000,
       "tag": "0130_collections_ops",
       "breakpoints": true
     },
     {
-      "idx": 134,
+      "idx": 132,
       "version": "7",
       "when": 1794500000000,
       "tag": "0131_electricity_invoice_view_tracking",
+      "breakpoints": true
+    },
+    {
+      "idx": 133,
+      "version": "7",
+      "when": 1794520000000,
+      "tag": "0139_admin_resident_impersonations",
+      "breakpoints": true
+    },
+    {
+      "idx": 134,
+      "version": "7",
+      "when": 1794540000000,
+      "tag": "0140_brain_repair_engine",
+      "breakpoints": true
+    },
+    {
+      "idx": 135,
+      "version": "7",
+      "when": 1794560000000,
+      "tag": "0141_electricity_late_fee_waived",
       "breakpoints": true
     },
     {

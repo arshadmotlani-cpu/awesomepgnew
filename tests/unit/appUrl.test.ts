@@ -48,9 +48,23 @@ test('getAppUrl returns Vercel preview URL on preview deployments', () => {
     {
       VERCEL_ENV: 'preview',
       VERCEL_URL: 'awesomepg-pr-42.vercel.app',
+      NEXT_PUBLIC_APP_URL: undefined,
     },
     () => {
       assert.equal(getAppUrl(), 'https://awesomepg-pr-42.vercel.app');
+    },
+  );
+});
+
+test('getAppUrl uses the staging custom domain on preview when configured', () => {
+  withEnv(
+    {
+      VERCEL_ENV: 'preview',
+      VERCEL_URL: 'awesomepg-k59k-git-staging.vercel.app',
+      NEXT_PUBLIC_APP_URL: 'https://staging.awesomepg.in',
+    },
+    () => {
+      assert.equal(getAppUrl(), 'https://staging.awesomepg.in');
     },
   );
 });

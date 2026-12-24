@@ -4,6 +4,19 @@ Production ships through **Git → Vercel** on push to `main`. A change is **not
 
 **Never** run `vercel deploy --prod` for routine releases (duplicate deploys).
 
+## Awesome PG staging (required before production)
+
+Awesome PG uses **Development → Staging → owner approval → Production**.
+
+1. New PG work goes to the Git `staging` branch first.
+2. Vercel builds that branch onto https://staging.awesomepg.in.
+3. The owner inspects staging.
+4. `main` is updated only after the owner's explicit approval.
+
+Staging uses a separate PG database, Blob store, auth secret and mock payments. Details: [`PG_STAGING.md`](PG_STAGING.md).
+
+A push to `staging` must not deploy production. Do not copy production resident data into staging.
+
 Canonical build entrypoint: `npm run vercel-build` (`scripts/vercel-build.sh`) — PG + Hair + Owner + Platform migrations (when env URLs are set), deploy typecheck, then `next build`.
 
 ## A. Before committing

@@ -24,7 +24,7 @@ const nextConfig: NextConfig = {
   // Evidence stays outside public/. The admin route reads these files at runtime,
   // so the Vercel function bundle must include them.
   outputFileTracingIncludes: {
-    '/api/admin/evidence/[...path]': ['./qa-evidence/**/*'],
+    '/api/admin/evidence/[...path]': ['./qa-evidence/**/*', './qa-evidence-staging/**/*'],
   },
   async headers() {
     return [

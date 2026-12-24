@@ -67,6 +67,7 @@ describe('public folder exposure', () => {
     const allowed = new Set([
       'src/lib/evidence/residentEvidence.ts',
       'tests/unit/publicFolderExposure.test.ts',
+      'tests/unit/stagingEvidenceIsolation.test.ts',
     ]);
     const sources = [...walk('app'), ...walk('src'), ...walk('tests/unit')].filter((e) =>
       /\.(ts|tsx|js|mjs)$/.test(e.path),

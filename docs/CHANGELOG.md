@@ -5,6 +5,21 @@
 
 ---
 
+## 2026-12-24 (Awesome PG: permanent staging)
+
+### Workflow
+- Awesome PG now has a permanent staging path: local work, Git `staging`, https://staging.awesomepg.in, owner inspection, then production `main` only after explicit approval.
+- Staging builds fail closed if the PG database is missing or matches production.
+
+### Database
+- Fresh staging databases can migrate because `0115_payment_approval_allocations`, `0139_admin_resident_impersonations`, `0140_brain_repair_engine` and `0141_electricity_late_fee_waived` are registered in the PG journal.
+- Staging seed data is synthetic. Production resident records are not copied.
+
+### Security
+- Non-production hosts serve only synthetic `qa-evidence-staging/` files, not packaged production screenshots.
+
+---
+
 ## 2026-12-24 (Awesome PG: KYC document request hardening)
 
 ### Security
@@ -508,20 +523,17 @@ See [[AWESOME_PG_MASTER_DOCUMENTATION]] for Phase 1–5.5 baseline (schema, bill
 [[CURRENT_STATE]] · [[BUGS]] · [[DECISIONS]] · [[AI_CONTEXT]]
 
 <!-- DOC_SYNC_PENDING_START -->
-### Pending pre-commit sync · 2026-12-24 07:35:59 UTC
+### Pending pre-commit sync · 2026-12-24 08:34:30 UTC
 
-**Areas touched:** [[ROUTES]], [[KYC]]
+**Areas touched:** [[DATABASE]]
 
 **Docs flagged for review:**
 - `CHANGELOG.md` — review for accuracy
-- `PROJECT/features.md` — review for accuracy
-- `ROUTES.md` — review for accuracy
+- `DATABASE.md` — review for accuracy
 - `SYSTEM/CURRENT_STATE.md` — review for accuracy
-- `SYSTEM/WORKFLOWS.md` — review for accuracy
 
-**Staged code files (2):**
-- `app/api/kyc/documents/[submissionId]/[kind]/route.ts`
-- `src/lib/kyc/documentUrls.ts`
+**Staged code files (1):**
+- `src/db/migrations/meta/_journal.json`
 
 **Changed:**
 - _(auto)_ Pre-commit doc sync — expand FEATURES/WORKFLOWS/DATABASE sections if behavior changed
