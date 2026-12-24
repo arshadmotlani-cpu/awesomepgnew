@@ -11,6 +11,7 @@ import { loadPgStagingEnv } from './load-pg-staging-env';
 
 if (existsSync('.env.staging.local')) loadPgStagingEnv();
 loadAppEnv();
+process.env.PG_STAGING_SEED = process.env.PG_STAGING_SEED || '1';
 
 function hashHost(host: string | null | undefined): string {
   if (!host) return 'missing';

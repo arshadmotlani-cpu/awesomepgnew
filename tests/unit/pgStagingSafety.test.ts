@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { getDatabaseUrl } from '@/src/lib/db/env';
 import { assertPgStagingDatabaseIsolated } from '@/src/lib/db/pgStagingSafety';
 
 function withEnv(vars: Record<string, string | undefined>, fn: () => void) {
@@ -47,6 +48,24 @@ describe('PG staging database isolation', () => {
         PG_STAGING_DATABASE_HOST: 'staging-host.example',
       },
       () => {
+        assert.doesNotThrow(() => assertPgStagingDatabaseIsolated());
+      },
+    );
+  });
+
+  it('uses the dedicated staging URL even when DATABASE_URL is a production preview branch', () => {
+    withEnv(
+      {
+        VERCEL_GIT_COMMIT_REF: 'staging',
+        DATABASE_URL: 'postgresql://user:pass@ep-prod-preview-branch.example/neondb',
+        PG_STAGING_DATABASE_URL: 'postgresql://user:pass@staging-host.example/neondb',
+        POSTGRES_URL: undefined,
+        POSTGRES_PRISMA_URL: undefined,
+        PG_PRODUCTION_DATABASE_HOST: 'prod-host.example',
+        PG_STAGING_DATABASE_HOST: 'staging-host.example',
+      },
+      () => {
+        assert.equal(getDatabaseUrl(), 'postgresql://user:pass@staging-host.example/neondb');
         assert.doesNotThrow(() => assertPgStagingDatabaseIsolated());
       },
     );

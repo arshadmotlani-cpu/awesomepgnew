@@ -1,4 +1,9 @@
-export type DatabaseEnvSource = 'DATABASE_URL' | 'POSTGRES_URL' | 'POSTGRES_PRISMA_URL';
+export type DatabaseEnvSource =
+  | 'DATABASE_URL'
+  | 'POSTGRES_URL'
+  | 'POSTGRES_PRISMA_URL'
+  | 'PG_STAGING_DATABASE_URL'
+  | 'PG_STAGING_DATABASE_URL_UNPOOLED';
 
 const DATABASE_ENV_KEYS: DatabaseEnvSource[] = [
   'DATABASE_URL',
@@ -6,9 +11,27 @@ const DATABASE_ENV_KEYS: DatabaseEnvSource[] = [
   'POSTGRES_PRISMA_URL',
 ];
 
+const STAGING_DATABASE_ENV_KEYS: DatabaseEnvSource[] = [
+  'PG_STAGING_DATABASE_URL',
+  'PG_STAGING_DATABASE_URL_UNPOOLED',
+];
+
 function readEnv(key: DatabaseEnvSource): string | undefined {
   const value = process.env[key]?.trim();
   return value || undefined;
+}
+
+/** Staging deploys must ignore Neon preview-branch URLs from the production project. */
+export function isPgStagingDatabaseTarget(): boolean {
+  return (
+    process.env.VERCEL_GIT_COMMIT_REF?.trim() === 'staging' ||
+    process.env.PG_STAGING_SEED === '1'
+  );
+}
+
+function readStagingDatabaseUrl(): string | undefined {
+  if (!isPgStagingDatabaseTarget()) return undefined;
+  return readEnv('PG_STAGING_DATABASE_URL') || readEnv('PG_STAGING_DATABASE_URL_UNPOOLED');
 }
 
 type EnvPresence = 'Missing' | 'Found' | 'Empty (not exported)';
@@ -64,6 +87,16 @@ export function formatDatabaseConfigReport(): string {
 
 /** Unified resolver — priority: DATABASE_URL → POSTGRES_URL → POSTGRES_PRISMA_URL. */
 export function getDatabaseUrl(): string {
+  if (isPgStagingDatabaseTarget()) {
+    const stagingUrl = readStagingDatabaseUrl();
+    if (!stagingUrl) {
+      throw new Error(
+        'PG staging requires PG_STAGING_DATABASE_URL. Refusing the production Neon preview branch.',
+      );
+    }
+    return stagingUrl;
+  }
+
   const url =
     readEnv('DATABASE_URL') ||
     readEnv('POSTGRES_URL') ||
@@ -77,12 +110,21 @@ export function getDatabaseUrl(): string {
 }
 
 export function hasDatabaseUrl(): boolean {
+  if (isPgStagingDatabaseTarget()) {
+    return Boolean(readStagingDatabaseUrl());
+  }
   return Boolean(
     readEnv('DATABASE_URL') || readEnv('POSTGRES_URL') || readEnv('POSTGRES_PRISMA_URL'),
   );
 }
 
 export function getDatabaseUrlSource(): DatabaseEnvSource | null {
+  if (isPgStagingDatabaseTarget()) {
+    for (const key of STAGING_DATABASE_ENV_KEYS) {
+      if (readEnv(key)) return key;
+    }
+    return null;
+  }
   for (const key of DATABASE_ENV_KEYS) {
     if (readEnv(key)) return key;
   }
@@ -133,7 +175,7 @@ export function getDatabaseHost(): string | null {
 export function getDatabaseEnvStatus() {
   return {
     hasDatabaseUrl: hasDatabaseUrl(),
-    databaseUrlSet: Boolean(readEnv('DATABASE_URL')),
+    databaseUrlSet: Boolean(readEnv('DATABASE_URL') || readStagingDatabaseUrl()),
     postgresUrlSet: Boolean(readEnv('POSTGRES_URL')),
     postgresPrismaUrlSet: Boolean(readEnv('POSTGRES_PRISMA_URL')),
     source: getDatabaseUrlSource(),

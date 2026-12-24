@@ -11,6 +11,7 @@
 - Awesome PG now has a permanent staging path: local work, Git `staging`, https://staging.awesomepg.in, owner inspection, then production `main` only after explicit approval.
 - Staging builds fail closed if the PG database is missing or matches production.
 - The staging safety gate treats Neon pooler and direct hosts as the same database endpoint.
+- Staging deploys use `PG_STAGING_DATABASE_URL` and refuse the production Neon `preview/staging` branch, which contains a copy of production resident rows.
 
 ### Database
 - Fresh staging databases can migrate because `0115_payment_approval_allocations`, `0139_admin_resident_impersonations`, `0140_brain_repair_engine` and `0141_electricity_late_fee_waived` are registered in the PG journal.

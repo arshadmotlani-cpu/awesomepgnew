@@ -7,6 +7,10 @@ set -euo pipefail
 source "$(dirname "$0")/vercel-build-phase.sh"
 
 has_db_url() {
+  if [[ "${VERCEL_GIT_COMMIT_REF:-}" == "staging" ]]; then
+    [[ -n "${PG_STAGING_DATABASE_URL:-}" ]] || [[ -n "${PG_STAGING_DATABASE_URL_UNPOOLED:-}" ]]
+    return
+  fi
   [[ -n "${DATABASE_URL:-}" ]] || [[ -n "${POSTGRES_URL:-}" ]] || [[ -n "${POSTGRES_PRISMA_URL:-}" ]]
 }
 
