@@ -1,5 +1,5 @@
 import { DepositExpressWorkspace } from '@/src/components/admin/depositExpress/DepositExpressWorkspace';
-import { requireAdminPermission, requireAdminSession } from '@/src/lib/auth/guards';
+import { requireAdminPagePermission, requireAdminSession } from '@/src/lib/auth/guards';
 import { assertAdminBookingAccess } from '@/src/lib/auth/pgAccess';
 import { loadDepositExpressContext } from '@/src/services/depositExpress';
 
@@ -19,7 +19,7 @@ export default async function DepositExpressPage({
   searchParams: Promise<{ booking?: string; customer?: string }>;
 }) {
   const session = await requireAdminSession('/admin/deposit-express');
-  await requireAdminPermission('deposits:write');
+  await requireAdminPagePermission('deposits:write');
 
   const sp = await searchParams;
   const bookingId = sp.booking?.trim() ?? '';

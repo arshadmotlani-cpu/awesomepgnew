@@ -6,7 +6,7 @@ import { PageHeader } from '@/src/components/admin/PageHeader';
 import { ResidentSearchPicker } from '@/src/components/admin/ResidentSearchPicker';
 import { db } from '@/src/db/client';
 import { customers } from '@/src/db/schema';
-import { requireAdminPermission } from '@/src/lib/auth/guards';
+import { requireAdminPagePermission } from '@/src/lib/auth/guards';
 import { ADMIN_MODULES, moduleHref } from '@/src/lib/admin/navigation';
 import { eq } from 'drizzle-orm';
 import {
@@ -23,7 +23,7 @@ export default async function AssignTenantPage({
 }: {
   searchParams: Promise<{ bedId?: string; customerId?: string }>;
 }) {
-  const session = await requireAdminPermission('bookings:write');
+  const session = await requireAdminPagePermission('bookings:write');
   const sp = await searchParams;
   const bedRows = await listAssignableBeds(session);
 

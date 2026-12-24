@@ -6,7 +6,7 @@ import { ModuleBreadcrumbs } from '@/src/components/admin/ModuleBreadcrumbs';
 import { PageHeader } from '@/src/components/admin/PageHeader';
 import { ResidentsTable } from '@/src/components/admin/ResidentsTable';
 import { UnverifiedWebsiteSignupsTable } from '@/src/components/admin/UnverifiedWebsiteSignupsTable';
-import { requireAdminPermission } from '@/src/lib/auth/guards';
+import { requireAdminPagePermission } from '@/src/lib/auth/guards';
 import { ADMIN_MODULES, moduleHref } from '@/src/lib/admin/navigation';
 import { isResidentBedAssignable } from '@/src/lib/residentBedAssignment';
 import {
@@ -22,10 +22,10 @@ export default async function ResidentsPage({
   searchParams: Promise<{ search?: string; moveIn?: string; status?: string }>;
 }) {
   const sp = await searchParams;
+  const session = await requireAdminPagePermission('bookings:write');
   let residents;
   let unverifiedSignups;
   try {
-    const session = await requireAdminPermission('bookings:write');
     [residents, unverifiedSignups] = await Promise.all([
       listResidentsForAdmin(session),
       listUnverifiedWebsiteSignupsForAdmin(session),

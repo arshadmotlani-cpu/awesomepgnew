@@ -18,7 +18,7 @@ import {
 } from '@/src/components/admin/residents/ResidentProfileSkeletons';
 import { ModuleBreadcrumbs } from '@/src/components/admin/ModuleBreadcrumbs';
 import { PageHeader } from '@/src/components/admin/PageHeader';
-import { requireAdminPermission } from '@/src/lib/auth/guards';
+import { requireAdminPagePermission } from '@/src/lib/auth/guards';
 import { ADMIN_MODULES, moduleHref } from '@/src/lib/admin/navigation';
 import { evaluateNotificationDeepLink } from '@/src/lib/admin/notificationDeepLinkGuard';
 import { ensureAdminPageNotificationsSeen } from '@/src/lib/admin/notificationRead';
@@ -77,7 +77,7 @@ export default async function ResidentDetailPage({
     }
   }
 
-  const session = await requireAdminPermission('bookings:write');
+  const session = await requireAdminPagePermission('bookings:write');
 
   const data = await loadResidentCommandCenter(session, customerId, {
     includeTimeline: false,

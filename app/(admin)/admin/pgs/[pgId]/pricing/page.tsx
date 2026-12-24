@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 import { PgBulkPricingPanel } from '@/src/components/admin/pgs/PgBulkPricingPanel';
-import { requireAdminPermission } from '@/src/lib/auth/guards';
+import { requireAdminPagePermission } from '@/src/lib/auth/guards';
 import { getPgPricingDashboard } from '@/src/services/bulkPgPricing';
 import { getPgForAdmin } from '@/src/services/pgAdmin';
 
@@ -12,7 +12,7 @@ export default async function PgPricingPage({
   params: Promise<{ pgId: string }>;
 }) {
   const { pgId } = await params;
-  const session = await requireAdminPermission('pgs:write');
+  const session = await requireAdminPagePermission('pgs:write');
   const pg = await getPgForAdmin(pgId, session);
   if (!pg) notFound();
 

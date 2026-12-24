@@ -21,6 +21,8 @@ import { guardDepositPaise } from '@/src/lib/deposits/paiseSafety';
 import { normalizeIsoDateOnly, todayString } from '@/src/lib/dates';
 import { asPlainNumber } from '@/src/lib/format';
 import { sanitizeAdminQueryError } from '@/src/lib/admin/productionDbError';
+import { adminBookingInScopeSql } from '@/src/lib/auth/pgAccess';
+import type { AdminSession } from '@/src/lib/auth/session';
 import type { NoticeDeductionBreakdown } from '@/src/lib/vacating/noticeDeductionEngine';
 import type { DepositCollectionStatus } from '@/src/db/schema/enums';
 import { isProductionElectricityBillFilter } from '@/src/lib/billing/electricityProductionFilter';
@@ -1161,10 +1163,12 @@ export type DepositCollectedByPgRow = {
 /** Calendar-day collections — paid invoices + deposit wallet only (no QR logs). */
 export function getDailyCollectionTotals(
   dateInput?: string,
+  session?: Pick<AdminSession, 'role' | 'pgScope'>,
 ): Promise<QueryResult<CollectionBreakdown>> {
   return guard(async () => {
     const date = dateInput ?? todayString();
     const invoiceFilters = productionInvoiceBookingFilters();
+    const pgScopeFilter = adminBookingInScopeSql(session);
 
     const [rentInvRow, elecInvRow, depositRow] = await Promise.all([
       db
@@ -1179,6 +1183,7 @@ export function getDailyCollectionTotals(
             eq(rentInvoices.status, 'paid'),
             sql`${rentInvoices.paidAt}::date = ${date}::date`,
             invoiceFilters,
+            pgScopeFilter,
           ),
         ),
       db
@@ -1193,6 +1198,7 @@ export function getDailyCollectionTotals(
             eq(electricityInvoices.status, 'paid'),
             sql`${electricityInvoices.paidAt}::date = ${date}::date`,
             invoiceFilters,
+            pgScopeFilter,
           ),
         ),
       db
@@ -1208,6 +1214,7 @@ export function getDailyCollectionTotals(
             sql`${depositLedger.createdAt}::date = ${date}::date`,
             eq(bookings.isTest, false),
             eq(customers.isTest, false),
+            pgScopeFilter,
           ),
         ),
     ]);

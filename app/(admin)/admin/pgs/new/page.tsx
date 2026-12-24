@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { PgAdminForm } from '@/src/components/admin/PgAdminForm';
 import { PageHeader } from '@/src/components/admin/PageHeader';
-import { requireAdminPermission } from '@/src/lib/auth/guards';
+import { requireAdminPagePermission } from '@/src/lib/auth/guards';
 import { isBlobPublicConfigured } from '@/src/lib/storage/blob';
 import { uploadPgImageAction, uploadPgVideoAction } from '../actions';
 
@@ -9,7 +9,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export default async function NewPgPage() {
-  await requireAdminPermission('pgs:write');
+  await requireAdminPagePermission('pgs:write');
   const blobUpload = isBlobPublicConfigured();
 
   return (

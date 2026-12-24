@@ -4,7 +4,7 @@ import { MarkPgFullyOccupiedButton } from '@/src/components/admin/MarkPgFullyOcc
 import { PgRoomOperationsPanel } from '@/src/components/admin/PgRoomOperationsPanel';
 import { loadRoomElectricityPendingForPg } from '@/src/lib/billing/roomElectricityPendingAdmin';
 import { RoomElectricityPendingWarningCard } from '@/src/components/admin/electricity/RoomElectricityPendingWarningCard';
-import { requireAdminPermission } from '@/src/lib/auth/guards';
+import { requireAdminPagePermission } from '@/src/lib/auth/guards';
 import { isBlobPublicConfigured } from '@/src/lib/storage/blob';
 import { getPgAvailabilitySummary } from '@/src/services/availabilityService';
 import {
@@ -21,7 +21,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export default async function PgRoomsPage({ params }: { params: Promise<{ pgId: string }> }) {
-  const session = await requireAdminPermission('pgs:write');
+  const session = await requireAdminPagePermission('pgs:write');
   const { pgId } = await params;
   const pg = await getPgForAdmin(pgId, session);
   if (!pg) notFound();

@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 import { PgAdminForm } from '@/src/components/admin/PgAdminForm';
-import { requireAdminPermission } from '@/src/lib/auth/guards';
+import { requireAdminPagePermission } from '@/src/lib/auth/guards';
 import { isBlobPublicConfigured } from '@/src/lib/storage/blob';
 import { getPgForAdmin } from '@/src/services/pgAdmin';
 import { uploadPgImageAction, uploadPgVideoAction } from '../../actions';
@@ -15,7 +15,7 @@ export default async function PgListingPage({
   params: Promise<{ pgId: string }>;
   searchParams: Promise<{ created?: string }>;
 }) {
-  const session = await requireAdminPermission('pgs:write');
+  const session = await requireAdminPagePermission('pgs:write');
   const { pgId } = await params;
   const sp = await searchParams;
   const pg = await getPgForAdmin(pgId, session);

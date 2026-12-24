@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 import { PgCollectionsPanel } from '@/src/components/admin/PgCollectionsPanel';
-import { requireAdminPermission } from '@/src/lib/auth/guards';
+import { requireAdminPagePermission } from '@/src/lib/auth/guards';
 import { getPgForAdmin } from '@/src/services/pgAdmin';
 import { listPendingRentProofsForPg } from '@/src/services/rentInvoices';
 import { listPendingElectricityProofsForPg } from '@/src/services/meterElectricity';
@@ -13,7 +13,7 @@ export default async function PgCollectionsPage({
 }: {
   params: Promise<{ pgId: string }>;
 }) {
-  const session = await requireAdminPermission('pgs:write');
+  const session = await requireAdminPagePermission('pgs:write');
   const { pgId } = await params;
   const pg = await getPgForAdmin(pgId, session);
   if (!pg) notFound();

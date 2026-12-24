@@ -15,6 +15,8 @@
 - An admin without `electricity:write` who opens an electricity page now gets a not-found response instead of a server error.
 - PG Managers and Staff now see only their assigned properties on Overview, PG listings, Deposits and Invoices. Direct links to another PG's revenue, operations or collections page return not-found.
 - Overview estimated revenue no longer collapses to ₹0 because the bed-price lookup passed a JavaScript array where Postgres expected `uuid[]`.
+- The invoice financial timeline and daily collection totals now stay inside the signed-in admin's assigned PGs.
+- An admin without the matching page permission now gets not-found on Residents, Beds, Pricing, Refunds and related PG setup pages instead of a permission error or a server error.
 
 ### Database
 - Fresh staging databases can migrate because `0115_payment_approval_allocations`, `0139_admin_resident_impersonations`, `0140_brain_repair_engine` and `0141_electricity_late_fee_waived` are registered in the PG journal.
@@ -528,7 +530,7 @@ See [[AWESOME_PG_MASTER_DOCUMENTATION]] for Phase 1–5.5 baseline (schema, bill
 [[CURRENT_STATE]] · [[BUGS]] · [[DECISIONS]] · [[AI_CONTEXT]]
 
 <!-- DOC_SYNC_PENDING_START -->
-### Pending pre-commit sync · 2026-12-24 09:25:08 UTC
+### Pending pre-commit sync · 2026-12-24 09:39:45 UTC
 
 **Areas touched:** [[ROUTES]], [[Auth]]
 
@@ -538,17 +540,22 @@ See [[AWESOME_PG_MASTER_DOCUMENTATION]] for Phase 1–5.5 baseline (schema, bill
 - `ROUTES.md` — review for accuracy
 - `SYSTEM/CURRENT_STATE.md` — review for accuracy
 
-**Staged code files (11):**
-- `app/(admin)/admin/collections/pg/[pgId]/page.tsx`
-- `app/(admin)/admin/collections/pg/[pgId]/resident/[residentId]/page.tsx`
-- `app/(admin)/admin/deposits/add/page.tsx`
-- `app/(admin)/admin/deposits/page.tsx`
-- `app/(admin)/admin/invoices/page.tsx`
-- `app/(admin)/admin/operations/pg/[pgId]/page.tsx`
-- `app/(admin)/admin/operations/pg/[pgId]/resident/[residentId]/page.tsx`
-- `app/(admin)/admin/pgs/page.tsx`
-- `app/(admin)/admin/revenue/pg/[pgId]/page.tsx`
-- `app/(admin)/admin/revenue/pg/[pgId]/resident/[residentId]/page.tsx`
+**Staged code files (16):**
+- `app/(admin)/admin/beds/page.tsx`
+- `app/(admin)/admin/bookings/[bookingId]/financial/page.tsx`
+- `app/(admin)/admin/bookings/new/page.tsx`
+- `app/(admin)/admin/checkout-settlements/[id]/page.tsx`
+- `app/(admin)/admin/deposit-express/page.tsx`
+- `app/(admin)/admin/pgs/[pgId]/collections/page.tsx`
+- `app/(admin)/admin/pgs/[pgId]/listing/page.tsx`
+- `app/(admin)/admin/pgs/[pgId]/map/page.tsx`
+- `app/(admin)/admin/pgs/[pgId]/pricing/page.tsx`
+- `app/(admin)/admin/pgs/[pgId]/rooms/page.tsx`
+- `app/(admin)/admin/pgs/new/page.tsx`
+- `app/(admin)/admin/pricing/page.tsx`
+- `app/(admin)/admin/refunds/page.tsx`
+- `app/(admin)/admin/residents/[customerId]/page.tsx`
+- `app/(admin)/admin/residents/page.tsx`
 - `src/lib/auth/pgAccess.ts`
 
 **Changed:**

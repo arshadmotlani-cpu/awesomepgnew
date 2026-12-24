@@ -9,7 +9,7 @@ import { PgBedMapPanel } from '@/src/components/admin/PgBedMapPanel';
 import { PageHeader } from '@/src/components/admin/PageHeader';
 import { db } from '@/src/db/client';
 import { customers, pgs } from '@/src/db/schema';
-import { requireAdminPermission } from '@/src/lib/auth/guards';
+import { requireAdminPagePermission } from '@/src/lib/auth/guards';
 import {
   loadBedAssignmentCommand,
   loadPgBedMapForCommand,
@@ -26,7 +26,7 @@ export default async function BedAssignmentCommandCenterPage({
 }: {
   searchParams: Promise<{ pgId?: string; bedId?: string; customerId?: string }>;
 }) {
-  const session = await requireAdminPermission('bookings:write');
+  const session = await requireAdminPagePermission('bookings:write');
   const sp = await searchParams;
 
   const command = await loadBedAssignmentCommand(session);

@@ -25,7 +25,11 @@ import { hasDatabaseUrl } from '@/src/lib/db/env';
 import { getDailyCollectionTotals } from '@/src/db/queries/admin';
 import { DEPOSIT_CREDIT_REASON } from '@/src/services/depositCredit';
 import { adminCanAccessPg } from '@/src/lib/auth/roles';
-import { adminScopedPgIds } from '@/src/lib/auth/pgAccess';
+import {
+  adminBookingInScopeSql,
+  adminPgIdInScopeSql,
+  adminScopedPgIds,
+} from '@/src/lib/auth/pgAccess';
 import type { AdminSession } from '@/src/lib/auth/session';
 import { bedReservations, beds, floors, rooms } from '@/src/db/schema';
 
@@ -142,22 +146,7 @@ function residentAdminHref(customerId: string): string {
 function bookingInAdminPgScopeSql(
   session?: Pick<AdminSession, 'role' | 'pgScope'>,
 ) {
-  if (!session || session.role === 'super_admin') return sql`true`;
-  const pgIds = session.pgScope ?? [];
-  if (pgIds.length === 0) return sql`false`;
-  const uuidRe =
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-  if (pgIds.some((id) => !uuidRe.test(id))) return sql`false`;
-  const pgIdArray = sql.raw(`'{${pgIds.join(',')}}'::uuid[]`);
-  return sql`EXISTS (
-    SELECT 1
-    FROM bed_reservations br
-    INNER JOIN beds b ON b.id = br.bed_id
-    INNER JOIN rooms r ON r.id = b.room_id
-    INNER JOIN floors f ON f.id = r.floor_id
-    WHERE br.booking_id = ${bookings.id}
-      AND f.pg_id = ANY(${pgIdArray})
-  )`;
+  return adminBookingInScopeSql(session);
 }
 
 export async function getInvoiceDailySummary(
@@ -184,7 +173,7 @@ export async function getInvoiceDailySummary(
 
   if (!hasDatabaseUrl()) return zero;
 
-  const collections = await getDailyCollectionTotals(selectedDate);
+  const collections = await getDailyCollectionTotals(selectedDate, session);
   const productionCustomerFilter = and(
     eq(customers.isTest, false),
     or(isNull(financialInvoices.bookingId), eq(bookings.isTest, false)),
@@ -403,6 +392,7 @@ export async function getInvoiceDailySummary(
 
 export async function getFinancialTimelineForDate(
   dateInput?: string,
+  session?: Pick<AdminSession, 'role' | 'pgScope'>,
   limit = 100,
 ): Promise<FinancialTimelineEvent[]> {
   const selectedDate = resolveSelectedDay(dateInput);
@@ -464,6 +454,7 @@ export async function getFinancialTimelineForDate(
           sql`${payments.paidAt}::date = ${selectedDate}::date`,
           eq(bookings.isTest, false),
           eq(customers.isTest, false),
+          bookingInAdminPgScopeSql(session),
         ),
       )
       .orderBy(desc(payments.paidAt)),
@@ -485,6 +476,7 @@ export async function getFinancialTimelineForDate(
           sql`${depositLedger.createdAt}::date = ${selectedDate}::date`,
           eq(bookings.isTest, false),
           eq(customers.isTest, false),
+          bookingInAdminPgScopeSql(session),
         ),
       )
       .orderBy(desc(depositLedger.createdAt)),
@@ -507,6 +499,7 @@ export async function getFinancialTimelineForDate(
           sql`${financialInvoices.paidAt}::date = ${selectedDate}::date`,
           productionCustomerFilter,
           excludeNonAccountingFinancialInvoices(),
+          adminPgIdInScopeSql(financialInvoices.pgId, session),
         ),
       )
       .orderBy(desc(financialInvoices.paidAt)),
@@ -528,6 +521,7 @@ export async function getFinancialTimelineForDate(
           sql`${financialInvoices.createdAt}::date = ${selectedDate}::date`,
           productionCustomerFilter,
           excludeNonAccountingFinancialInvoices(),
+          adminPgIdInScopeSql(financialInvoices.pgId, session),
         ),
       )
       .orderBy(desc(financialInvoices.createdAt)),
@@ -541,10 +535,12 @@ export async function getFinancialTimelineForDate(
       })
       .from(checkoutSettlements)
       .innerJoin(customers, eq(customers.id, checkoutSettlements.customerId))
+      .innerJoin(bookings, eq(bookings.id, checkoutSettlements.bookingId))
       .where(
         and(
           sql`${checkoutSettlements.approvedAt}::date = ${selectedDate}::date`,
           eq(customers.isTest, false),
+          bookingInAdminPgScopeSql(session),
         ),
       )
       .orderBy(desc(checkoutSettlements.approvedAt)),
@@ -563,6 +559,7 @@ export async function getFinancialTimelineForDate(
           eq(pgPaymentRecords.status, 'approved'),
           sql`${pgPaymentRecords.reviewedAt}::date = ${selectedDate}::date`,
           eq(customers.isTest, false),
+          adminPgIdInScopeSql(pgPaymentRecords.pgId, session),
         ),
       )
       .orderBy(desc(pgPaymentRecords.reviewedAt)),
@@ -864,7 +861,7 @@ export async function getInvoiceCommandCenterData(
   const selectedDate = resolveSelectedDay(dateInput);
   const [summary, timeline, invoicesForDay] = await Promise.all([
     getInvoiceDailySummary(selectedDate, session),
-    getFinancialTimelineForDate(selectedDate),
+    getFinancialTimelineForDate(selectedDate, session),
     listInvoicesForSelectedDay(selectedDate, session),
   ]);
   if (!session || session.role === 'super_admin') {

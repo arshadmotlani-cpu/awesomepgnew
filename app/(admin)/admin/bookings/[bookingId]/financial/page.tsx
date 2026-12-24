@@ -3,7 +3,7 @@ import { BookingFinancialWorkspace } from '@/src/components/admin/bookings/Booki
 import { DbStatusBanner } from '@/src/components/admin/DbStatusBanner';
 import { NotificationActionResolved } from '@/src/components/admin/NotificationActionResolved';
 import { ModuleBreadcrumbs } from '@/src/components/admin/ModuleBreadcrumbs';
-import { requireAdminPermission } from '@/src/lib/auth/guards';
+import { requireAdminPagePermission } from '@/src/lib/auth/guards';
 import { evaluateBookingDetailDeepLink } from '@/src/lib/admin/notificationDeepLinkGuard';
 import { ensureAdminPageNotificationsSeen } from '@/src/lib/admin/notificationRead';
 import { loadBookingFinancialWorkspace } from '@/src/services/bookingFinancialWorkspace';
@@ -15,7 +15,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 export default async function BookingFinancialWorkspacePage(
   props: PageProps<'/admin/bookings/[bookingId]/financial'>,
 ) {
-  const session = await requireAdminPermission('payments:write');
+  const session = await requireAdminPagePermission('payments:write');
   const { bookingId } = await props.params;
   const sp = await props.searchParams;
   const readParam = typeof sp.read === 'string' ? sp.read : undefined;

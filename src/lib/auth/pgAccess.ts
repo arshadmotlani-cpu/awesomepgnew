@@ -1,4 +1,4 @@
-import { desc, eq, isNull } from 'drizzle-orm';
+import { desc, eq, isNull, sql } from 'drizzle-orm';
 import { db } from '@/src/db/client';
 import {
   bedReservations,
@@ -52,6 +52,45 @@ export function filterRowsByAdminPgScope<T extends { pgId: string }>(
   return rows.filter((row) =>
     adminCanAccessPg({ role: session.role, pgScope: session.pgScope }, row.pgId),
   );
+}
+
+const PG_SCOPE_UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function scopedPgUuidArraySql(pgIds: string[]) {
+  if (pgIds.length === 0 || pgIds.some((id) => !PG_SCOPE_UUID_RE.test(id))) {
+    return null;
+  }
+  return sql.raw(`'{${pgIds.join(',')}}'::uuid[]`);
+}
+
+/** Super Admin is unrestricted. Other roles must match `pgScope`. */
+export function adminPgIdInScopeSql(
+  pgIdColumn: unknown,
+  session?: Pick<AdminSession, 'role' | 'pgScope'>,
+) {
+  if (!session || session.role === 'super_admin') return sql`true`;
+  const pgIdArray = scopedPgUuidArraySql(session.pgScope ?? []);
+  if (!pgIdArray) return sql`false`;
+  return sql`${pgIdColumn} = ANY(${pgIdArray})`;
+}
+
+/** Restrict a bookings-joined query to the signed-in admin's PGs. */
+export function adminBookingInScopeSql(
+  session?: Pick<AdminSession, 'role' | 'pgScope'>,
+) {
+  if (!session || session.role === 'super_admin') return sql`true`;
+  const pgIdArray = scopedPgUuidArraySql(session.pgScope ?? []);
+  if (!pgIdArray) return sql`false`;
+  return sql`EXISTS (
+    SELECT 1
+    FROM bed_reservations br
+    INNER JOIN beds b ON b.id = br.bed_id
+    INNER JOIN rooms r ON r.id = b.room_id
+    INNER JOIN floors f ON f.id = r.floor_id
+    WHERE br.booking_id = ${bookings.id}
+      AND f.pg_id = ANY(${pgIdArray})
+  )`;
 }
 
 export async function resolvePgIdForBooking(bookingId: string): Promise<string | null> {

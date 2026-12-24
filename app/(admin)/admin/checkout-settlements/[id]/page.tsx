@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
 import { NotificationActionResolved } from '@/src/components/admin/NotificationActionResolved';
-import { requireAdminPermission } from '@/src/lib/auth/guards';
+import { requireAdminPagePermission } from '@/src/lib/auth/guards';
 import { evaluateCheckoutSettlementDeepLink } from '@/src/lib/admin/notificationDeepLinkGuard';
 import { ensureAdminPageNotificationsSeen } from '@/src/lib/admin/notificationRead';
 import { bookingFinancialWorkspaceSectionHref } from '@/src/lib/bookings/bookingFinancialLinks';
@@ -15,7 +15,7 @@ export default async function CheckoutSettlementDetailRoute({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ read?: string }>;
 }) {
-  const session = await requireAdminPermission('deposits:write');
+  const session = await requireAdminPagePermission('deposits:write');
   const { id } = await params;
   const sp = await searchParams;
   const readParam = typeof sp.read === 'string' ? sp.read : undefined;

@@ -38,5 +38,16 @@ describe('admin PG list isolation', () => {
     assert.match(overview, /filterRowsByAdminPgScope/);
     assert.match(estimated, /ANY\(\$\{bedIdArray\}\)/);
     assert.doesNotMatch(estimated, /ANY\(\$\{bedIds\}::uuid\[\]\)/);
+    const invoiceCenter = readFileSync(
+      join(process.cwd(), 'src/services/invoiceCommandCenter.ts'),
+      'utf8',
+    );
+    assert.match(invoiceCenter, /getFinancialTimelineForDate\(selectedDate, session\)/);
+    assert.match(invoiceCenter, /getDailyCollectionTotals\(selectedDate, session\)/);
+    const residents = readFileSync(
+      join(process.cwd(), 'app/(admin)/admin/residents/page.tsx'),
+      'utf8',
+    );
+    assert.match(residents, /requireAdminPagePermission\('bookings:write'\)/);
   });
 });

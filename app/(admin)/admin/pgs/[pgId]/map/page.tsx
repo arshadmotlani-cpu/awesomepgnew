@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 import { PgBedMapPanel } from '@/src/components/admin/PgBedMapPanel';
 import { PageHeader } from '@/src/components/admin/PageHeader';
-import { requireAdminPermission } from '@/src/lib/auth/guards';
+import { requireAdminPagePermission } from '@/src/lib/auth/guards';
 import { getPgBedMap } from '@/src/services/pgBedMap';
 import { getPgForAdmin } from '@/src/services/pgAdmin';
 
@@ -9,7 +9,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export default async function PgBedMapPage({ params }: { params: Promise<{ pgId: string }> }) {
-  const session = await requireAdminPermission('pgs:write');
+  const session = await requireAdminPagePermission('pgs:write');
   const { pgId } = await params;
   const pg = await getPgForAdmin(pgId, session);
   if (!pg) notFound();

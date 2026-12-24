@@ -1,5 +1,5 @@
 import { RefundConsoleWorkspace } from '@/src/components/admin/refunds/RefundConsoleWorkspace';
-import { requireAdminPermission, requireAdminSession } from '@/src/lib/auth/guards';
+import { requireAdminPagePermission, requireAdminSession } from '@/src/lib/auth/guards';
 import { assertAdminBookingAccess } from '@/src/lib/auth/pgAccess';
 import { toRefundConsoleWorkspaceDTO } from '@/src/lib/refund/refundConsoleDto';
 import { getRefundConsoleWorkspace } from '@/src/services/refundConsole';
@@ -22,7 +22,7 @@ export default async function RefundsPage({
   searchParams: Promise<{ booking?: string; customer?: string }>;
 }) {
   const session = await requireAdminSession('/admin/refunds');
-  await requireAdminPermission('deposits:write');
+  await requireAdminPagePermission('deposits:write');
 
   const sp = await searchParams;
   const bookingId = sp.booking?.trim() ?? '';
