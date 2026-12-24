@@ -74,5 +74,10 @@ describe('admin PG list isolation', () => {
       'utf8',
     );
     assert.match(supplementary, /listPendingKycSubmissionsForAdmin/);
+    const residentsOps = readFileSync(
+      join(process.cwd(), 'src/services/residentOperationsDashboard.ts'),
+      'utf8',
+    );
+    assert.match(residentsOps, /listPendingKycSubmissionsForAdmin\(session\)/);
   });
 });

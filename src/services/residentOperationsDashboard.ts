@@ -11,7 +11,7 @@ import {
   listAdminVacatingRequests,
   type AdminRentInvoiceRow,
 } from '@/src/db/queries/admin';
-import { listPendingKycSubmissions } from '@/src/services/kyc';
+import { listPendingKycSubmissionsForAdmin } from '@/src/services/kycAdminAccess';
 import { listPendingPaymentReviews } from '@/src/services/paymentProofQueue';
 import { listResidentsForAdmin } from '@/src/services/residentAdmin';
 import { listPendingResidentRequestsForAdmin } from '@/src/services/residentRequests';
@@ -53,7 +53,7 @@ export async function loadResidentOperationsDashboard(session: AdminSession) {
   ] = await Promise.all([
     listAdminOpenRentInvoices(),
     listAdminElectricityInvoicesForReminders(),
-    listPendingKycSubmissions(),
+    listPendingKycSubmissionsForAdmin(session),
     listPendingPaymentReviews(session),
     listResidentsForAdmin(session),
     listAdminVacatingRequests(),

@@ -19,7 +19,7 @@
 - An admin without the matching page permission now gets not-found on Residents, Beds, Pricing, Refunds and related PG setup pages instead of a permission error or a server error.
 - Pricing Command Center now lists only the signed-in admin's assigned PGs. A direct link to another PG's pricing returns not-found.
 - Collections now loads with an ISO calendar date, so the page no longer crashes with a date-format error.
-- Billing Center, the KYC review queue, the KYC archive and Operations KYC items stay inside the signed-in admin's assigned PGs. Staff without KYC rights get not-found.
+- Billing Center, the KYC review queue, the KYC archive and Operations KYC items stay inside the signed-in admin's assigned PGs. Staff without KYC rights get not-found. The default Operations queue uses the same KYC scope.
 - Payment-review reconciliation no longer writes a missing `payment_links.updated_at` column.
 
 ### Database
@@ -534,26 +534,18 @@ See [[AWESOME_PG_MASTER_DOCUMENTATION]] for Phase 1–5.5 baseline (schema, bill
 [[CURRENT_STATE]] · [[BUGS]] · [[DECISIONS]] · [[AI_CONTEXT]]
 
 <!-- DOC_SYNC_PENDING_START -->
-### Pending pre-commit sync · 2026-12-24 10:02:54 UTC
+### Pending pre-commit sync · 2026-12-24 10:15:28 UTC
 
-**Areas touched:** [[ROUTES]], [[Billing]]
+**Areas touched:** [[Residents]]
 
 **Docs flagged for review:**
-- `ARCHITECTURE.md` — review for accuracy
 - `CHANGELOG.md` — review for accuracy
 - `PROJECT/features.md` — review for accuracy
-- `ROUTES.md` — review for accuracy
 - `SYSTEM/CURRENT_STATE.md` — review for accuracy
 - `SYSTEM/WORKFLOWS.md` — review for accuracy
 
-**Staged code files (7):**
-- `app/(admin)/admin/billing/page.tsx`
-- `app/(admin)/admin/collections/page.tsx`
-- `app/(admin)/admin/pricing/page.tsx`
-- `app/(admin)/admin/residents/kyc/[submissionId]/page.tsx`
-- `app/(admin)/admin/residents/kyc/actions.ts`
-- `app/(admin)/admin/residents/kyc/page.tsx`
-- `src/lib/billing/fleetElectricityBillingStatus.ts`
+**Staged code files (1):**
+- `src/services/residentOperationsDashboard.ts`
 
 **Changed:**
 - _(auto)_ Pre-commit doc sync — expand FEATURES/WORKFLOWS/DATABASE sections if behavior changed

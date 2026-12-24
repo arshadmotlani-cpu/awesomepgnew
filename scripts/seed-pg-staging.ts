@@ -289,7 +289,7 @@ async function main() {
     pgId: pgA.pg.id,
     rentPaise: 12_00_000,
   });
-  await occupy({
+  const bookingB = await occupy({
     customerId: residentB.id,
     bookingCode: 'STG-2026-0002',
     bedId: pgB.rooms[0].beds[0].id,
@@ -398,6 +398,7 @@ async function main() {
   await db.insert(schema.kycSubmissions).values({
     id: submissionB,
     customerId: residentB.id,
+    bookingId: bookingB.id,
     aadhaarFrontPath: frontB,
     aadhaarFrontMime: 'image/png',
     aadhaarBackPath: backB,
