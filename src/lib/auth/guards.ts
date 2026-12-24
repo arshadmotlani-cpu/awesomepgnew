@@ -1,4 +1,4 @@
-import { redirect } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { eq } from 'drizzle-orm';
 import { db } from '@/src/db/client';
 import { bookings } from '@/src/db/schema';
@@ -55,6 +55,17 @@ export async function requireAdminPermission(
   const session = await requireAdminSession();
   if (!adminHasPermission(session.role, permission)) {
     throw new Error('You do not have permission to perform this action.');
+  }
+  return session;
+}
+
+/** Page guard: missing permission is a 404, not a server crash. Actions still throw. */
+export async function requireAdminPagePermission(
+  permission: AdminPermission,
+): Promise<AdminSession> {
+  const session = await requireAdminSession();
+  if (!adminHasPermission(session.role, permission)) {
+    notFound();
   }
   return session;
 }

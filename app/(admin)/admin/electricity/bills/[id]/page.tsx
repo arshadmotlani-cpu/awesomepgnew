@@ -4,7 +4,7 @@ import { ElectricityBillCalculationBreakdownPanel } from '@/src/components/billi
 import { ElectricitySettlementLedgerPanel } from '@/src/components/admin/electricity/ElectricitySettlementLedgerPanel';
 import { RoomElectricityAuditPanelClient } from '@/src/components/admin/electricity/RoomElectricityAuditPanelClient';
 import { RoomElectricityOperatorDashboardClient } from '@/src/components/admin/electricity/RoomElectricityOperatorDashboardClient';
-import { requireAdminPermission } from '@/src/lib/auth/guards';
+import { requireAdminPagePermission } from '@/src/lib/auth/guards';
 import { formatDate, paiseToInr } from '@/src/lib/format';
 import { loadRoomElectricityAuditBundleResult } from '@/src/services/roomElectricityAuditBundle';
 
@@ -26,7 +26,7 @@ export default async function ElectricityBillDetailPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ month?: string; pgId?: string }>;
 }) {
-  await requireAdminPermission('electricity:write');
+  await requireAdminPagePermission('electricity:write');
   const { id } = await params;
   const sp = await searchParams;
   const result = await loadRoomElectricityAuditBundleResult(id);

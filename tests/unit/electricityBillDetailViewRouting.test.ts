@@ -26,7 +26,7 @@ test('canonical bill detail route is /admin/electricity/bills/[id] and does not 
   assert.match(page, /\/admin\/billing\/electricity\/generate\?month=/);
   assert.doesNotMatch(page, /redirect\([^)]*generate/);
   assert.doesNotMatch(page, /permanentRedirect/);
-  assert.match(page, /requireAdminPermission\('electricity:write'\)/);
+  assert.match(page, /requireAdminPagePermission\('electricity:write'\)/);
 });
 
 test('detail page shows stored meter, allocation, due date, and ₹0 late fee without recalc', () => {

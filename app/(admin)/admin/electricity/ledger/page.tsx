@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { ElectricitySettlementLedgerPanel } from '@/src/components/admin/electricity/ElectricitySettlementLedgerPanel';
 import { ModuleBreadcrumbs } from '@/src/components/admin/ModuleBreadcrumbs';
 import { PageHeader } from '@/src/components/admin/PageHeader';
-import { requireAdminPermission } from '@/src/lib/auth/guards';
+import { requireAdminPagePermission } from '@/src/lib/auth/guards';
 import { resolveBillingMonth } from '@/src/lib/dateDefaults';
 import { getElectricitySettlementLedgerView } from '@/src/services/electricitySettlementLedgerView';
 
@@ -13,7 +13,7 @@ export default async function ElectricitySettlementLedgerPage({
 }: {
   searchParams: Promise<{ roomId?: string; month?: string }>;
 }) {
-  await requireAdminPermission('electricity:write');
+  await requireAdminPagePermission('electricity:write');
   const sp = await searchParams;
   const billingMonth = resolveBillingMonth(sp.month);
 

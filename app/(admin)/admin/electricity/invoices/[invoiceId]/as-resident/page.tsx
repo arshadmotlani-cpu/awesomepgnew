@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ModuleBreadcrumbs } from '@/src/components/admin/ModuleBreadcrumbs';
 import { ResidentPayElectricityPageContent } from '@/src/components/customer/account/resident/ResidentPayElectricityPageContent';
-import { requireAdminPermission } from '@/src/lib/auth/guards';
+import { requireAdminPagePermission } from '@/src/lib/auth/guards';
 import { loadResidentPayElectricityPageData } from '@/src/services/residentPayElectricityPage';
 
 export const dynamic = 'force-dynamic';
@@ -12,7 +12,7 @@ export default async function AdminElectricityInvoiceAsResidentPage({
 }: {
   params: Promise<{ invoiceId: string }>;
 }) {
-  await requireAdminPermission('electricity:write');
+  await requireAdminPagePermission('electricity:write');
   const { invoiceId } = await params;
 
   const data = await loadResidentPayElectricityPageData(invoiceId);

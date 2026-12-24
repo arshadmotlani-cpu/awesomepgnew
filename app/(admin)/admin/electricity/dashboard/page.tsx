@@ -3,7 +3,7 @@ import { ElectricityRoomDashboardView } from '@/src/components/admin/electricity
 import { ModuleBreadcrumbs } from '@/src/components/admin/ModuleBreadcrumbs';
 import { OverviewMonthPicker } from '@/src/components/admin/OverviewMonthPicker';
 import { PageHeader } from '@/src/components/admin/PageHeader';
-import { requireAdminPermission } from '@/src/lib/auth/guards';
+import { requireAdminPagePermission } from '@/src/lib/auth/guards';
 import { resolveBillingMonth } from '@/src/lib/dateDefaults';
 import {
   loadElectricityDashboardPgs,
@@ -18,7 +18,7 @@ export default async function ElectricityDashboardPage({
 }: {
   searchParams: Promise<{ month?: string; pgId?: string }>;
 }) {
-  await requireAdminPermission('electricity:write');
+  await requireAdminPagePermission('electricity:write');
   const sp = await searchParams;
   const billingMonth = resolveBillingMonth(sp.month);
   const pgId = sp.pgId ?? null;

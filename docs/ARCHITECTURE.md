@@ -560,3 +560,6 @@ Enforced by `tests/unit/roomOsArchitecture.test.ts`.
 
 <!-- DOC_SYNC_TOUCH_2026-12-23 -->
 > **2026-12-23 15:59:46 UTC** — Code changed in: Routes, Billing. Manual review recommended.
+
+<!-- DOC_SYNC_TOUCH_2026-12-24 -->
+> **2026-12-24 09:05:07 UTC** — Code changed in: Routes, Auth. Manual review recommended.
