@@ -498,3 +498,6 @@ See [[DECISIONS#Operations as action hub]].
 
 <!-- DOC_SYNC_TOUCH_2026-12-23 -->
 > **2026-12-23 10:00:35 UTC** — Code changed in: Routes. Manual review recommended.
+
+<!-- DOC_SYNC_TOUCH_2026-12-24 -->
+> **2026-12-24 06:29:41 UTC** — Code changed in: Routes. Manual review recommended.

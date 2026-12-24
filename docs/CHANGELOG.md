@@ -5,6 +5,18 @@
 
 ---
 
+## 2026-12-24 (Awesome PG: private resident document access)
+
+### Security
+- A signed-in admin could download any resident's KYC selfie or identity document, including a manager from another PG. The document route now requires `kyc:write` and the submission's property.
+- Preserved screenshots stay outside `public/`. Signed-in staff open them only through `/api/admin/evidence/...`, which checks the session and the property recorded on the file. Files with no property are Super Admin only.
+- Residents still open only their own KYC files and payment proofs.
+
+### Database
+- No schema change. No production storage migration.
+
+---
+
 ## 2026-12-24 (Awesome PG: coupon and referral payout access confirmed)
 
 ### Security
@@ -485,45 +497,18 @@ See [[AWESOME_PG_MASTER_DOCUMENTATION]] for Phase 1–5.5 baseline (schema, bill
 [[CURRENT_STATE]] · [[BUGS]] · [[DECISIONS]] · [[AI_CONTEXT]]
 
 <!-- DOC_SYNC_PENDING_START -->
-### Pending pre-commit sync · 2026-12-23 19:39:51 UTC
+### Pending pre-commit sync · 2026-12-24 06:30:08 UTC
 
-**Areas touched:** [[ROUTES]], [[Auth]], [[Electricity]]
+**Areas touched:** [[ROUTES]]
 
 **Docs flagged for review:**
-- `ARCHITECTURE.md` — review for accuracy
 - `CHANGELOG.md` — review for accuracy
-- `PROJECT/features.md` — review for accuracy
 - `ROUTES.md` — review for accuracy
 - `SYSTEM/CURRENT_STATE.md` — review for accuracy
-- `SYSTEM/WORKFLOWS.md` — review for accuracy
 
-**Staged code files (38):**
-- `app/(admin)/admin/billing/actions.ts`
-- `app/(admin)/admin/billing/electricity/generate/actions.ts`
-- `app/(admin)/admin/bookings/[bookingId]/actions.ts`
-- `app/(admin)/admin/checkout-settlements/actions.ts`
-- `app/(admin)/admin/deposits/advance/actions.ts`
-- `app/(admin)/admin/electricity/duplicates/actions.ts`
-- `app/(admin)/admin/electricity/ledger/actions.ts`
-- `app/(admin)/admin/electricity/new/actions.ts`
-- `app/(admin)/admin/invoices/[invoiceId]/page.tsx`
-- `app/(admin)/admin/invoices/[invoiceId]/print/page.tsx`
-- `app/(admin)/admin/operations/actions.ts`
-- `app/(admin)/admin/payments/actions.ts`
-- `app/(admin)/admin/pgs/electricity-actions.ts`
-- `app/(admin)/admin/playstation/actions.ts`
-- `app/(admin)/admin/quick-actions/actions.ts`
-- `app/(admin)/admin/refunds/actions.ts`
-- `app/(admin)/admin/rent/actions.ts`
-- `app/(admin)/admin/residents/[customerId]/actions.ts`
-- `app/(admin)/admin/residents/[customerId]/chargeGeneratorActions.ts`
-- `app/(admin)/admin/residents/[customerId]/customChargeActions.ts`
-- `app/(admin)/admin/residents/[customerId]/invoiceActions.ts`
-- `app/(admin)/admin/residents/kyc/[submissionId]/page.tsx`
-- `app/(admin)/admin/residents/kyc/actions.ts`
-- `app/(admin)/admin/residents/paymentActions.ts`
-- `app/(admin)/admin/system/health-report/actions.ts`
-- _…and 13 more staged files_
+**Staged code files (2):**
+- `app/(admin)/admin/evidence/page.tsx`
+- `app/api/admin/evidence/[...path]/route.ts`
 
 **Changed:**
 - _(auto)_ Pre-commit doc sync — expand FEATURES/WORKFLOWS/DATABASE sections if behavior changed
