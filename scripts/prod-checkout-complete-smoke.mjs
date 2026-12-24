@@ -11,7 +11,7 @@ import { execFileSync } from 'node:child_process';
 
 const BASE = process.env.PROD_BASE_URL ?? 'https://www.awesomepg.in';
 const MAX_BOOKINGS = Number(process.env.MAX_BOOKINGS ?? 5);
-const OUT = join(process.cwd(), 'public/assets/prod-checkout-complete-smoke');
+const OUT = join(process.cwd(), 'qa-evidence/prod-checkout-complete-smoke');
 mkdirSync(OUT, { recursive: true });
 
 function loadChromeAdminCookies() {

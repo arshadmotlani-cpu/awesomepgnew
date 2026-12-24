@@ -2,7 +2,7 @@
 
 **Status:** Complete (production verified 2026-07-02)  
 **Method:** Live production query via `/api/admin/checkout-investigation`  
-**Snapshot:** `public/assets/checkout-investigation/investigation.json` (`generatedAt: 2026-07-02T09:59:04Z`)
+**Snapshot:** `qa-evidence/checkout-investigation/investigation.json` (`generatedAt: 2026-07-02T09:59:04Z`)
 
 ---
 
@@ -214,7 +214,7 @@ Two separate mechanisms were conflated:
 
 ```bash
 node scripts/investigate-dhruv-arshad-prod.mjs
-# → public/assets/checkout-investigation/investigation.json
+# → qa-evidence/checkout-investigation/investigation.json
 
 VERIFY_APG_0036_E2E=1 npx tsx scripts/verify-apg-0036-production.ts  # historical 0036 checks
 ```

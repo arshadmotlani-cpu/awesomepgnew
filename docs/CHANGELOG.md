@@ -5,6 +5,15 @@
 
 ---
 
+## 2026-12-24 (Awesome PG: resident screenshots removed from the public website)
+
+### Security
+- Screenshots of production admin pages, showing resident names, emails and phone numbers, and JSON investigation snapshots were stored under `public/`, which the website serves to anyone. They are moved, not deleted, to `qa-evidence/`.
+- No application page or route reads `qa-evidence/`. The live resident, invoice and settlement records stay in the database and are still opened only through signed-in admin pages.
+- The old image URLs stay reachable on the live site until this release is deployed. The files also remain in git history.
+
+---
+
 ## 2026-09-04 (same-room Change Bed dues on Bills Due)
 
 ### Fixed
