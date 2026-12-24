@@ -5,6 +5,18 @@
 
 ---
 
+## 2026-12-24 (Awesome PG: private resident document access)
+
+### Security
+- A signed-in admin could download any resident's KYC selfie or identity document, including a manager from another PG. The document route now requires `kyc:write` and the submission's property.
+- Preserved screenshots stay outside `public/`. Signed-in staff open them only through `/api/admin/evidence/...`, which checks the session and the property recorded on the file. Files with no property are Super Admin only.
+- Residents still open only their own KYC files and payment proofs.
+
+### Database
+- No schema change. No production storage migration.
+
+---
+
 ## 2026-12-24 (Awesome PG: resident screenshots removed from the public website)
 
 ### Security
@@ -278,27 +290,19 @@ See [[AWESOME_PG_MASTER_DOCUMENTATION]] for Phase 1–5.5 baseline (schema, bill
 [[CURRENT_STATE]] · [[BUGS]] · [[DECISIONS]] · [[AI_CONTEXT]]
 
 <!-- DOC_SYNC_PENDING_START -->
-### Pending pre-commit sync · 2026-10-12 06:08:13 UTC
+### Pending pre-commit sync · 2026-12-24 06:29:41 UTC
 
-**Areas touched:** [[ROUTES]], [[DATABASE]], [[Billing]]
+**Areas touched:** [[ROUTES]]
 
 **Docs flagged for review:**
-- `ARCHITECTURE.md` — review for accuracy
 - `CHANGELOG.md` — review for accuracy
-- `DATABASE.md` — review for accuracy
-- `PROJECT/features.md` — review for accuracy
 - `ROUTES.md` — review for accuracy
 - `SYSTEM/CURRENT_STATE.md` — review for accuracy
-- `SYSTEM/WORKFLOWS.md` — review for accuracy
 
-**Staged code files (7):**
-- `app/(hair)/fyh/(app)/customers/[id]/page.tsx`
-- `app/(hair)/fyh/(app)/customers/page.tsx`
-- `app/(hair)/fyh/(public)/system-map/page.tsx`
-- `src/db/migrations/0156_standalone_customer_invoice.sql`
-- `src/db/migrations/meta/_journal.json`
-- `src/db/schema/enums.ts`
-- `src/lib/billing/invoiceDocumentModel.ts`
+**Staged code files (3):**
+- `app/(admin)/admin/evidence/page.tsx`
+- `app/api/admin/evidence/[...path]/route.ts`
+- `app/api/kyc/documents/[submissionId]/[kind]/route.ts`
 
 **Changed:**
 - _(auto)_ Pre-commit doc sync — expand FEATURES/WORKFLOWS/DATABASE sections if behavior changed

@@ -1,8 +1,10 @@
 import { eq } from 'drizzle-orm';
 import { db } from '@/src/db/client';
 import { kycSubmissions } from '@/src/db/schema';
+import { adminHasPermission } from '@/src/lib/auth/roles';
 import { getAdminSession, getCustomerSession } from '@/src/lib/auth/session';
 import { resolveKycDocumentResponse } from '@/src/lib/kyc/storage';
+import { getKycSubmissionForAdmin } from '@/src/services/kycAdminAccess';
 
 const KIND_TO_FIELD = {
   aadhaar_front: 'aadhaarFrontPath',
@@ -40,8 +42,11 @@ export async function GET(
   const customerSession = await getCustomerSession();
   const adminSession = await getAdminSession();
   const isOwner = customerSession?.customerId === sub.customerId;
-  const isAdmin = Boolean(adminSession);
-  if (!isOwner && !isAdmin) {
+  const adminMayRead =
+    adminSession != null &&
+    adminHasPermission(adminSession.role, 'kyc:write') &&
+    (await getKycSubmissionForAdmin(adminSession, sub.id)) != null;
+  if (!isOwner && !adminMayRead) {
     return Response.json({ error: 'Forbidden.' }, { status: 403 });
   }
 

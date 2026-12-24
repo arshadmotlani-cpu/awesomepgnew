@@ -63,13 +63,23 @@ describe('public folder exposure', () => {
     assert.equal(kept.length, 45);
   });
 
-  it('has no page or route that reads the preserved evidence', () => {
-    const sources = [...walk('app'), ...walk('src')].filter((e) => /\.(ts|tsx|js|mjs)$/.test(e.path));
-    const offenders = sources.filter((e) => readFileSync(e.path, 'utf8').includes('qa-evidence'));
+  it('lets only the private evidence reader open qa-evidence', () => {
+    const allowed = new Set([
+      'src/lib/evidence/residentEvidence.ts',
+      'tests/unit/publicFolderExposure.test.ts',
+    ]);
+    const sources = [...walk('app'), ...walk('src'), ...walk('tests/unit')].filter((e) =>
+      /\.(ts|tsx|js|mjs)$/.test(e.path),
+    );
+    const readers = sources.filter((e) => readFileSync(e.path, 'utf8').includes('qa-evidence'));
     assert.deepEqual(
-      offenders.map((e) => e.path),
+      readers.map((e) => e.path).filter((path) => !allowed.has(path)),
       [],
     );
+    const route = readFileSync('app/api/admin/evidence/[...path]/route.ts', 'utf8');
+    assert.match(route, /getAdminSession/);
+    assert.match(route, /adminCanReadEvidence/);
+    assert.doesNotMatch(route, /public\//);
   });
 
   it('keeps admin pages behind a signed-in session', () => {
