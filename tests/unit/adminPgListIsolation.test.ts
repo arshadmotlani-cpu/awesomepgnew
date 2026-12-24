@@ -49,5 +49,30 @@ describe('admin PG list isolation', () => {
       'utf8',
     );
     assert.match(residents, /requireAdminPagePermission\('bookings:write'\)/);
+    const pricing = readFileSync(
+      join(process.cwd(), 'src/services/pricingCommandCenterLoader.ts'),
+      'utf8',
+    );
+    assert.match(pricing, /filterRowsByAdminPgScope/);
+    const collections = readFileSync(
+      join(process.cwd(), 'app/(admin)/admin/collections/page.tsx'),
+      'utf8',
+    );
+    assert.match(collections, /todayString\(\)/);
+    assert.doesNotMatch(collections, /formatDate\(new Date\(\)\)/);
+    assert.match(collections, /filterRowsByAdminPgScope/);
+    const billing = readFileSync(join(process.cwd(), 'app/(admin)/admin/billing/page.tsx'), 'utf8');
+    assert.match(billing, /filterRowsByAdminPgScope/);
+    const kyc = readFileSync(
+      join(process.cwd(), 'app/(admin)/admin/residents/kyc/page.tsx'),
+      'utf8',
+    );
+    assert.match(kyc, /requireAdminPagePermission\('kyc:write'\)/);
+    assert.match(kyc, /listPendingKycSubmissionsForAdmin/);
+    const supplementary = readFileSync(
+      join(process.cwd(), 'src/lib/operations/supplementaryOperationsQueue.ts'),
+      'utf8',
+    );
+    assert.match(supplementary, /listPendingKycSubmissionsForAdmin/);
   });
 });

@@ -22,6 +22,7 @@ import {
   rooms,
 } from '@/src/db/schema';
 import type { AdminSession } from '@/src/lib/auth/session';
+import { filterRowsByAdminPgScope } from '@/src/lib/auth/pgAccess';
 import {
   applyBillingCentreDashboardFilters,
   buildApprovalRows,
@@ -190,7 +191,7 @@ export async function loadBillingCentreDashboardSnapshot(
     electricityToday,
     depositsToday,
   ] = await Promise.all([
-    loadBillingOperationsDashboard(),
+    loadBillingOperationsDashboard(session),
     commandSnapshotPromise,
     listOutstandingDeposits(),
     getMoveOutPipelineSnapshot(session),
@@ -201,11 +202,20 @@ export async function loadBillingCentreDashboardSnapshot(
     loadDepositsCollectedToday(todayIso),
   ]);
 
-  const openRent = openRentResult.ok ? openRentResult.data : [];
+  const openRent = filterRowsByAdminPgScope(
+    session,
+    openRentResult.ok ? openRentResult.data : [],
+  );
   const allUnpaidRent = openRent.filter(
     (r) => r.outstandingPaise > 0 && r.effectiveStatus !== 'paid' && r.effectiveStatus !== 'cancelled',
   );
-  const allUnpaidElectricity = elecPendingResult.ok ? elecPendingResult.data : [];
+  const allUnpaidElectricity = filterRowsByAdminPgScope(
+    session,
+    elecPendingResult.ok ? elecPendingResult.data : [],
+  );
+  const scopedDepositRows = filterRowsByAdminPgScope(session, depositRows);
+  const scopedElectricityToday = filterRowsByAdminPgScope(session, electricityToday);
+  const scopedDepositsToday = filterRowsByAdminPgScope(session, depositsToday);
 
   const collectionsQueue = isRoomOsBillingCentreEnabled()
     ? await buildRoomOsCollectionsQueue(session, billingMonth)
@@ -229,13 +239,13 @@ export async function loadBillingCentreDashboardSnapshot(
 
   const generatedToday = buildGeneratedTodayRows({
     rentRows: operations.generatedToday,
-    electricityRows: electricityToday,
-    depositRows: depositsToday,
+    electricityRows: scopedElectricityToday,
+    depositRows: scopedDepositsToday,
   });
 
   const pendingCollections = buildPendingCollectionRows({
     queueItems: collectionsQueue,
-    depositRows,
+    depositRows: scopedDepositRows,
     reminderStats,
     todayIso,
   });

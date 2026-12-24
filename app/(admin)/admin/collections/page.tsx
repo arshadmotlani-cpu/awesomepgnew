@@ -12,7 +12,9 @@ import {
   collectionsBucketLabel,
   type CollectionsBucket,
 } from '@/src/lib/collections/invoiceLifecycleLabel';
-import { formatDate, paiseToInr } from '@/src/lib/format';
+import { paiseToInr } from '@/src/lib/format';
+import { todayString } from '@/src/lib/dates';
+import { filterRowsByAdminPgScope } from '@/src/lib/auth/pgAccess';
 import { ensureAdminPageNotificationsSeen } from '@/src/lib/admin/notificationRead';
 import { loadCollectionsCalendar } from '@/src/services/collectionsCalendar';
 import { loadCollectionsDashboard } from '@/src/services/collectionsDashboard';
@@ -68,11 +70,11 @@ export default async function CollectionsDashboardPage({
     : view === 'calendar'
       ? 'due_today'
       : 'overdue';
-  const today = formatDate(new Date());
+  const today = todayString();
   const month = (sp.month ?? today.slice(0, 7)).slice(0, 7);
   const pgId = sp.pgId && sp.pgId.length > 0 ? sp.pgId : undefined;
 
-  const [snapshot, calendar, pgs] = await Promise.all([
+  const [snapshot, calendar, listedPgs] = await Promise.all([
     loadCollectionsDashboard({
       pgId,
       session: { role: session.role, pgScope: session.pgScope },
@@ -87,6 +89,15 @@ export default async function CollectionsDashboardPage({
       : Promise.resolve(null),
     listPgs(),
   ]);
+  const pgs = listedPgs.ok
+    ? {
+        ...listedPgs,
+        data: filterRowsByAdminPgScope(
+          session,
+          listedPgs.data.map((row) => ({ ...row, pgId: row.id })),
+        ),
+      }
+    : listedPgs;
 
   const canRemind = adminHasPermission(session.role, 'collections:remind');
   const canWrite = adminHasPermission(session.role, 'collections:write');

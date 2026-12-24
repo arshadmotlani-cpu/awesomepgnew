@@ -23,6 +23,8 @@ import {
   mergeBillingRecentCollections,
 } from '@/src/lib/admin/billingCollectionsPresentation';
 import { todayInBillingTimezone } from '@/src/lib/billing/billingTimezone';
+import { filterRowsByAdminPgScope } from '@/src/lib/auth/pgAccess';
+import type { AdminSession } from '@/src/lib/auth/session';
 import { resolveFinancialInvoiceIdMap } from '@/src/services/adminCashSettlement';
 import { listTodayGeneratedInvoices } from '@/src/services/billingScheduler';
 import { loadUpcomingRentSchedule } from '@/src/services/billingUpcomingSchedule';
@@ -113,10 +115,12 @@ async function loadElectricityPaiseByBookingMonth(
   return map;
 }
 
-export async function loadBillingOperationsDashboard(): Promise<BillingOperationsSnapshot> {
+export async function loadBillingOperationsDashboard(
+  session?: AdminSession,
+): Promise<BillingOperationsSnapshot> {
   const todayIso = todayInBillingTimezone();
 
-  const [openRentResult, rentPaidResult, elecPaidResult, pgsResult, upcomingSchedule, generatedRaw] =
+  const [openRentResult, rentPaidResult, elecPaidResult, pgsResult, upcomingSchedule, generatedRawAll] =
     await Promise.all([
       listAdminOpenRentInvoices(),
       listAdminRentInvoices({ status: 'paid' }),
@@ -126,8 +130,26 @@ export async function loadBillingOperationsDashboard(): Promise<BillingOperation
       listTodayGeneratedInvoices(todayIso),
     ]);
 
-  const openRent = openRentResult.ok ? openRentResult.data : [];
-  const scheduleResidents = upcomingSchedule.days.flatMap((d) => d.residents);
+  const openRent = filterRowsByAdminPgScope(
+    session ?? { role: 'super_admin', pgScope: [] },
+    openRentResult.ok ? openRentResult.data : [],
+  );
+  const rentPaid = filterRowsByAdminPgScope(
+    session ?? { role: 'super_admin', pgScope: [] },
+    rentPaidResult.ok ? rentPaidResult.data : [],
+  );
+  const elecPaid = filterRowsByAdminPgScope(
+    session ?? { role: 'super_admin', pgScope: [] },
+    elecPaidResult.ok ? elecPaidResult.data : [],
+  );
+  const generatedRaw = filterRowsByAdminPgScope(
+    session ?? { role: 'super_admin', pgScope: [] },
+    generatedRawAll,
+  );
+  const scheduleResidents = filterRowsByAdminPgScope(
+    session ?? { role: 'super_admin', pgScope: [] },
+    upcomingSchedule.days.flatMap((d) => d.residents),
+  );
   const bookingIds = [...new Set(scheduleResidents.map((r) => r.bookingId))];
 
   const [depositHeldByBooking, reminderStats] = await Promise.all([
@@ -191,10 +213,7 @@ export async function loadBillingOperationsDashboard(): Promise<BillingOperation
 
   const overdueByBucket = buildOverdueByBucket(pendingPayments, todayIso);
 
-  const recentlyPaid = mergeBillingRecentCollections(
-    rentPaidResult.ok ? rentPaidResult.data : [],
-    elecPaidResult.ok ? elecPaidResult.data : [],
-  );
+  const recentlyPaid = mergeBillingRecentCollections(rentPaid, elecPaid);
 
   const kpis = buildBillingOperationsKpis({
     upcomingGeneration,
@@ -212,6 +231,11 @@ export async function loadBillingOperationsDashboard(): Promise<BillingOperation
     pendingPayments,
     recentlyPaid,
     overdueByBucket,
-    pgs: pgsResult.ok ? pgsResult.data.map((p) => ({ id: p.id, name: p.name })) : [],
+    pgs: pgsResult.ok
+      ? filterRowsByAdminPgScope(
+          session ?? { role: 'super_admin', pgScope: [] },
+          pgsResult.data.map((p) => ({ id: p.id, name: p.name, pgId: p.id })),
+        ).map((p) => ({ id: p.id, name: p.name }))
+      : [],
   };
 }

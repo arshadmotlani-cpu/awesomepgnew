@@ -7,7 +7,11 @@ import { db } from '@/src/db/client';
 import { bookings, customers, kycSubmissions, type KycSubmission } from '@/src/db/schema';
 import { adminCanAccessPg, adminHasPermission } from '@/src/lib/auth/roles';
 import type { AdminSession } from '@/src/lib/auth/session';
-import { listApprovedKycSubmissions } from '@/src/services/kyc';
+import {
+  listApprovedKycSubmissions,
+  listPendingKycSubmissions,
+  type KycSubmissionListRow,
+} from '@/src/services/kyc';
 
 export type KycSubmissionAdminContext = {
   submission: KycSubmission;
@@ -95,6 +99,42 @@ export type ApprovedKycAdminRow = {
   bookingCode: string | null;
   pgId: string | null;
 };
+
+async function filterKycListRowsForAdmin(
+  session: AdminSession,
+  rows: KycSubmissionListRow[],
+): Promise<KycSubmissionListRow[]> {
+  const scoped: KycSubmissionListRow[] = [];
+  for (const row of rows) {
+    if (await adminCanReviewKycSubmission(session, row.id)) scoped.push(row);
+  }
+  return scoped;
+}
+
+export async function listPendingKycSubmissionsForAdmin(
+  session: AdminSession,
+): Promise<KycSubmissionListRow[]> {
+  return filterKycListRowsForAdmin(session, await listPendingKycSubmissions());
+}
+
+export async function listApprovedKycSubmissionRowsForAdmin(
+  session: AdminSession,
+  limit = 100,
+): Promise<KycSubmissionListRow[]> {
+  return filterKycListRowsForAdmin(session, await listApprovedKycSubmissions(limit));
+}
+
+export async function getNextPendingKycSubmissionIdForAdmin(
+  session: AdminSession,
+  afterSubmissionId?: string,
+): Promise<string | null> {
+  const pending = await listPendingKycSubmissionsForAdmin(session);
+  if (pending.length === 0) return null;
+  if (!afterSubmissionId) return pending[0]!.id;
+  const idx = pending.findIndex((p) => p.id === afterSubmissionId);
+  if (idx === -1) return pending[0]!.id;
+  return pending[idx + 1]?.id ?? null;
+}
 
 export async function listApprovedKycSubmissionsForAdmin(
   session: AdminSession,

@@ -26,6 +26,7 @@ import {
   listPgs,
 } from '@/src/db/queries/admin';
 import { requireAdminSession } from '@/src/lib/auth/guards';
+import { filterRowsByAdminPgScope } from '@/src/lib/auth/pgAccess';
 import { adminHasPermission } from '@/src/lib/auth/roles';
 import { ADMIN_MODULES, moduleHref, modulePgHref } from '@/src/lib/admin/navigation';
 import { resolveBillingMonth } from '@/src/lib/dateDefaults';
@@ -72,6 +73,7 @@ import { listRentBillingOverview, listBillingCycleOperations, summarizeRentBilli
 import {
   fleetRoomsMissingElectricityFromSummary,
   loadFleetElectricityBillingSummary,
+  scopeFleetElectricityBillingSummary,
 } from '@/src/lib/billing/fleetElectricityBillingStatus';
 import type { AdminRentInvoiceRow } from '@/src/db/queries/admin';
 
@@ -208,18 +210,23 @@ export default async function CollectionsModulePage({
     listAdminOpenRentInvoices(),
     listAdminElectricityInvoicesForReminders(),
     listPgs(),
-    needsFullBillingOverview
-      ? listRentBillingOverview(billingMonth).then((rows) => ({
-          rows,
-          counts: deriveRentBillingOverviewCounts(rows),
-        }))
+    needsFullBillingOverview || session.role !== 'super_admin'
+      ? listRentBillingOverview(billingMonth).then((rows) => {
+          const scoped = filterRowsByAdminPgScope(session, rows);
+          return {
+            rows: needsFullBillingOverview ? scoped : [],
+            counts: deriveRentBillingOverviewCounts(scoped),
+          };
+        })
       : summarizeRentBillingOverviewCounts(billingMonth).then((counts) => ({
           rows: [] as Awaited<ReturnType<typeof listRentBillingOverview>>,
           counts,
         })),
     needsElectricityFleetSummary
       ? fleetElectricitySummaryPromise.then((fleet) =>
-          fleetRoomsMissingElectricityFromSummary(fleet).map((row) => ({
+          fleetRoomsMissingElectricityFromSummary(
+            scopeFleetElectricityBillingSummary(fleet, session),
+          ).map((row) => ({
             roomId: row.roomId,
             roomNumber: row.roomNumber,
             pgId: row.pgId,
@@ -227,7 +234,11 @@ export default async function CollectionsModulePage({
           })),
         )
       : Promise.resolve([]),
-    needsElectricityFleetSummary ? fleetElectricitySummaryPromise : Promise.resolve(emptyFleetSummary),
+    needsElectricityFleetSummary
+      ? fleetElectricitySummaryPromise.then((fleet) =>
+          scopeFleetElectricityBillingSummary(fleet, session),
+        )
+      : Promise.resolve(emptyFleetSummary),
     getBillingHealthSnapshot(),
     billingCommandCenterPromise,
     needsPaidData
@@ -249,10 +260,32 @@ export default async function CollectionsModulePage({
 
   const billingOverview = billingOverviewBundle.rows;
   const rentOverviewCounts = billingOverviewBundle.counts;
+  const scopedOpenRent = openRent.ok
+    ? { ...openRent, data: filterRowsByAdminPgScope(session, openRent.data) }
+    : openRent;
+  const scopedElecPending = elecPending.ok
+    ? { ...elecPending, data: filterRowsByAdminPgScope(session, elecPending.data) }
+    : elecPending;
+  const scopedRentPaid = rentPaid.ok
+    ? { ...rentPaid, data: filterRowsByAdminPgScope(session, rentPaid.data) }
+    : rentPaid;
+  const scopedElecPaid = elecPaid.ok
+    ? { ...elecPaid, data: filterRowsByAdminPgScope(session, elecPaid.data) }
+    : elecPaid;
+  const scopedPgs = pgs.ok
+    ? {
+        ...pgs,
+        data: filterRowsByAdminPgScope(
+          session,
+          pgs.data.map((row) => ({ ...row, pgId: row.id })),
+        ),
+      }
+    : pgs;
+  const scopedGeneratedToday = filterRowsByAdminPgScope(session, generatedToday);
 
-  const allUnpaidRent = mergeUnpaidRent(openRent.ok ? openRent.data : []);
+  const allUnpaidRent = mergeUnpaidRent(scopedOpenRent.ok ? scopedOpenRent.data : []);
   const rentPendingRows = allUnpaidRent.filter((r) => r.effectiveStatus !== 'payment_in_progress');
-  const allUnpaidElectricity = elecPending.ok ? elecPending.data : [];
+  const allUnpaidElectricity = scopedElecPending.ok ? scopedElecPending.data : [];
 
   const collectionsQueue = buildCollectionsQueue({
     rentRows: allUnpaidRent,
@@ -276,17 +309,17 @@ export default async function CollectionsModulePage({
     queue: collectionsQueue,
     allUnpaidRent,
     allUnpaidElectricity,
-    paidTodayRows: rentPaid.ok ? rentPaid.data : [],
+    paidTodayRows: scopedRentPaid.ok ? scopedRentPaid.data : [],
   });
 
   const recentCollections = mergeRecentCollections(
-    rentPaid.ok ? rentPaid.data : [],
-    elecPaid.ok ? elecPaid.data : [],
+    scopedRentPaid.ok ? scopedRentPaid.data : [],
+    scopedElecPaid.ok ? scopedElecPaid.data : [],
   );
   const recentCollectionsError =
-    !rentPaid.ok ? rentPaid.error : !elecPaid.ok ? elecPaid.error : null;
+    !scopedRentPaid.ok ? scopedRentPaid.error : !scopedElecPaid.ok ? scopedElecPaid.error : null;
 
-  const pgNameById = new Map(pgs.ok ? pgs.data.map((p) => [p.id, p.name]) : []);
+  const pgNameById = new Map(scopedPgs.ok ? scopedPgs.data.map((p) => [p.id, p.name]) : []);
 
   const needsBillCount = rentOverviewCounts.needsBillCount;
   const rentGeneratedCount = rentOverviewCounts.generatedCount;
@@ -418,7 +451,7 @@ export default async function CollectionsModulePage({
 
       {tab === 'generated' ? (
         <BillingGeneratedTodayPanel
-          rows={generatedToday}
+          rows={scopedGeneratedToday}
           run={
             lastRun
               ? {
@@ -530,8 +563,8 @@ export default async function CollectionsModulePage({
           />
           <ElectricityBulkSendPanel
             rows={
-              elecPending.ok
-                ? elecPending.data.map((r) => ({
+              scopedElecPending.ok
+                ? scopedElecPending.data.map((r) => ({
                     id: r.id,
                     customerId: r.customerId,
                     customerFullName: r.customerFullName,
@@ -550,8 +583,8 @@ export default async function CollectionsModulePage({
           />
           <InvoiceTable
             title="Unpaid electricity bills"
-            error={elecPending.ok ? null : elecPending.error}
-            rows={elecPending.ok ? elecPending.data : []}
+            error={scopedElecPending.ok ? null : scopedElecPending.error}
+            rows={scopedElecPending.ok ? scopedElecPending.data : []}
             pgNameById={pgNameById}
             financialIdMap={financialIdMap}
             electricity
@@ -571,8 +604,8 @@ export default async function CollectionsModulePage({
           />
           <InvoiceTable
             title="Paid rent bills"
-            error={rentPaid.ok ? null : rentPaid.error}
-            rows={rentPaid.ok ? rentPaid.data.slice(0, 50) : []}
+            error={scopedRentPaid.ok ? null : scopedRentPaid.error}
+            rows={scopedRentPaid.ok ? scopedRentPaid.data.slice(0, 50) : []}
             pgNameById={pgNameById}
             financialIdMap={financialIdMap}
           />

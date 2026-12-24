@@ -4,10 +4,11 @@ import { KycApprovedDocuments } from '@/src/components/admin/KycReviewPanel';
 import { KycStorageWarning } from '@/src/components/admin/KycStorageWarning';
 import { EmptyState } from '@/src/components/admin/EmptyState';
 import { IconCheckCircle } from '@/src/components/admin/icons';
+import { requireAdminPagePermission } from '@/src/lib/auth/guards';
 import {
-  listApprovedKycSubmissions,
-  listPendingKycSubmissions,
-} from '@/src/services/kyc';
+  listApprovedKycSubmissionRowsForAdmin,
+  listPendingKycSubmissionsForAdmin,
+} from '@/src/services/kycAdminAccess';
 import { ensureAdminPageNotificationsSeen } from '@/src/lib/admin/notificationRead';
 
 export const dynamic = 'force-dynamic';
@@ -17,12 +18,13 @@ export default async function ResidentsKycPage({
 }: {
   searchParams: Promise<{ archive?: string }>;
 }) {
+  const session = await requireAdminPagePermission('kyc:write');
   const sp = await searchParams;
   await ensureAdminPageNotificationsSeen('/admin/residents/kyc', '/admin/residents/kyc');
 
   const [pending, approvedRows] = await Promise.all([
-    listPendingKycSubmissions(),
-    listApprovedKycSubmissions(),
+    listPendingKycSubmissionsForAdmin(session),
+    listApprovedKycSubmissionRowsForAdmin(session),
   ]);
 
   if (sp.archive === '1') {

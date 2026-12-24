@@ -13,7 +13,7 @@ import {
 import { refundConsoleHref } from '@/src/lib/refund/refundConsoleLinks';
 import type { UnifiedOpsItem } from '@/src/services/unifiedOperationsQueue';
 import { listPipelineCheckoutSettlements } from '@/src/services/checkoutSettlement';
-import { listPendingKycSubmissions } from '@/src/services/kyc';
+import { listPendingKycSubmissionsForAdmin } from '@/src/services/kycAdminAccess';
 import {
   isDismissedFromOperationsQueue,
   type OperationsQueueDismissalIndex,
@@ -24,7 +24,7 @@ export async function loadSupplementaryOperationsQueueItems(
   dismissalIndex: OperationsQueueDismissalIndex,
   checkoutSettlements: Awaited<ReturnType<typeof listPipelineCheckoutSettlements>>,
 ): Promise<UnifiedOpsItem[]> {
-  const [kycPending] = await Promise.all([listPendingKycSubmissions()]);
+  const [kycPending] = await Promise.all([listPendingKycSubmissionsForAdmin(session)]);
   const items: UnifiedOpsItem[] = [];
 
   const activeCheckoutCustomerIds = new Set(

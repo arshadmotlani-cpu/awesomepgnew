@@ -60,7 +60,7 @@ Staging logins use `@staging.awesomepg.test` addresses. Passwords stay in gitign
 
 Non-production hosts never serve packaged production `qa-evidence/` screenshots. Staging Super Admin can open only the synthetic staging evidence files.
 
-PG Managers and Staff are scoped to Staging PG A. They must not see Staging PG B residents, deposits, invoices or invoice-timeline events.
+PG Managers and Staff are scoped to Staging PG A. They must not see Staging PG B residents, deposits, invoices, invoice-timeline events, billing rows, pricing properties or KYC records.
 
 `RESEND_API_KEY` remains Production-only. Password-reset mail may not send on staging until a separate staging mail key is added. Do not copy the production mail key onto Preview.
 

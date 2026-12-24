@@ -280,7 +280,7 @@ export async function reconcileInvoicePaymentReviewQueue(): Promise<InvoicePayme
 
   const healedLinks = await db.execute<{ id: string }>(sql`
     UPDATE payment_links pl
-    SET status = 'paid', updated_at = now()
+    SET status = 'paid'
     FROM financial_invoices fi
     WHERE pl.invoice_id = fi.id
       AND pl.status = 'active'

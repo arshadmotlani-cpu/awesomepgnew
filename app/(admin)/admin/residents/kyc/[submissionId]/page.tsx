@@ -1,10 +1,13 @@
 import { NotificationActionResolved } from '@/src/components/admin/NotificationActionResolved';
 import { KycReviewWorkspace } from '@/src/components/admin/kyc/KycReviewWorkspace';
-import { requireAdminSession } from '@/src/lib/auth/guards';
-import { adminCanReviewKycSubmission } from '@/src/services/kycAdminAccess';
+import { requireAdminPagePermission } from '@/src/lib/auth/guards';
+import {
+  adminCanReviewKycSubmission,
+  listPendingKycSubmissionsForAdmin,
+} from '@/src/services/kycAdminAccess';
 import { KycStorageWarning } from '@/src/components/admin/KycStorageWarning';
 import { evaluateNotificationDeepLink } from '@/src/lib/admin/notificationDeepLinkGuard';
-import { getKycReviewContext, listPendingKycSubmissions } from '@/src/services/kyc';
+import { getKycReviewContext } from '@/src/services/kyc';
 import { ensureAdminPageNotificationsSeen } from '@/src/lib/admin/notificationRead';
 
 export const dynamic = 'force-dynamic';
@@ -32,14 +35,14 @@ export default async function ResidentsKycVerifyPage({
     }
   }
 
-  const session = await requireAdminSession();
+  const session = await requireAdminPagePermission('kyc:write');
   if (!(await adminCanReviewKycSubmission(session, submissionId))) {
     return <NotificationActionResolved />;
   }
 
   const [ctx, pending] = await Promise.all([
     getKycReviewContext(submissionId),
-    listPendingKycSubmissions(),
+    listPendingKycSubmissionsForAdmin(session),
   ]);
   if (!ctx) {
     return <NotificationActionResolved />;

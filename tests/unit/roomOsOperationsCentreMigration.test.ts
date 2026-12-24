@@ -78,7 +78,7 @@ describe('Room OS Wave 2 — Operations Centre migration', () => {
 
   test('supplementary loader avoids residentOperationsDashboard', () => {
     const src = read('src/lib/operations/supplementaryOperationsQueue.ts');
-    assert.match(src, /listPendingKycSubmissions/);
+    assert.match(src, /listPendingKycSubmissionsForAdmin/);
     assert.doesNotMatch(src, /loadResidentOperationsDashboard/);
     assert.doesNotMatch(src, /getOperationsCenterData/);
   });

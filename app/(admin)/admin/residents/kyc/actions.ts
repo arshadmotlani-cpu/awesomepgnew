@@ -2,8 +2,11 @@
 
 import { revalidatePath } from 'next/cache';
 import { requireAdminPermission } from '@/src/lib/auth/guards';
-import { adminCanReviewKycSubmission } from '@/src/services/kycAdminAccess';
-import { getNextPendingKycSubmissionId, reviewKycSubmission } from '@/src/services/kyc';
+import {
+  adminCanReviewKycSubmission,
+  getNextPendingKycSubmissionIdForAdmin,
+} from '@/src/services/kycAdminAccess';
+import { reviewKycSubmission } from '@/src/services/kyc';
 
 export type KycReviewActionState =
   | { status: 'idle' }
@@ -38,7 +41,7 @@ export async function approveKycAction(
     return { status: 'error', message: result.message };
   }
   revalidateKyc(submissionId);
-  const nextSubmissionId = await getNextPendingKycSubmissionId(submissionId);
+  const nextSubmissionId = await getNextPendingKycSubmissionIdForAdmin(admin, submissionId);
   return {
     status: 'ok',
     message: nextSubmissionId ? 'Approved — opening next review.' : 'Approved — queue complete.',
@@ -66,7 +69,7 @@ export async function rejectKycAction(
     return { status: 'error', message: result.message };
   }
   revalidateKyc(submissionId);
-  const nextSubmissionId = await getNextPendingKycSubmissionId(submissionId);
+  const nextSubmissionId = await getNextPendingKycSubmissionIdForAdmin(admin, submissionId);
   return {
     status: 'ok',
     message: nextSubmissionId
@@ -80,9 +83,9 @@ export async function skipToNextKycAction(
   _prev: KycReviewActionState,
   formData: FormData,
 ): Promise<KycReviewActionState> {
-  await requireAdminPermission('kyc:write');
+  const admin = await requireAdminPermission('kyc:write');
   const submissionId = String(formData.get('submissionId') ?? '');
-  const nextSubmissionId = await getNextPendingKycSubmissionId(submissionId);
+  const nextSubmissionId = await getNextPendingKycSubmissionIdForAdmin(admin, submissionId);
   if (!nextSubmissionId || nextSubmissionId === submissionId) {
     return { status: 'error', message: 'No other pending submission in queue.' };
   }

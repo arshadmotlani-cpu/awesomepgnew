@@ -9,6 +9,8 @@ import {
   type PgElectricityChecklistRoom,
 } from '@/src/lib/billing/pgElectricityBillingChecklist';
 import { firstOfMonth } from '@/src/services/billing';
+import { adminCanAccessPg } from '@/src/lib/auth/roles';
+import type { AdminSession } from '@/src/lib/auth/session';
 
 export type FleetElectricityBillingSummary = {
   billingMonth: string;
@@ -50,6 +52,31 @@ export async function loadFleetElectricityBillingSummary(
   const rooms = checklists.flatMap((c) => c.rooms);
   return {
     billingMonth,
+    pgCount: checklists.length,
+    totalRooms: rooms.length,
+    alreadyBilled: rooms.filter((r) => r.status === 'already_billed').length,
+    needMeterReading: rooms.filter((r) => r.status === 'reading_required').length,
+    needBill: rooms.filter(
+      (r) => r.status === 'reading_required' || r.status === 'previous_unavailable',
+    ).length,
+    maintenanceExcluded: rooms.filter((r) => r.status === 'maintenance_excluded').length,
+    notEligible: rooms.filter((r) => r.status === 'not_eligible').length,
+    previousUnavailable: rooms.filter((r) => r.status === 'previous_unavailable').length,
+    checklists,
+  };
+}
+
+export function scopeFleetElectricityBillingSummary(
+  fleet: FleetElectricityBillingSummary,
+  session: Pick<AdminSession, 'role' | 'pgScope'>,
+): FleetElectricityBillingSummary {
+  if (session.role === 'super_admin') return fleet;
+  const checklists = fleet.checklists.filter((checklist) =>
+    adminCanAccessPg({ role: session.role, pgScope: session.pgScope }, checklist.pgId),
+  );
+  const rooms = checklists.flatMap((c) => c.rooms);
+  return {
+    billingMonth: fleet.billingMonth,
     pgCount: checklists.length,
     totalRooms: rooms.length,
     alreadyBilled: rooms.filter((r) => r.status === 'already_billed').length,

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { notFound } from 'next/navigation';
 import { ModuleBreadcrumbs } from '@/src/components/admin/ModuleBreadcrumbs';
 import { PageHeader } from '@/src/components/admin/PageHeader';
 import { PricingCenter } from '@/src/components/admin/PricingCenter';
@@ -15,6 +16,7 @@ export default async function PricingCommandCenterPage({
   const session = await requireAdminPagePermission('pgs:write');
   const sp = await searchParams;
   const data = await loadPricingCommandCenterData(session, sp.pgId);
+  if (sp.pgId && !data.initialPgId) notFound();
 
   return (
     <>
