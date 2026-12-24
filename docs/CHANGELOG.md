@@ -5,6 +5,14 @@
 
 ---
 
+## 2026-12-24 (Awesome PG: screenshot release checked for preserved files)
+
+### Security
+- The public-folder check now also confirms the 45 moved files are still in `qa-evidence/`, that no page or route reads them, and that admin pages still require a signed-in session.
+- The separate release branch `security/remove-public-resident-screenshots` contains only this screenshot change, based on `origin/main`.
+
+---
+
 ## 2026-12-23 (Awesome PG: admins are limited to their own PGs)
 
 ### Security
