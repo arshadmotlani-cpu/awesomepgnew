@@ -54,6 +54,15 @@ async function main() {
   if (existing) {
     console.log('Staging seed already present. Refreshing account passwords only.');
     await refreshPasswords(db, schema);
+    await db
+      .update(schema.customers)
+      .set({ isTest: false })
+      .where(eq(schema.customers.email, residentEmail));
+    await db
+      .update(schema.customers)
+      .set({ isTest: false })
+      .where(eq(schema.customers.email, residentBEmail));
+    await db.update(schema.bookings).set({ isTest: false }).where(eq(schema.bookings.isTest, true));
     await closeDb();
     return;
   }
@@ -180,7 +189,7 @@ async function main() {
         passwordHash: hashPassword(password),
         mustSetPassword: false,
         residencyStatus: 'active',
-        isTest: true,
+        isTest: false,
       })
       .returning();
     return customer;
@@ -222,7 +231,7 @@ async function main() {
         depositCollectionStatus: 'full',
         createdVia: 'admin',
         createdByAdminId: owner.id,
-        isTest: true,
+        isTest: false,
         rentReceivedPaise: opts.rentPaise,
         adminDuesStatus: 'cleared',
       })
