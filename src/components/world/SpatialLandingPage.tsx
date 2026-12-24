@@ -69,6 +69,9 @@ type Props = {
   totalBeds?: number;
   pgCount?: number;
   featuredPgs?: PgCardData[];
+  homepageHeading?: string;
+  homepageHeadingAccent?: string;
+  homepageSubheading?: string;
 };
 
 export function SpatialLandingPage({
@@ -76,6 +79,9 @@ export function SpatialLandingPage({
   totalBeds = 0,
   pgCount = 0,
   featuredPgs = [],
+  homepageHeading = 'Not just a room.',
+  homepageHeadingAccent = "A universe you'll never want to leave.",
+  homepageSubheading = 'Premium paying-guest living with gaming zones, chill rooms, daily cleaning, free laundry, and honest amenities. Book your exact bed in minutes.',
 }: Props) {
   return (
     <div className="apg-landing">
@@ -89,13 +95,12 @@ export function SpatialLandingPage({
           </span>
         </div>
         <h1 className="mx-auto mt-5 max-w-4xl text-3xl font-semibold leading-[1.1] tracking-tight text-white sm:mt-6 sm:text-5xl lg:text-6xl">
-          Not just a room.
+          {homepageHeading}
           <br />
-          <span className="apg-gradient-text">A universe you&apos;ll never want to leave.</span>
+          <span className="apg-gradient-text">{homepageHeadingAccent}</span>
         </h1>
         <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-apg-silver sm:mt-5 sm:text-lg">
-          Premium paying-guest living with gaming zones, chill rooms, daily cleaning, free laundry,
-          and honest amenities. Book your exact bed in minutes.
+          {homepageSubheading}
         </p>
         <div className="mt-7 flex flex-wrap items-center justify-center gap-3 sm:mt-8 sm:gap-4">
           <Link

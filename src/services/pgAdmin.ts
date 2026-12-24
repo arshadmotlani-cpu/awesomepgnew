@@ -19,12 +19,24 @@ export type PgFormInput = {
   monthlyDepositPolicy?: MonthlyDepositPolicy;
   description?: string;
   contactPhone?: string;
+  contactWhatsapp?: string;
   contactEmail?: string;
+  geoLat?: string;
+  geoLng?: string;
   amenities: PgAmenities;
   images: string[];
   videos: string[];
   isActive: boolean;
 };
+
+function parseOptionalCoord(value: string | undefined): string | null {
+  const trimmed = value?.trim() ?? '';
+  if (!trimmed) return null;
+  if (!/^-?\d+(\.\d+)?$/.test(trimmed)) {
+    throw new Error('Map coordinates must be numbers.');
+  }
+  return trimmed;
+}
 
 function assertPgAccess(session: AdminSession, pgId: string) {
   if (!adminCanAccessPg({ role: session.role, pgScope: session.pgScope }, pgId)) {
@@ -55,7 +67,10 @@ export async function createPg(session: AdminSession, input: PgFormInput) {
       genderPolicy: input.genderPolicy,
       description: input.description?.trim() || null,
       contactPhone: input.contactPhone?.trim() || null,
+      contactWhatsapp: input.contactWhatsapp?.trim() || null,
       contactEmail: input.contactEmail?.trim() || null,
+      geoLat: parseOptionalCoord(input.geoLat),
+      geoLng: parseOptionalCoord(input.geoLng),
       amenities: input.amenities,
       images: input.images.filter(Boolean),
       videos: input.videos.filter(Boolean),
@@ -84,7 +99,10 @@ export async function updatePg(session: AdminSession, id: string, input: PgFormI
       genderPolicy: input.genderPolicy,
       description: input.description?.trim() || null,
       contactPhone: input.contactPhone?.trim() || null,
+      contactWhatsapp: input.contactWhatsapp?.trim() || null,
       contactEmail: input.contactEmail?.trim() || null,
+      geoLat: parseOptionalCoord(input.geoLat),
+      geoLng: parseOptionalCoord(input.geoLng),
       amenities: input.amenities,
       images: input.images.filter(Boolean),
       videos: input.videos.filter(Boolean),

@@ -5,6 +5,18 @@
 
 ---
 
+## 2026-12-24 (Awesome PG: public listing publish and contact)
+
+### Workflow
+- Unpublished listings (`is_active = false`) no longer open by slug, room URL, or availability API.
+- Saving a listing busts the public browse cache so published edits appear without waiting for the 10-minute TTL.
+- Public property pages show the owner-managed description, phone, WhatsApp, map link, and enquiry CTA.
+- Super Admin can edit homepage and About headings in Settings → Website. Current copy remains the default.
+- `/enquiry` collects visit details and opens WhatsApp. No enquiry table was added.
+- Staging only. Production `main` is unchanged.
+
+---
+
 ## 2026-12-24 (Awesome PG: permanent staging)
 
 ### Workflow
@@ -539,23 +551,30 @@ See [[AWESOME_PG_MASTER_DOCUMENTATION]] for Phase 1–5.5 baseline (schema, bill
 [[CURRENT_STATE]] · [[BUGS]] · [[DECISIONS]] · [[AI_CONTEXT]]
 
 <!-- DOC_SYNC_PENDING_START -->
-### Pending pre-commit sync · 2026-12-24 10:52:20 UTC
+### Pending pre-commit sync · 2026-12-24 12:25:48 UTC
 
-**Areas touched:** [[ROUTES]], [[Billing]], [[Residents]]
+**Areas touched:** [[ROUTES]], [[DATABASE]]
 
 **Docs flagged for review:**
-- `ARCHITECTURE.md` — review for accuracy
 - `CHANGELOG.md` — review for accuracy
-- `PROJECT/features.md` — review for accuracy
+- `DATABASE.md` — review for accuracy
 - `ROUTES.md` — review for accuracy
 - `SYSTEM/CURRENT_STATE.md` — review for accuracy
-- `SYSTEM/WORKFLOWS.md` — review for accuracy
 
-**Staged code files (4):**
-- `app/(admin)/admin/billing/page.tsx`
-- `app/(admin)/admin/pgs/[pgId]/layout.tsx`
-- `src/lib/billing/financialMetrics.ts`
-- `src/services/residentOperationsDashboard.ts`
+**Staged code files (13):**
+- `app/(admin)/admin/pgs/actions.ts`
+- `app/(admin)/admin/settings/page.tsx`
+- `app/(admin)/admin/settings/website/actions.ts`
+- `app/(admin)/admin/settings/website/page.tsx`
+- `app/(customer)/about/page.tsx`
+- `app/(customer)/enquiry/page.tsx`
+- `app/(customer)/pgs/[pgSlug]/page.tsx`
+- `app/page.tsx`
+- `src/db/migrations/0158_public_listing_contact_and_site_copy.sql`
+- `src/db/migrations/meta/_journal.json`
+- `src/db/schema/index.ts`
+- `src/db/schema/pgs.ts`
+- `src/db/schema/sitePublicContent.ts`
 
 **Changed:**
 - _(auto)_ Pre-commit doc sync — expand FEATURES/WORKFLOWS/DATABASE sections if behavior changed

@@ -1,18 +1,19 @@
 import Link from 'next/link';
 import { ApgCard } from '@/src/components/customer/design-system/ApgCard';
+import { getSitePublicContent } from '@/src/services/sitePublicContent';
 
 export const metadata = {
   title: 'About · Trust & safety',
 };
 
-export default function AboutPage() {
+export const dynamic = 'force-dynamic';
+
+export default async function AboutPage() {
+  const copy = await getSitePublicContent();
   return (
     <div className="apg-aurora mx-auto w-full max-w-4xl px-4 py-12 sm:px-6">
-      <h1 className="text-3xl font-semibold text-white">Trust & verification</h1>
-      <p className="mt-3 text-apg-silver">
-        Awesome PG is built for transparent, bed-first living — real photos, real availability, and
-        honest pricing from browse to checkout.
-      </p>
+      <h1 className="text-3xl font-semibold text-white">{copy.aboutHeading}</h1>
+      <p className="mt-3 text-apg-silver">{copy.aboutBody}</p>
       <div className="mt-10 grid gap-4 sm:grid-cols-2">
         {[
           {

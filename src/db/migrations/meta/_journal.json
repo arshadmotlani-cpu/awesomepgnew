@@ -1072,6 +1072,13 @@
       "when": 1796200000000,
       "tag": "0157_room_transfer_meter_readings",
       "breakpoints": true
+    },
+    {
+      "idx": 153,
+      "version": "7",
+      "when": 1796300000000,
+      "tag": "0158_public_listing_contact_and_site_copy",
+      "breakpoints": true
     }
   ]
 }

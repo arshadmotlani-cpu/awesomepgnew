@@ -14,7 +14,7 @@ Cross-links: [[features]] · [[ARCHITECTURE]] · [[Operations]] · [[Billing]] �
 | Route | Purpose | Auth |
 |-------|---------|------|
 | `/` | Landing | Public |
-| `/about`, `/guide`, `/enquiry` | Marketing | Public |
+| `/about`, `/guide`, `/enquiry` | Marketing | Public. `/enquiry` sends a WhatsApp visit request. Unpublished PG slugs 404. |
 | `/login` | Customer login | Public |
 
 ### PG discovery
@@ -172,6 +172,7 @@ Sidebar modules: `src/lib/admin/navigation.ts` → [[ARCHITECTURE#Admin modules]
 | `/admin/playstation` | PS4 admin |
 | `/admin/notifications` | Admin inbox |
 | `/admin/settings` | Config + repair |
+| `/admin/settings/website` | Super Admin homepage and About headings |
 | `/admin/guide` | In-app help |
 | `/admin/health` | Health probe UI |
 

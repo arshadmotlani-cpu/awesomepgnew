@@ -8,7 +8,7 @@ import { isRedisConfigured } from '@/src/lib/cache/client';
 
 describe('cache keys', () => {
   test('public keys are namespaced and versioned', () => {
-    assert.match(cacheKeys.publicPgList(), /^apg:v1:public:pg-list$/);
+    assert.match(cacheKeys.publicPgList(), /^apg:v2:public:pg-list$/);
     assert.match(cacheKeys.publicPgBySlug('shanti-nagar'), /shanti-nagar/);
     assert.match(cacheKeys.publicRoomsForPg('pg-1', '2026-07-19'), /pg-1/);
   });

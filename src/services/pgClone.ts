@@ -113,6 +113,7 @@ export async function clonePg(
         videos: source.videos,
         description: description || null,
         contactPhone: source.contactPhone,
+        contactWhatsapp: source.contactWhatsapp,
         contactEmail: source.contactEmail,
         hasPaymentEnabled: source.hasPaymentEnabled,
         ownerId: source.ownerId,

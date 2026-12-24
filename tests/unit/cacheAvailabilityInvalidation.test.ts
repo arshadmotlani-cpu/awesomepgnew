@@ -15,13 +15,13 @@ import {
 
 describe('availability cache key patterns', () => {
   test('room list pattern covers all reference dates', () => {
-    assert.match(publicRoomsPatternForPg('pg-uuid'), /^apg:v1:public:rooms:pg-uuid:\*$/);
+    assert.match(publicRoomsPatternForPg('pg-uuid'), /^apg:v2:public:rooms:pg-uuid:\*$/);
   });
 
   test('room detail pattern covers all rooms for slug', () => {
     assert.match(
       publicRoomDetailPatternForSlug('shanti-nagar'),
-      /^apg:v1:public:room:shanti-nagar:\*$/,
+      /^apg:v2:public:room:shanti-nagar:\*$/,
     );
   });
 });

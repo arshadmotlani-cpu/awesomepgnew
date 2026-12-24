@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { PgBlockBooking } from '@/src/components/customer/block/PgBlockBooking';
+import { PgPublicContact } from '@/src/components/customer/PgPublicContact';
 import { BookingFunnelShell } from '@/src/components/customer/checkout/BookingFunnelShell';
 import type { CustomerRoomBedMap } from '@/src/components/customer/CustomerBedMap';
 import { AnalyticsMountEvent } from '@/src/components/analytics/AnalyticsMountEvent';
@@ -105,6 +106,20 @@ export default async function PgDetailPage(props: PageProps<'/pgs/[pgSlug]'>) {
           ← All PGs
         </Link>
       </nav>
+
+      <PgPublicContact
+        pgName={pg.name}
+        description={pg.description}
+        contactPhone={pg.contactPhone}
+        contactWhatsapp={pg.contactWhatsapp}
+        geoLat={pg.geoLat}
+        geoLng={pg.geoLng}
+        addressLine1={pg.addressLine1}
+        addressLine2={pg.addressLine2}
+        city={pg.city}
+        state={pg.state}
+        pincode={pg.pincode}
+      />
 
       <BookingFunnelShell
         activeStep="pg"

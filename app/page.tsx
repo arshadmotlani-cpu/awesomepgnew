@@ -4,6 +4,7 @@ import { WhatsAppSupportButton } from '@/src/components/customer/WhatsAppSupport
 import { SpatialLandingPage } from '@/src/components/world/SpatialLandingPage';
 import { WorldShell } from '@/src/components/world';
 import { listPublicPgs } from '@/src/services/publicPgReadCache';
+import { getSitePublicContent } from '@/src/services/sitePublicContent';
 
 export const metadata = {
   title: 'Awesome PG · Premium living beyond ordinary PGs',
@@ -14,7 +15,7 @@ export const metadata = {
 export const dynamic = 'force-dynamic';
 
 export default async function Home() {
-  const pgsResult = await listPublicPgs();
+  const [pgsResult, siteCopy] = await Promise.all([listPublicPgs(), getSitePublicContent()]);
   const pgs = pgsResult.ok ? pgsResult.data : [];
   const availableBeds = pgs.reduce((n, pg) => n + pg.availableBeds, 0);
   const totalBeds = pgs.reduce((n, pg) => n + pg.totalBeds, 0);
@@ -49,6 +50,9 @@ export default async function Home() {
             totalBeds={totalBeds}
             pgCount={pgs.length}
             featuredPgs={featuredPgs}
+            homepageHeading={siteCopy.homepageHeading}
+            homepageHeadingAccent={siteCopy.homepageHeadingAccent}
+            homepageSubheading={siteCopy.homepageSubheading}
           />
         </WorldShell>
       </main>

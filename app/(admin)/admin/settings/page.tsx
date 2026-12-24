@@ -6,6 +6,7 @@ export const dynamic = 'force-dynamic';
 
 const SECTIONS = [
   { href: '/admin/settings/business', label: 'Business', desc: 'PG listings and operational config' },
+  { href: '/admin/settings/website', label: 'Website', desc: 'Public homepage and About headings' },
   { href: '/admin/settings/policies', label: 'Policies', desc: 'Notice periods, deposits, house rules' },
   { href: '/admin/settings/payments', label: 'Payments', desc: 'UPI, QR, Razorpay links' },
   { href: '/admin/settings/notifications', label: 'Notifications', desc: 'Bell, WhatsApp, email preferences' },
@@ -24,7 +25,7 @@ export default async function SettingsHubPage() {
         description="Business configuration — repair tools are in Developer Mode only."
       />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        {SECTIONS.map((s) => (
+        {SECTIONS.filter((s) => s.href !== '/admin/settings/website' || isDeveloper).map((s) => (
           <Link
             key={s.href}
             href={s.href}

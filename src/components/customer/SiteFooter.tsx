@@ -58,6 +58,16 @@ export function SiteFooter({ theme = 'dark' }: { theme?: 'dark' | 'light' }) {
                 </Link>
               </li>
               <li>
+                <Link href="/about" className={light ? 'hover:text-slate-900' : 'hover:text-white'}>
+                  About
+                </Link>
+              </li>
+              <li>
+                <Link href="/enquiry" className={light ? 'hover:text-slate-900' : 'hover:text-white'}>
+                  Schedule a visit
+                </Link>
+              </li>
+              <li>
                 <Link
                   href="/login?next=/account/profile"
                   className={light ? 'hover:text-slate-900' : 'hover:text-white'}

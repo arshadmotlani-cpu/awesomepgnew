@@ -7,6 +7,7 @@ import type { PgAmenities } from '@/src/db/schema';
 import { friendlyDbError } from '@/src/lib/db/friendlyDbError';
 import { PG_AMENITY_KEYS } from '@/src/lib/pgAmenities';
 import { requireAdminPermission } from '@/src/lib/auth/guards';
+import { revalidatePublicPgBrowseCache } from '@/src/lib/cache/revalidatePublicPg';
 import { archivePg, createPg, updatePg, type PgFormInput } from '@/src/services/pgAdmin';
 
 export type PgFormState = {
@@ -68,7 +69,10 @@ function parseInput(formData: FormData): PgFormInput {
     monthlyDepositPolicy,
     description: formData.get('description')?.toString(),
     contactPhone: formData.get('contactPhone')?.toString(),
+    contactWhatsapp: formData.get('contactWhatsapp')?.toString(),
     contactEmail: formData.get('contactEmail')?.toString(),
+    geoLat: formData.get('geoLat')?.toString(),
+    geoLng: formData.get('geoLng')?.toString(),
     amenities: parseAmenitiesExtended(formData),
     images: parseJsonUrlList('images', formData),
     videos: parseJsonUrlList('videos', formData),
@@ -83,6 +87,7 @@ export async function createPgAction(_prev: PgFormState, formData: FormData): Pr
     if (!input.name.trim()) return { ok: false, error: 'Name is required.' };
 
     const id = await createPg(session, input);
+    revalidatePublicPgBrowseCache({ pgId: id, pgSlug: input.slug });
     revalidatePath('/pgs');
     revalidatePath('/admin/pgs');
     revalidatePath('/admin/overview');
@@ -103,6 +108,7 @@ export async function updatePgAction(
     const session = await requireAdminPermission('pgs:write');
     const input = parseInput(formData);
     await updatePg(session, pgId, input);
+    revalidatePublicPgBrowseCache({ pgId, pgSlug: input.slug });
     revalidatePath('/pgs');
     revalidatePath(`/pgs/${input.slug ?? ''}`);
     revalidatePath('/admin/pgs');
@@ -144,6 +150,7 @@ export async function archivePgAction(pgId: string): Promise<PgFormState> {
   try {
     const session = await requireAdminPermission('pgs:write');
     await archivePg(session, pgId);
+    revalidatePublicPgBrowseCache({ pgId });
     revalidatePath('/pgs');
     revalidatePath('/admin/pgs');
     revalidatePath('/admin/overview');

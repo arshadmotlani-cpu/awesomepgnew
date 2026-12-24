@@ -36,7 +36,14 @@ erDiagram
 |-------|-------|
 | `id`, `slug`, `name` | Property identity |
 | `gender_policy` | male / female / coed |
+| `is_active` | Published on the public website when true and not archived |
+| `contact_phone`, `contact_whatsapp` | Public listing contact |
+| `geo_lat`, `geo_lng` | Optional public map coordinates |
 | `archived_at` | Soft delete |
+
+### `site_public_content`
+
+One Super Admin row for homepage and About headings. Property owners do not edit this table.
 
 **Relations:** `floors` → `rooms` → `beds`
 

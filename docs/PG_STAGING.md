@@ -2,6 +2,13 @@
 
 Permanent staging for Awesome PG lives at **https://staging.awesomepg.in**.
 
+FYTECH Master Admin opens this same staging app from **Staging → PG Software**:
+
+- Customer website: `https://staging.awesomepg.in`
+- Owner/Admin software: `https://staging.awesomepg.in/admin`
+
+Both surfaces share this staging database. Do not create a second staging site.
+
 Production stays on `main` at https://www.awesomepg.in. Staging never uses the production PG database, production Blob store, or production auth secret.
 
 ## Workflow
@@ -71,5 +78,7 @@ PG Managers and Staff are scoped to Staging PG A. They must not see Staging PG B
 `0139`, `0140` and `0141` are registered because the current schema expects those tables and the electricity late-fee waiver column.
 
 `0132`–`0138` stay unregistered, matching production journal practice. Occupancy, electricity and room-change do not depend on re-applying those Room OS files.
+
+`0158_public_listing_contact_and_site_copy` is additive: nullable `pgs.contact_whatsapp` and one `site_public_content` row. Apply it on staging only. Do not run it against production as part of staging setup.
 
 Do not run these journal repairs against production as part of staging setup.

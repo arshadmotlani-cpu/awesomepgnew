@@ -1,6 +1,6 @@
 /** Cache key namespaces — Awesome PG only (never Capital / financial transactions). */
 
-export const CACHE_VERSION = 'v1';
+export const CACHE_VERSION = 'v2';
 
 export const cacheTtl = {
   /** Public PG browse + homepage */

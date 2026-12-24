@@ -168,8 +168,22 @@ export function PgAdminForm({
             <input name="contactPhone" defaultValue={pg?.contactPhone ?? ''} className="apg-field-input mt-1 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-zinc-100" />
           </label>
           <label className="block text-sm">
+            <span className="text-zinc-400">WhatsApp</span>
+            <input name="contactWhatsapp" defaultValue={pg?.contactWhatsapp ?? ''} className="apg-field-input mt-1 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-zinc-100" />
+          </label>
+          <label className="block text-sm">
             <span className="text-zinc-400">Contact email</span>
             <input name="contactEmail" type="email" defaultValue={pg?.contactEmail ?? ''} className="apg-field-input mt-1 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-zinc-100" />
+          </label>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="block text-sm">
+            <span className="text-zinc-400">Map latitude</span>
+            <input name="geoLat" defaultValue={pg?.geoLat ?? ''} className="apg-field-input mt-1 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-zinc-100" />
+          </label>
+          <label className="block text-sm">
+            <span className="text-zinc-400">Map longitude</span>
+            <input name="geoLng" defaultValue={pg?.geoLng ?? ''} className="apg-field-input mt-1 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-zinc-100" />
           </label>
         </div>
       </Section>
@@ -259,7 +273,7 @@ export function PgAdminForm({
 
       <label className="flex items-center gap-2 text-sm text-zinc-200">
         <input type="checkbox" name="isActive" defaultChecked={pg?.isActive ?? true} />
-        Accepting bookings (visible on /pgs)
+        Published on the customer website (visible on /pgs). Unchecked listings stay private.
       </label>
 
       <div className="flex flex-wrap gap-3">

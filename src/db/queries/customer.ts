@@ -117,6 +117,8 @@ export type CustomerPgListRow = {
   futureOpenings: Array<{ availableFromDate: string; bedCount: number }>;
   startingFromPaise: number;
   hasPaymentEnabled: boolean;
+  contactPhone: string | null;
+  contactWhatsapp: string | null;
 };
 
 /**
@@ -139,6 +141,8 @@ export function listPublicPgs(): Promise<QueryResult<CustomerPgListRow[]>> {
         description: pgs.description,
         images: pgs.images,
         hasPaymentEnabled: pgs.hasPaymentEnabled,
+        contactPhone: pgs.contactPhone,
+        contactWhatsapp: pgs.contactWhatsapp,
         // NOTE: All correlated references to the outer table must be written
         // as qualified literals (e.g. `pgs.id`, not `${pgs.id}`). Drizzle's
         // `sql` template renders `${pgs.id}` as the bare column name `"id"`,
@@ -200,6 +204,8 @@ export function listPublicPgs(): Promise<QueryResult<CustomerPgListRow[]>> {
           futureOpenings: counts?.futureOpenings ?? [],
           startingFromPaise: r.startingFromPaise,
           hasPaymentEnabled: r.hasPaymentEnabled,
+          contactPhone: r.contactPhone,
+          contactWhatsapp: r.contactWhatsapp,
           displayOrder: presented.displayOrder,
         };
       }),
@@ -234,6 +240,10 @@ export type CustomerPgDetail = {
   description: string | null;
   images: string[];
   videos: string[];
+  contactPhone: string | null;
+  contactWhatsapp: string | null;
+  geoLat: string | null;
+  geoLng: string | null;
 };
 
 export function getPgBySlug(
@@ -257,9 +267,13 @@ export function getPgBySlug(
         description: pgs.description,
         images: pgs.images,
         videos: pgs.videos,
+        contactPhone: pgs.contactPhone,
+        contactWhatsapp: pgs.contactWhatsapp,
+        geoLat: pgs.geoLat,
+        geoLng: pgs.geoLng,
       })
       .from(pgs)
-      .where(and(eq(pgs.slug, slug), sql`${pgs.archivedAt} IS NULL`))
+      .where(and(eq(pgs.slug, slug), sql`${pgs.archivedAt} IS NULL`, eq(pgs.isActive, true)))
       .limit(1);
     if (!row) return null;
     const presented = applyPublicPgPresentation({
@@ -282,6 +296,10 @@ export function getPgBySlug(
       images: Array.isArray(row.images) ? (row.images as string[]) : [],
       videos: Array.isArray(row.videos) ? (row.videos as string[]) : [],
       description: row.description,
+      contactPhone: row.contactPhone,
+      contactWhatsapp: row.contactWhatsapp,
+      geoLat: row.geoLat,
+      geoLng: row.geoLng,
     };
   });
 }
@@ -358,9 +376,12 @@ export function listRoomsForPg(
       .from(rooms)
       .innerJoin(roomTypes, eq(roomTypes.id, rooms.roomTypeId))
       .innerJoin(floors, eq(floors.id, rooms.floorId))
+      .innerJoin(pgs, eq(pgs.id, floors.pgId))
       .where(
         and(
           eq(floors.pgId, pgId),
+          sql`${pgs.archivedAt} IS NULL`,
+          eq(pgs.isActive, true),
           sql`${rooms.archivedAt} IS NULL`,
           sql`${floors.archivedAt} IS NULL`,
         ),
@@ -475,6 +496,7 @@ export function getRoomDetail(
           eq(pgs.slug, pgSlug),
           sql`${rooms.archivedAt} IS NULL`,
           sql`${pgs.archivedAt} IS NULL`,
+          eq(pgs.isActive, true),
         ),
       )
       .limit(1);

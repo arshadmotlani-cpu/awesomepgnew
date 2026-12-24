@@ -82,6 +82,7 @@ export const pgs = pgTable('pgs', {
   videos: jsonb('videos').$type<string[]>().notNull().default([]),
   description: text('description'),
   contactPhone: text('contact_phone'),
+  contactWhatsapp: text('contact_whatsapp'),
   contactEmail: text('contact_email'),
   hasPaymentEnabled: boolean('has_payment_enabled').notNull().default(false),
   /** Default average room electricity bill (paise) when meter history is unavailable. */

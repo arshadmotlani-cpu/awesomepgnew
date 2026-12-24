@@ -583,7 +583,7 @@ export async function getPgAvailability(
   const [pgRow] = await db
     .select({ id: pgs.id, name: pgs.name })
     .from(pgs)
-    .where(and(eq(pgs.id, input.pgId), sql`${pgs.archivedAt} IS NULL`))
+    .where(and(eq(pgs.id, input.pgId), sql`${pgs.archivedAt} IS NULL`, eq(pgs.isActive, true)))
     .limit(1);
   if (!pgRow) return null;
 
