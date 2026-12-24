@@ -5,6 +5,15 @@
 
 ---
 
+## 2026-12-24 (Awesome PG: coupon and referral payout access confirmed)
+
+### Security
+- Creating, pausing or deleting a coupon, and approving, rejecting or marking a referral payout paid, stay Super Admin only.
+- An accountant can still open Revenue and the referral withdrawal list to view and reconcile. The payout buttons are hidden for every role except Super Admin.
+- No Salon Software files changed.
+
+---
+
 ## 2026-12-24 (Awesome PG: screenshot release checked for preserved files)
 
 ### Security
