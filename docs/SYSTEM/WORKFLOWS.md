@@ -396,3 +396,6 @@ flowchart TD
 
 <!-- DOC_SYNC_TOUCH_2026-12-23 -->
 > **2026-12-23 13:15:49 UTC** — Code changed in: Routes, Database, Residents. Manual review recommended.
+
+<!-- DOC_SYNC_TOUCH_2026-12-24 -->
+> **2026-12-24 07:35:59 UTC** — Code changed in: Routes, KYC. Manual review recommended.

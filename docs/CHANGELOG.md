@@ -5,6 +5,17 @@
 
 ---
 
+## 2026-12-24 (Awesome PG: KYC document request hardening)
+
+### Security
+- A KYC document URL with a non-UUID submission id returned HTTP 500 because Postgres rejected the id after the lookup started.
+- The document route now checks the kind and UUID first, then requires a signed-in resident or admin, and only then reads the submission. Missing and unauthorized submissions both return 404, so a caller cannot tell whether an id exists. Database errors are not returned to the client.
+
+### Database
+- No schema change.
+
+---
+
 ## 2026-12-24 (Awesome PG: private resident document access)
 
 ### Security
@@ -497,18 +508,20 @@ See [[AWESOME_PG_MASTER_DOCUMENTATION]] for Phase 1–5.5 baseline (schema, bill
 [[CURRENT_STATE]] · [[BUGS]] · [[DECISIONS]] · [[AI_CONTEXT]]
 
 <!-- DOC_SYNC_PENDING_START -->
-### Pending pre-commit sync · 2026-12-24 06:30:08 UTC
+### Pending pre-commit sync · 2026-12-24 07:35:59 UTC
 
-**Areas touched:** [[ROUTES]]
+**Areas touched:** [[ROUTES]], [[KYC]]
 
 **Docs flagged for review:**
 - `CHANGELOG.md` — review for accuracy
+- `PROJECT/features.md` — review for accuracy
 - `ROUTES.md` — review for accuracy
 - `SYSTEM/CURRENT_STATE.md` — review for accuracy
+- `SYSTEM/WORKFLOWS.md` — review for accuracy
 
 **Staged code files (2):**
-- `app/(admin)/admin/evidence/page.tsx`
-- `app/api/admin/evidence/[...path]/route.ts`
+- `app/api/kyc/documents/[submissionId]/[kind]/route.ts`
+- `src/lib/kyc/documentUrls.ts`
 
 **Changed:**
 - _(auto)_ Pre-commit doc sync — expand FEATURES/WORKFLOWS/DATABASE sections if behavior changed

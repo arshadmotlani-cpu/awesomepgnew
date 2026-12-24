@@ -219,15 +219,35 @@ describe('resident document access', { skip: !enabled }, () => {
 
   test('anonymous callers cannot open KYC, proofs or evidence', async () => {
     asAdmin(null);
-    assert.equal((await kyc(kycA)).status, 403);
+    assert.equal((await kyc(kycA)).status, 401);
     assert.equal((await proof(invoiceA)).status, 401);
     assert.equal((await evidence(['shantinagar-cert-baseline.json'])).status, 401);
+  });
+
+  test('malformed KYC ids are rejected before lookup and do not leak database errors', async () => {
+    asAdmin(null);
+    const malformed = await kyc('1');
+    assert.equal(malformed.status, 400);
+    const body = await malformed.text();
+    assert.match(body, /Invalid document request/);
+    assert.doesNotMatch(body, /uuid|postgres|drizzle|syntax/i);
+
+    asAdmin(tokens.superAdmin);
+    assert.equal((await kyc('not-a-uuid')).status, 400);
+    assert.equal((await kyc(kycA, 'passport')).status, 400);
+
+    const missing = await kyc('00000000-0000-4000-8000-000000000099');
+    assert.equal(missing.status, 404);
+    asAdmin(tokens.managerB);
+    const denied = await kyc(kycA);
+    assert.equal(denied.status, 404);
+    assert.equal(await missing.text(), await denied.text());
   });
 
   test('a resident can open only their own KYC and rent proof', async () => {
     asResident(tokens.residentA);
     assert.equal((await kyc(kycA)).status, 200);
-    assert.equal((await kyc(kycB)).status, 403);
+    assert.equal((await kyc(kycB)).status, 404);
     const own = await customerProofRoute.GET(new Request('http://localhost/proof'), {
       params: Promise.resolve({ id: invoiceA }),
     });
@@ -244,20 +264,20 @@ describe('resident document access', { skip: !enabled }, () => {
     asAdmin(tokens.managerA);
     assert.equal((await kyc(kycA, 'selfie')).status, 200);
     assert.equal((await kyc(kycA, 'aadhaar_front')).status, 200);
-    assert.equal((await kyc(kycB, 'selfie')).status, 403);
+    assert.equal((await kyc(kycB, 'selfie')).status, 404);
     assert.equal((await proof(invoiceA)).status, 200);
 
     asAdmin(tokens.managerB);
-    assert.equal((await kyc(kycA, 'selfie')).status, 403);
+    assert.equal((await kyc(kycA, 'selfie')).status, 404);
     assert.equal((await kyc(kycB, 'selfie')).status, 200);
     assert.equal((await proof(invoiceA)).status, 404);
   });
 
   test('accountant and viewer cannot open KYC documents', async () => {
     asAdmin(tokens.accountantA);
-    assert.equal((await kyc(kycA)).status, 403);
+    assert.equal((await kyc(kycA)).status, 404);
     asAdmin(tokens.viewerA);
-    assert.equal((await kyc(kycA)).status, 403);
+    assert.equal((await kyc(kycA)).status, 404);
   });
 
   test('Super Admin can open KYC for either property', async () => {

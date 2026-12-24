@@ -6,6 +6,8 @@
  */
 import assert from 'node:assert/strict';
 import { createHmac, randomUUID } from 'node:crypto';
+import { mkdir, writeFile } from 'node:fs/promises';
+import path from 'node:path';
 import { before, describe, test } from 'node:test';
 import { eq } from 'drizzle-orm';
 
@@ -236,14 +238,29 @@ describe('admin PG isolation (database)', { skip: !enabled }, () => {
       .returning();
     b.membershipId = membership.id;
 
+    const submissionId = randomUUID();
+    const png = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+      'base64',
+    );
+    const dir = path.join(process.cwd(), 'data', 'kyc', customer.id, submissionId);
+    await mkdir(dir, { recursive: true });
+    for (const kind of ['aadhaar_front', 'aadhaar_back', 'selfie']) {
+      await writeFile(path.join(dir, `${kind}.png`), png);
+    }
+    const rel = (kind: string) => path.posix.join(customer.id, submissionId, `${kind}.png`);
     const [kyc] = await db
       .insert(s.kycSubmissions)
       .values({
+        id: submissionId,
         customerId: customer.id,
         bookingId: booking.id,
-        aadhaarFrontPath: 'missing/front.jpg',
-        aadhaarBackPath: 'missing/back.jpg',
-        selfiePath: 'missing/selfie.jpg',
+        aadhaarFrontPath: rel('aadhaar_front'),
+        aadhaarFrontMime: 'image/png',
+        aadhaarBackPath: rel('aadhaar_back'),
+        aadhaarBackMime: 'image/png',
+        selfiePath: rel('selfie'),
+        selfieMime: 'image/png',
       })
       .returning();
     b.kycId = kyc.id;
@@ -594,10 +611,10 @@ describe('admin PG isolation (database)', { skip: !enabled }, () => {
 
     for (const name of ['managerA', 'accountantB', 'receptionistA']) {
       as(name); // wrong PG, or no KYC right
-      assert.equal((await doc()).status, 403, name);
+      assert.equal((await doc()).status, 404, name);
     }
     as('managerB');
-    assert.notEqual((await doc()).status, 403);
+    assert.equal((await doc()).status, 200);
 
     as('accountantA');
     assert.equal((await pdf()).status, 403);

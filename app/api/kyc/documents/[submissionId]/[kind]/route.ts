@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm';
 import { db } from '@/src/db/client';
 import { kycSubmissions } from '@/src/db/schema';
 import { getAdminSession, getCustomerSession } from '@/src/lib/auth/session';
+import { isKycDocumentKind, isKycSubmissionId } from '@/src/lib/kyc/documentUrls';
 import { adminCanReviewKycSubmission } from '@/src/services/kycAdminAccess';
 import { resolveKycDocumentResponse } from '@/src/lib/kyc/storage';
 
@@ -17,40 +18,53 @@ const KIND_TO_MIME = {
   selfie: 'selfieMime',
 } as const;
 
-type Kind = keyof typeof KIND_TO_FIELD;
+function jsonError(error: string, status: number) {
+  return Response.json({ error }, { status });
+}
 
 export async function GET(
   _request: Request,
   context: { params: Promise<{ submissionId: string; kind: string }> },
 ) {
-  const { submissionId, kind: kindRaw } = await context.params;
-  if (!(kindRaw in KIND_TO_FIELD)) {
-    return Response.json({ error: 'Invalid document kind.' }, { status: 400 });
+  const { submissionId: submissionIdRaw, kind: kindRaw } = await context.params;
+  const submissionId = submissionIdRaw?.trim() ?? '';
+  if (!isKycDocumentKind(kindRaw) || !isKycSubmissionId(submissionId)) {
+    return jsonError('Invalid document request.', 400);
   }
-  const kind = kindRaw as Kind;
-
-  const [sub] = await db
-    .select()
-    .from(kycSubmissions)
-    .where(eq(kycSubmissions.id, submissionId))
-    .limit(1);
-  if (!sub) {
-    return Response.json({ error: 'Not found.' }, { status: 404 });
-  }
-
-  const customerSession = await getCustomerSession();
-  const adminSession = await getAdminSession();
-  const isOwner = customerSession?.customerId === sub.customerId;
-  if (!isOwner && !(adminSession && (await adminCanReviewKycSubmission(adminSession, sub.id)))) {
-    return Response.json({ error: 'Forbidden.' }, { status: 403 });
-  }
-
-  const storedPath = sub[KIND_TO_FIELD[kind]];
-  const mimeHint = sub[KIND_TO_MIME[kind]];
 
   try {
-    return await resolveKycDocumentResponse(storedPath, mimeHint);
+    const customerSession = await getCustomerSession();
+    const adminSession = await getAdminSession();
+    if (!customerSession && !adminSession) {
+      return jsonError('Sign in required.', 401);
+    }
+
+    const [sub] = await db
+      .select()
+      .from(kycSubmissions)
+      .where(eq(kycSubmissions.id, submissionId))
+      .limit(1);
+    if (!sub) {
+      return jsonError('Not found.', 404);
+    }
+
+    const isOwner = customerSession?.customerId === sub.customerId;
+    const adminAllowed = Boolean(
+      adminSession && (await adminCanReviewKycSubmission(adminSession, sub.id)),
+    );
+    if (!isOwner && !adminAllowed) {
+      return jsonError('Not found.', 404);
+    }
+
+    const storedPath = sub[KIND_TO_FIELD[kindRaw]];
+    const mimeHint = sub[KIND_TO_MIME[kindRaw]];
+
+    try {
+      return await resolveKycDocumentResponse(storedPath, mimeHint);
+    } catch {
+      return jsonError('File missing.', 404);
+    }
   } catch {
-    return Response.json({ error: 'File missing.' }, { status: 404 });
+    return jsonError('Unable to load document.', 500);
   }
 }
