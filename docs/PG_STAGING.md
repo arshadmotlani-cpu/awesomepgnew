@@ -28,7 +28,7 @@ A push to `staging` must not deploy production. Do not merge `staging` into `mai
 
 Preview PG variables must keep pointing at the staging database. The production Neon integration is still connected to Preview at the project level, so a future integration resync could try to rewrite Preview `DATABASE_URL`. The staging build runs `scripts/pg-staging-safety-gate.ts` and fails closed if the database host is missing, localhost, or the production host.
 
-Never print connection strings. Confirm isolation by host hash only.
+Never print connection strings. Confirm isolation by host hash only. Neon pooler and direct hostnames for the same endpoint are treated as one database.
 
 ## Safety gate
 

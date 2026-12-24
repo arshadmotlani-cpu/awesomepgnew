@@ -10,6 +10,19 @@ function hostnameFromUrl(raw: string | undefined): string | null {
   }
 }
 
+/** Neon pooler and direct hosts are the same database endpoint. */
+export function normalizeDatabaseHost(host: string | null | undefined): string | null {
+  const value = host?.trim().toLowerCase();
+  if (!value) return null;
+  return value.replace('-pooler.', '.');
+}
+
+function hostsMatch(left: string | null | undefined, right: string | null | undefined): boolean {
+  const a = normalizeDatabaseHost(left);
+  const b = normalizeDatabaseHost(right);
+  return Boolean(a && b && a === b);
+}
+
 export function isPgStagingDeployment(): boolean {
   return (
     process.env.VERCEL_GIT_COMMIT_REF?.trim() === 'staging' ||
@@ -41,10 +54,10 @@ export function assertPgStagingDatabaseIsolated(): void {
   if (!productionHost) {
     throw new Error('PG_PRODUCTION_DATABASE_HOST is required for the staging safety gate.');
   }
-  if (info.host === productionHost) {
+  if (hostsMatch(info.host, productionHost)) {
     throw new Error('Refusing PG staging work: DATABASE_URL host matches production.');
   }
-  if (expectedStagingHost && info.host !== expectedStagingHost) {
+  if (expectedStagingHost && !hostsMatch(info.host, expectedStagingHost)) {
     throw new Error('Refusing PG staging work: DATABASE_URL host is not the staging database.');
   }
 }

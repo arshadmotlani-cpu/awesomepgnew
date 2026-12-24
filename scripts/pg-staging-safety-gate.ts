@@ -23,8 +23,19 @@ try {
   console.log('PG staging safety gate passed');
   console.log(`  database host hash: ${hashHost(info.host)}`);
   console.log(`  production host hash: ${hashHost(process.env.PG_PRODUCTION_DATABASE_HOST)}`);
+  console.log(`  expected staging host hash: ${hashHost(process.env.PG_STAGING_DATABASE_HOST)}`);
 } catch (error) {
   const message = error instanceof Error ? error.message : String(error);
+  const info = (() => {
+    try {
+      return getDatabaseConnectionInfo();
+    } catch {
+      return null;
+    }
+  })();
   console.error(`PG staging safety gate failed: ${message}`);
+  console.error(`  database host hash: ${hashHost(info?.host)}`);
+  console.error(`  production host hash: ${hashHost(process.env.PG_PRODUCTION_DATABASE_HOST)}`);
+  console.error(`  expected staging host hash: ${hashHost(process.env.PG_STAGING_DATABASE_HOST)}`);
   process.exit(1);
 }

@@ -51,4 +51,19 @@ describe('PG staging database isolation', () => {
       },
     );
   });
+
+  it('treats Neon pooler and direct hosts as the same staging database', () => {
+    withEnv(
+      {
+        DATABASE_URL: 'postgresql://user:pass@ep-staging-example.c-18.us-east-1.aws.neon.tech/neondb',
+        POSTGRES_URL: undefined,
+        POSTGRES_PRISMA_URL: undefined,
+        PG_PRODUCTION_DATABASE_HOST: 'ep-prod-example-pooler.c-7.us-east-1.aws.neon.tech',
+        PG_STAGING_DATABASE_HOST: 'ep-staging-example-pooler.c-18.us-east-1.aws.neon.tech',
+      },
+      () => {
+        assert.doesNotThrow(() => assertPgStagingDatabaseIsolated());
+      },
+    );
+  });
 });
