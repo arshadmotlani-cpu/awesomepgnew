@@ -24,6 +24,7 @@ import {
   loadOperationsQueueDismissalIndex,
 } from '@/src/services/operationsQueueDismissals';
 import type { AdminSession } from '@/src/lib/auth/session';
+import { filterRowsByAdminPgScope } from '@/src/lib/auth/pgAccess';
 
 function mergeUnpaidRent(open: AdminRentInvoiceRow[]) {
   return open.filter((r) => r.outstandingPaise > 0 && r.effectiveStatus !== 'paid' && r.effectiveStatus !== 'cancelled');
@@ -64,12 +65,17 @@ export async function loadResidentOperationsDashboard(session: AdminSession) {
     loadOperationsQueueDismissalIndex(),
   ]);
 
-  const allUnpaidRent = mergeUnpaidRent(openRentRes.ok ? openRentRes.data : []);
+  const allUnpaidRent = mergeUnpaidRent(
+    filterRowsByAdminPgScope(session, openRentRes.ok ? openRentRes.data : []),
+  );
 
   const collectionsQueue = await attachFinancialInvoiceIdsToCollectionQueue(
     buildCollectionsQueue({
       rentRows: allUnpaidRent,
-      electricityRows: elecPending.ok ? elecPending.data : [],
+      electricityRows: filterRowsByAdminPgScope(
+        session,
+        elecPending.ok ? elecPending.data : [],
+      ),
     }),
   );
 

@@ -21,6 +21,11 @@
 - Collections now loads with an ISO calendar date, so the page no longer crashes with a date-format error.
 - Billing Center, the KYC review queue, the KYC archive and Operations KYC items stay inside the signed-in admin's assigned PGs. Staff without KYC rights get not-found. The default Operations queue uses the same KYC scope.
 - Payment-review reconciliation no longer writes a missing `payment_links.updated_at` column.
+- Billing Center totals, billed-resident counts, proof-approval counts and health overdue counts now stay inside the signed-in admin's assigned PGs.
+- Local and staging evidence checks now expect synthetic files. Packaged production screenshots stay unavailable off production.
+- Opening another property's PG setup pages now returns not-found instead of a server error.
+- Operations rent-due items now stay inside the signed-in admin's assigned PGs. A proof already waiting on another property no longer leaves that property's rent invoice visible as rent due.
+- Staging seed now leaves Staging Resident B KYC pending, matching the pending KYC submission.
 
 ### Database
 - Fresh staging databases can migrate because `0115_payment_approval_allocations`, `0139_admin_resident_impersonations`, `0140_brain_repair_engine` and `0141_electricity_late_fee_waived` are registered in the PG journal.
@@ -534,17 +539,22 @@ See [[AWESOME_PG_MASTER_DOCUMENTATION]] for Phase 1–5.5 baseline (schema, bill
 [[CURRENT_STATE]] · [[BUGS]] · [[DECISIONS]] · [[AI_CONTEXT]]
 
 <!-- DOC_SYNC_PENDING_START -->
-### Pending pre-commit sync · 2026-12-24 10:15:28 UTC
+### Pending pre-commit sync · 2026-12-24 10:52:20 UTC
 
-**Areas touched:** [[Residents]]
+**Areas touched:** [[ROUTES]], [[Billing]], [[Residents]]
 
 **Docs flagged for review:**
+- `ARCHITECTURE.md` — review for accuracy
 - `CHANGELOG.md` — review for accuracy
 - `PROJECT/features.md` — review for accuracy
+- `ROUTES.md` — review for accuracy
 - `SYSTEM/CURRENT_STATE.md` — review for accuracy
 - `SYSTEM/WORKFLOWS.md` — review for accuracy
 
-**Staged code files (1):**
+**Staged code files (4):**
+- `app/(admin)/admin/billing/page.tsx`
+- `app/(admin)/admin/pgs/[pgId]/layout.tsx`
+- `src/lib/billing/financialMetrics.ts`
 - `src/services/residentOperationsDashboard.ts`
 
 **Changed:**

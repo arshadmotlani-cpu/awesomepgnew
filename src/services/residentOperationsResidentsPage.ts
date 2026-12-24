@@ -15,6 +15,7 @@ import {
   type AdminRentInvoiceRow,
 } from '@/src/db/queries/admin';
 import type { AdminSession } from '@/src/lib/auth/session';
+import { filterRowsByAdminPgScope } from '@/src/lib/auth/pgAccess';
 import { listOwnerPayments } from '@/src/services/qrPayments';
 import { listPendingPaymentReviews } from '@/src/services/paymentProofQueue';
 import { listPipelineCheckoutSettlements } from '@/src/services/checkoutSettlement';
@@ -69,10 +70,15 @@ export async function loadResidentOperationsResidentsPage(
     listRecentOperationalAudit(),
   ]);
 
-  const allUnpaidRent = mergeUnpaidRent(openRentRes.ok ? openRentRes.data : []);
+  const allUnpaidRent = mergeUnpaidRent(
+    filterRowsByAdminPgScope(session, openRentRes.ok ? openRentRes.data : []),
+  );
   const collectionsQueue = buildCollectionsQueue({
     rentRows: allUnpaidRent,
-    electricityRows: elecPending.ok ? elecPending.data : [],
+    electricityRows: filterRowsByAdminPgScope(
+      session,
+      elecPending.ok ? elecPending.data : [],
+    ),
   });
   const rentOverdue = collectionsQueue.filter((q) => q.priority === 'overdue');
   const dismissalIndex = dashboard.dismissalIndex;

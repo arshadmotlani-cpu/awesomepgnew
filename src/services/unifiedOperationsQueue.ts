@@ -641,7 +641,10 @@ async function buildRoomOsUnifiedOperationsQueue(
       continue;
     }
     const pgId = vacatingPgByRequestId.get(pipelineItem.vacatingRequestId) ?? null;
-    if (pgId && !adminCanAccessPg({ role: session.role, pgScope: session.pgScope }, pgId)) {
+    if (
+      session.role !== 'super_admin' &&
+      (!pgId || !adminCanAccessPg({ role: session.role, pgScope: session.pgScope }, pgId))
+    ) {
       continue;
     }
     const mapped = mapVacatingPipelineItemToOpsItem(pipelineItem, pgId);
@@ -839,7 +842,10 @@ async function buildUnifiedOperationsQueue(
       continue;
     }
     const pgId = vacatingPgByRequestId.get(pipelineItem.vacatingRequestId) ?? null;
-    if (pgId && !adminCanAccessPg({ role: session.role, pgScope: session.pgScope }, pgId)) {
+    if (
+      session.role !== 'super_admin' &&
+      (!pgId || !adminCanAccessPg({ role: session.role, pgScope: session.pgScope }, pgId))
+    ) {
       continue;
     }
     const mapped = mapVacatingPipelineItemToOpsItem(pipelineItem, pgId);
@@ -848,6 +854,13 @@ async function buildUnifiedOperationsQueue(
 
   for (const row of residentsPage.queue) {
     if (row.category === 'electricity_due' || row.category === 'move_out') continue;
+    if (
+      session.role !== 'super_admin' &&
+      (!row.pgId ||
+        !adminCanAccessPg({ role: session.role, pgScope: session.pgScope }, row.pgId))
+    ) {
+      continue;
+    }
     const item = residentsRowToItem(row);
     if (item) items.push(item);
   }

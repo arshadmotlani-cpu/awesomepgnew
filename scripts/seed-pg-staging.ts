@@ -176,7 +176,13 @@ async function main() {
     pgScope: [pgA.pg.id],
   });
 
-  async function createResident(fullName: string, email: string, phone: string, password: string) {
+  async function createResident(
+    fullName: string,
+    email: string,
+    phone: string,
+    password: string,
+    kycStatus: 'approved' | 'pending' = 'approved',
+  ) {
     const [customer] = await db
       .insert(schema.customers)
       .values({
@@ -184,7 +190,7 @@ async function main() {
         email,
         phone,
         gender: 'male',
-        kycStatus: 'approved',
+        kycStatus,
         authProvider: 'email',
         passwordHash: hashPassword(password),
         mustSetPassword: false,
@@ -206,6 +212,7 @@ async function main() {
     residentBEmail,
     '9000000002',
     required('STAGING_RESIDENT_B_PASSWORD'),
+    'pending',
   );
 
   async function occupy(opts: {

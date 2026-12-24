@@ -50,7 +50,7 @@ These commands load gitignored `.env.staging.local`. They refuse the production 
 
 ## Synthetic data
 
-The seed creates two properties (`staging-pg-a`, `staging-pg-b`), occupied and vacant beds, bookings, deposits, rent invoices with proof images, electricity readings, a submitted room-change request, mock payment records, and synthetic KYC images. Synthetic residents are not marked `isTest`, so deposit and billing lists include them.
+The seed creates two properties (`staging-pg-a`, `staging-pg-b`), occupied and vacant beds, bookings, deposits, rent invoices with proof images, electricity readings, a submitted room-change request, mock payment records, and synthetic KYC images. Resident A is KYC-approved. Resident B stays KYC-pending. Synthetic residents are not marked `isTest`, so deposit and billing lists include them.
 
 It does not copy production residents.
 
@@ -60,7 +60,7 @@ Staging logins use `@staging.awesomepg.test` addresses. Passwords stay in gitign
 
 Non-production hosts never serve packaged production `qa-evidence/` screenshots. Staging Super Admin can open only the synthetic staging evidence files.
 
-PG Managers and Staff are scoped to Staging PG A. They must not see Staging PG B residents, deposits, invoices, invoice-timeline events, billing rows, pricing properties or KYC records.
+PG Managers and Staff are scoped to Staging PG A. They must not see Staging PG B residents, deposits, invoices, invoice-timeline events, billing rows, billing totals, pricing properties, KYC records or Operations rent-due items.
 
 `RESEND_API_KEY` remains Production-only. Password-reset mail may not send on staging until a separate staging mail key is added. Do not copy the production mail key onto Preview.
 

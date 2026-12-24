@@ -5,7 +5,9 @@
 
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { db } from '@/src/db/client';
-import { financialInvoices, rentInvoices } from '@/src/db/schema';
+import { electricityBills, electricityInvoices, financialInvoices, rentInvoices } from '@/src/db/schema';
+import { adminPgIdInScopeSql } from '@/src/lib/auth/pgAccess';
+import type { AdminSession } from '@/src/lib/auth/session';
 import {
   isFinancialInvoicePaymentLocked,
   logInvoiceStateTransition,
@@ -179,19 +181,32 @@ export async function sumPaidElectricityByPgForBillingMonth(billingMonth: string
   return Array.from(rows).map((r) => ({ pgId: r.pg_id, total: Number(r.total) }));
 }
 
-/** Global paid electricity for a billing month — SSOT check helper. */
-export async function sumPaidElectricityForBillingMonth(billingMonth: string): Promise<number> {
-  const rows = await db.execute<{ total: number }>(sql`
-    SELECT coalesce(sum(ei.paid_paise), 0)::bigint::int AS total
-    FROM electricity_invoices ei
-    WHERE ei.status = 'paid'
-      AND ei.billing_month = ${billingMonth}::date
-  `);
-  return Number(Array.from(rows)[0]?.total ?? 0);
+/** Paid electricity for a billing month. Super Admin stays unrestricted. */
+export async function sumPaidElectricityForBillingMonth(
+  billingMonth: string,
+  session?: Pick<AdminSession, 'role' | 'pgScope'>,
+): Promise<number> {
+  const [row] = await db
+    .select({
+      total: sql<number>`coalesce(sum(${electricityInvoices.paidPaise}), 0)::bigint::int`,
+    })
+    .from(electricityInvoices)
+    .innerJoin(electricityBills, eq(electricityBills.id, electricityInvoices.electricityBillId))
+    .where(
+      and(
+        eq(electricityInvoices.status, 'paid'),
+        eq(electricityInvoices.billingMonth, billingMonth),
+        adminPgIdInScopeSql(electricityBills.pgId, session),
+      ),
+    );
+  return Number(row?.total ?? 0);
 }
 
-/** Global paid rent for a billing month — SSOT check helper. */
-export async function sumPaidRentForBillingMonth(billingMonth: string): Promise<number> {
+/** Paid rent for a billing month. Super Admin stays unrestricted. */
+export async function sumPaidRentForBillingMonth(
+  billingMonth: string,
+  session?: Pick<AdminSession, 'role' | 'pgScope'>,
+): Promise<number> {
   const [row] = await db
     .select({
       total: sql<number>`coalesce(sum(${rentInvoices.paidPrincipalPaise} + ${rentInvoices.paidLateFeePaise}), 0)::bigint::int`,
@@ -202,6 +217,7 @@ export async function sumPaidRentForBillingMonth(billingMonth: string): Promise<
         eq(rentInvoices.status, 'paid'),
         eq(rentInvoices.billingMonth, billingMonth),
         eq(rentInvoices.isAdhoc, false),
+        adminPgIdInScopeSql(rentInvoices.pgId, session),
       ),
     );
   return Number(row?.total ?? 0);

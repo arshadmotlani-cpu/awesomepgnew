@@ -15,6 +15,8 @@ import {
 } from '@/src/db/schema';
 import { nextBillingSchedulerRunUtc, todayInBillingTimezone } from '@/src/lib/billing/billingTimezone';
 import { collectibleResidentFilters } from '@/src/lib/billing/productionDataFilter';
+import { adminPgIdInScopeSql } from '@/src/lib/auth/pgAccess';
+import type { AdminSession } from '@/src/lib/auth/session';
 import { getLatestBillingGenerationRun } from '@/src/services/billingScheduler';
 import { loadUpcomingRentSchedule } from '@/src/services/billingUpcomingSchedule';
 
@@ -92,7 +94,9 @@ export function computeBillingHealthScore(input: {
   return { score, grade, issues };
 }
 
-export async function getBillingHealthSnapshot(): Promise<BillingHealthSnapshot> {
+export async function getBillingHealthSnapshot(
+  session?: Pick<AdminSession, 'role' | 'pgScope'>,
+): Promise<BillingHealthSnapshot> {
   const todayIst = todayInBillingTimezone();
   const nextRun = nextBillingSchedulerRunUtc();
   const sevenDaysOut = sql`((${todayIst}::date + interval '7 days'))::date`;
@@ -116,6 +120,7 @@ export async function getBillingHealthSnapshot(): Promise<BillingHealthSnapshot>
         and(
           eq(rentInvoices.isAdhoc, false),
           sql`(${rentInvoices.createdAt} AT TIME ZONE 'Asia/Kolkata')::date = ${todayIst}::date`,
+          adminPgIdInScopeSql(rentInvoices.pgId, session),
         ),
       ),
     db
@@ -133,6 +138,7 @@ export async function getBillingHealthSnapshot(): Promise<BillingHealthSnapshot>
           eq(rentInvoices.isAdhoc, false),
           inArray(rentInvoices.status, ['pending', 'overdue']),
           sql`${rentInvoices.dueDate} < ${todayIst}::date`,
+          adminPgIdInScopeSql(rentInvoices.pgId, session),
         ),
       ),
     db
@@ -144,6 +150,7 @@ export async function getBillingHealthSnapshot(): Promise<BillingHealthSnapshot>
           inArray(rentInvoices.status, ['pending', 'overdue', 'payment_in_progress']),
           sql`${rentInvoices.dueDate} >= ${todayIst}::date`,
           sql`${rentInvoices.dueDate} <= ${sevenDaysOut}`,
+          adminPgIdInScopeSql(rentInvoices.pgId, session),
         ),
       ),
     db
@@ -159,15 +166,18 @@ export async function getBillingHealthSnapshot(): Promise<BillingHealthSnapshot>
           eq(rentInvoices.isAdhoc, false),
           sql`${rentInvoices.paymentProofUrl} IS NOT NULL`,
           inArray(rentInvoices.status, ['pending', 'payment_in_progress']),
+          adminPgIdInScopeSql(rentInvoices.pgId, session),
         ),
       ),
     db
       .select({ count: count() })
       .from(electricityInvoices)
+      .innerJoin(electricityBills, eq(electricityBills.id, electricityInvoices.electricityBillId))
       .where(
         and(
           sql`${electricityInvoices.paymentProofUrl} IS NOT NULL`,
           eq(electricityInvoices.status, 'pending'),
+          adminPgIdInScopeSql(electricityBills.pgId, session),
         ),
       ),
     loadUpcomingRentSchedule({ fromDate: todayIst, horizonDays: 8 }).catch(() => ({

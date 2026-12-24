@@ -3,7 +3,8 @@ import { notFound } from 'next/navigation';
 import { ArchivePgButton } from '@/src/components/admin/ArchivePgButton';
 import { PgEditSectionNav } from '@/src/components/admin/PgEditSectionNav';
 import { PageHeader } from '@/src/components/admin/PageHeader';
-import { requireAdminPermission } from '@/src/lib/auth/guards';
+import { requireAdminPagePermission } from '@/src/lib/auth/guards';
+import { adminCanAccessPg } from '@/src/lib/auth/roles';
 import { getPgInventory } from '@/src/services/pgInventory';
 import { getPgForAdmin } from '@/src/services/pgAdmin';
 
@@ -17,8 +18,9 @@ export default async function PgSetupLayout({
   children: React.ReactNode;
   params: Promise<{ pgId: string }>;
 }) {
-  const session = await requireAdminPermission('pgs:write');
+  const session = await requireAdminPagePermission('pgs:write');
   const { pgId } = await params;
+  if (!adminCanAccessPg(session, pgId)) notFound();
   const pg = await getPgForAdmin(pgId, session);
   if (!pg) notFound();
 

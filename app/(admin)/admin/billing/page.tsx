@@ -239,7 +239,7 @@ export default async function CollectionsModulePage({
           scopeFleetElectricityBillingSummary(fleet, session),
         )
       : Promise.resolve(emptyFleetSummary),
-    getBillingHealthSnapshot(),
+    getBillingHealthSnapshot(session),
     billingCommandCenterPromise,
     needsPaidData
       ? listAdminRentInvoices({ status: 'paid' })

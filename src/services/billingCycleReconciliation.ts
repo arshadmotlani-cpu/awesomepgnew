@@ -12,10 +12,12 @@ import {
   bookings,
   customers,
   electricityBillGenerationJobs,
+  electricityBills,
   electricityInvoices,
   paymentLinks,
   rentInvoices,
 } from '@/src/db/schema';
+import { adminPgIdInScopeSql } from '@/src/lib/auth/pgAccess';
 import { adminRequestScopeKey } from '@/src/lib/admin/adminRequestCache';
 import { resolveBillingMonth } from '@/src/lib/dateDefaults';
 import { collectibleResidentFilters } from '@/src/lib/billing/productionDataFilter';
@@ -153,7 +155,10 @@ async function countRentSkippedForMonth(billingMonth: string): Promise<number> {
   return rows.reduce((acc, r) => acc + (r.skippedCount ?? 0), 0);
 }
 
-async function countElectricitySkippedForMonth(billingMonth: string): Promise<number> {
+async function countElectricitySkippedForMonth(
+  billingMonth: string,
+  session: AdminSession,
+): Promise<number> {
   const rows = await db.execute<{ skipped: number }>(sql`
     SELECT coalesce(sum(greatest(0, eb.monthly_occupant_count - coalesce(inv.cnt, 0))), 0)::int AS skipped
     FROM electricity_bills eb
@@ -164,11 +169,15 @@ async function countElectricitySkippedForMonth(billingMonth: string): Promise<nu
       GROUP BY electricity_bill_id
     ) inv ON inv.electricity_bill_id = eb.id
     WHERE eb.billing_month = ${billingMonth}::date
+      AND ${adminPgIdInScopeSql(sql`eb.pg_id`, session)}
   `);
   return Number(Array.from(rows)[0]?.skipped ?? 0);
 }
 
-async function countOrphanRentInvoices(billingMonth: string): Promise<number> {
+async function countOrphanRentInvoices(
+  billingMonth: string,
+  session: AdminSession,
+): Promise<number> {
   const rows = await db.execute<{ cnt: number }>(sql`
     SELECT count(*)::int AS cnt
     FROM rent_invoices ri
@@ -179,20 +188,26 @@ async function countOrphanRentInvoices(billingMonth: string): Promise<number> {
       AND ri.billing_month = ${billingMonth}::date
       AND ri.is_adhoc = false
       AND ri.status IN ('pending', 'overdue', 'payment_in_progress')
+      AND ${adminPgIdInScopeSql(sql`ri.pg_id`, session)}
   `);
   return Number(Array.from(rows)[0]?.cnt ?? 0);
 }
 
-async function countOrphanElectricityInvoices(billingMonth: string): Promise<number> {
+async function countOrphanElectricityInvoices(
+  billingMonth: string,
+  session: AdminSession,
+): Promise<number> {
   const rows = await db.execute<{ cnt: number }>(sql`
     SELECT count(*)::int AS cnt
     FROM electricity_invoices ei
+    INNER JOIN electricity_bills eb ON eb.id = ei.electricity_bill_id
     LEFT JOIN financial_invoices fi ON fi.source_table = 'electricity_invoices' AND fi.source_id = ei.id
     INNER JOIN bookings b ON b.id = ei.booking_id
     INNER JOIN customers c ON c.id = ei.customer_id
     WHERE fi.id IS NULL
       AND ei.billing_month = ${billingMonth}::date
       AND ei.status = 'pending'
+      AND ${adminPgIdInScopeSql(sql`eb.pg_id`, session)}
   `);
   return Number(Array.from(rows)[0]?.cnt ?? 0);
 }
@@ -217,11 +232,13 @@ async function countMissingPaymentReviewProofs(
           eq(rentInvoices.billingMonth, billingMonth),
           sql`${rentInvoices.paymentProofUrl} IS NOT NULL`,
           inArray(rentInvoices.status, ['pending', 'overdue', 'payment_in_progress']),
+          adminPgIdInScopeSql(rentInvoices.pgId, session),
         ),
       ),
     db
       .select({ id: electricityInvoices.id })
       .from(electricityInvoices)
+      .innerJoin(electricityBills, eq(electricityBills.id, electricityInvoices.electricityBillId))
       .innerJoin(bookings, eq(bookings.id, electricityInvoices.bookingId))
       .innerJoin(customers, eq(customers.id, electricityInvoices.customerId))
       .where(
@@ -230,6 +247,7 @@ async function countMissingPaymentReviewProofs(
           eq(electricityInvoices.billingMonth, billingMonth),
           eq(electricityInvoices.status, 'pending'),
           sql`${electricityInvoices.paymentProofUrl} IS NOT NULL`,
+          adminPgIdInScopeSql(electricityBills.pgId, session),
         ),
       ),
     db
@@ -239,6 +257,7 @@ async function countMissingPaymentReviewProofs(
         and(
           eq(paymentLinks.status, 'active'),
           sql`${paymentLinks.paymentProofUrl} IS NOT NULL`,
+          adminPgIdInScopeSql(paymentLinks.pgId, session),
         ),
       ),
     listPendingPaymentReviews(session),
@@ -311,12 +330,14 @@ export async function evaluateBillingCycleReconciliation(
           eq(rentInvoices.billingMonth, billingMonth),
           eq(rentInvoices.isAdhoc, false),
           ne(rentInvoices.status, 'cancelled'),
+          adminPgIdInScopeSql(rentInvoices.pgId, session),
         ),
       )
       .then((r) => r[0]?.count ?? 0),
     db
       .select({ count: sql<number>`count(distinct ${electricityInvoices.customerId})::int` })
       .from(electricityInvoices)
+      .innerJoin(electricityBills, eq(electricityBills.id, electricityInvoices.electricityBillId))
       .innerJoin(bookings, eq(bookings.id, electricityInvoices.bookingId))
       .innerJoin(customers, eq(customers.id, electricityInvoices.customerId))
       .where(
@@ -324,6 +345,7 @@ export async function evaluateBillingCycleReconciliation(
           collectibleResidentFilters(),
           eq(electricityInvoices.billingMonth, billingMonth),
           ne(electricityInvoices.status, 'cancelled'),
+          adminPgIdInScopeSql(electricityBills.pgId, session),
         ),
       )
       .then((r) => r[0]?.count ?? 0),
@@ -335,14 +357,20 @@ export async function evaluateBillingCycleReconciliation(
           eq(rentInvoices.billingMonth, billingMonth),
           eq(rentInvoices.isAdhoc, false),
           ne(rentInvoices.status, 'cancelled'),
+          adminPgIdInScopeSql(rentInvoices.pgId, session),
         ),
       )
       .then((r) => r[0]?.count ?? 0),
     db
       .select({ count: count() })
       .from(electricityInvoices)
+      .innerJoin(electricityBills, eq(electricityBills.id, electricityInvoices.electricityBillId))
       .where(
-        and(eq(electricityInvoices.billingMonth, billingMonth), ne(electricityInvoices.status, 'cancelled')),
+        and(
+          eq(electricityInvoices.billingMonth, billingMonth),
+          ne(electricityInvoices.status, 'cancelled'),
+          adminPgIdInScopeSql(electricityBills.pgId, session),
+        ),
       )
       .then((r) => r[0]?.count ?? 0),
     db
@@ -355,6 +383,7 @@ export async function evaluateBillingCycleReconciliation(
           eq(rentInvoices.billingMonth, billingMonth),
           eq(rentInvoices.isAdhoc, false),
           ne(rentInvoices.status, 'cancelled'),
+          adminPgIdInScopeSql(rentInvoices.pgId, session),
         ),
       )
       .then((r) => Number(r[0]?.total ?? 0)),
@@ -363,12 +392,17 @@ export async function evaluateBillingCycleReconciliation(
         total: sql<number>`coalesce(sum(${electricityInvoices.amountPaise} + coalesce(${electricityInvoices.lateFeeLockedPaise}, 0)), 0)::bigint::int`,
       })
       .from(electricityInvoices)
+      .innerJoin(electricityBills, eq(electricityBills.id, electricityInvoices.electricityBillId))
       .where(
-        and(eq(electricityInvoices.billingMonth, billingMonth), ne(electricityInvoices.status, 'cancelled')),
+        and(
+          eq(electricityInvoices.billingMonth, billingMonth),
+          ne(electricityInvoices.status, 'cancelled'),
+          adminPgIdInScopeSql(electricityBills.pgId, session),
+        ),
       )
       .then((r) => Number(r[0]?.total ?? 0)),
-    sumPaidRentForBillingMonth(billingMonth),
-    sumPaidElectricityForBillingMonth(billingMonth),
+    sumPaidRentForBillingMonth(billingMonth, session),
+    sumPaidElectricityForBillingMonth(billingMonth, session),
     db
       .select({
         total: sql<number>`coalesce(sum((${rentInvoices.rentPaise} - ${rentInvoices.discountPaise} + coalesce(${rentInvoices.lateFeeLockedPaise}, ${rentInvoices.paidLateFeePaise}, 0)) - ${rentInvoices.paidPrincipalPaise} - ${rentInvoices.paidLateFeePaise}), 0)::bigint::int`,
@@ -381,6 +415,7 @@ export async function evaluateBillingCycleReconciliation(
           collectibleResidentFilters(),
           eq(rentInvoices.billingMonth, billingMonth),
           inArray(rentInvoices.status, ['pending', 'overdue', 'payment_in_progress']),
+          adminPgIdInScopeSql(rentInvoices.pgId, session),
         ),
       )
       .then((r) => Number(r[0]?.total ?? 0)),
@@ -389,6 +424,7 @@ export async function evaluateBillingCycleReconciliation(
         total: sql<number>`coalesce(sum((${electricityInvoices.amountPaise} + coalesce(${electricityInvoices.lateFeeLockedPaise}, 0)) - ${electricityInvoices.paidPaise}), 0)::bigint::int`,
       })
       .from(electricityInvoices)
+      .innerJoin(electricityBills, eq(electricityBills.id, electricityInvoices.electricityBillId))
       .innerJoin(bookings, eq(bookings.id, electricityInvoices.bookingId))
       .innerJoin(customers, eq(customers.id, electricityInvoices.customerId))
       .where(
@@ -396,6 +432,7 @@ export async function evaluateBillingCycleReconciliation(
           collectibleResidentFilters(),
           eq(electricityInvoices.billingMonth, billingMonth),
           eq(electricityInvoices.status, 'pending'),
+          adminPgIdInScopeSql(electricityBills.pgId, session),
         ),
       )
       .then((r) => Number(r[0]?.total ?? 0)),
@@ -408,17 +445,20 @@ export async function evaluateBillingCycleReconciliation(
           inArray(rentInvoices.status, ['pending', 'overdue']),
           sql`${rentInvoices.paymentProofUrl} IS NULL`,
           eq(rentInvoices.billingMonth, billingMonth),
+          adminPgIdInScopeSql(rentInvoices.pgId, session),
         ),
       )
       .then((r) => r[0]?.count ?? 0),
     db
       .select({ count: count() })
       .from(electricityInvoices)
+      .innerJoin(electricityBills, eq(electricityBills.id, electricityInvoices.electricityBillId))
       .where(
         and(
           eq(electricityInvoices.billingMonth, billingMonth),
           eq(electricityInvoices.status, 'pending'),
           sql`${electricityInvoices.paymentProofUrl} IS NULL`,
+          adminPgIdInScopeSql(electricityBills.pgId, session),
         ),
       )
       .then((r) => r[0]?.count ?? 0),
@@ -430,16 +470,19 @@ export async function evaluateBillingCycleReconciliation(
           eq(rentInvoices.isAdhoc, false),
           inArray(rentInvoices.status, ['pending', 'overdue', 'payment_in_progress']),
           sql`${rentInvoices.paymentProofUrl} IS NOT NULL`,
+          adminPgIdInScopeSql(rentInvoices.pgId, session),
         ),
       )
       .then((r) => r[0]?.count ?? 0),
     db
       .select({ count: count() })
       .from(electricityInvoices)
+      .innerJoin(electricityBills, eq(electricityBills.id, electricityInvoices.electricityBillId))
       .where(
         and(
           eq(electricityInvoices.status, 'pending'),
           sql`${electricityInvoices.paymentProofUrl} IS NOT NULL`,
+          adminPgIdInScopeSql(electricityBills.pgId, session),
         ),
       )
       .then((r) => r[0]?.count ?? 0),
@@ -453,12 +496,14 @@ export async function evaluateBillingCycleReconciliation(
           collectibleResidentFilters(),
           eq(rentInvoices.billingMonth, billingMonth),
           eq(rentInvoices.status, 'overdue'),
+          adminPgIdInScopeSql(rentInvoices.pgId, session),
         ),
       )
       .then((r) => r[0]?.count ?? 0),
     db
       .select({ count: count() })
       .from(electricityInvoices)
+      .innerJoin(electricityBills, eq(electricityBills.id, electricityInvoices.electricityBillId))
       .innerJoin(bookings, eq(bookings.id, electricityInvoices.bookingId))
       .innerJoin(customers, eq(customers.id, electricityInvoices.customerId))
       .where(
@@ -467,6 +512,7 @@ export async function evaluateBillingCycleReconciliation(
           eq(electricityInvoices.billingMonth, billingMonth),
           eq(electricityInvoices.status, 'pending'),
           sql`${electricityInvoices.dueDate} < current_date`,
+          adminPgIdInScopeSql(electricityBills.pgId, session),
         ),
       )
       .then((r) => r[0]?.count ?? 0),
@@ -492,10 +538,10 @@ export async function evaluateBillingCycleReconciliation(
       .then((r) => r[0]?.count ?? 0),
     countActiveElectricityInvoiceDuplicatesForMonth(billingMonth),
     countDriftedFinancialInvoices(billingMonth),
-    countOrphanRentInvoices(billingMonth),
-    countOrphanElectricityInvoices(billingMonth),
+    countOrphanRentInvoices(billingMonth, session),
+    countOrphanElectricityInvoices(billingMonth, session),
     countRentSkippedForMonth(billingMonth),
-    countElectricitySkippedForMonth(billingMonth),
+    countElectricitySkippedForMonth(billingMonth, session),
     countMissingPaymentReviewProofs(session, billingMonth),
     billingMonth.startsWith('2026-06') ? getJuneElectricityOpsCompletion() : Promise.resolve(null),
   ]);

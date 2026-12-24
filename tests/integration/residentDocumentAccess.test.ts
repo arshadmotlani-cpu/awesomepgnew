@@ -288,27 +288,47 @@ describe('resident document access', { skip: !enabled }, () => {
 
   test('evidence follows property scope and rejects manipulated paths', async () => {
     asAdmin(tokens.superAdmin);
-    const opened = await evidence(['shantinagar-cert-baseline.json']);
-    assert.equal(opened.status, 200);
-    assert.equal(opened.headers.get('cache-control'), 'private, no-store');
-    const downloaded = await evidence(['shantinagar-cert-baseline.json'], true);
-    assert.match(downloaded.headers.get('content-disposition') ?? '', /attachment/);
-    assert.equal((await evidence(['prod-verify-harish-2026-06-23', '02-residents-search-harish.png'])).status, 200);
+    if (process.env.VERCEL_ENV === 'production') {
+      const opened = await evidence(['shantinagar-cert-baseline.json']);
+      assert.equal(opened.status, 200);
+      assert.equal(opened.headers.get('cache-control'), 'private, no-store');
+      const downloaded = await evidence(['shantinagar-cert-baseline.json'], true);
+      assert.match(downloaded.headers.get('content-disposition') ?? '', /attachment/);
+      assert.equal((await evidence(['prod-verify-harish-2026-06-23', '02-residents-search-harish.png'])).status, 200);
 
-    asAdmin(tokens.managerA);
-    assert.equal((await evidence(['shantinagar-cert-baseline.json'])).status, 200);
-    assert.equal((await evidence(['prod-verify-harish-2026-06-23', '02-residents-search-harish.png'])).status, 404);
+      asAdmin(tokens.managerA);
+      assert.equal((await evidence(['shantinagar-cert-baseline.json'])).status, 200);
+      assert.equal((await evidence(['prod-verify-harish-2026-06-23', '02-residents-search-harish.png'])).status, 404);
 
-    asAdmin(tokens.managerB);
-    assert.equal((await evidence(['shantinagar-cert-baseline.json'])).status, 404);
-    assert.equal((await evidence(['checkout-investigation', 'investigation.json'])).status, 404);
+      asAdmin(tokens.managerB);
+      assert.equal((await evidence(['shantinagar-cert-baseline.json'])).status, 404);
+      assert.equal((await evidence(['checkout-investigation', 'investigation.json'])).status, 404);
+    } else {
+      assert.equal((await evidence(['shantinagar-cert-baseline.json'])).status, 404);
+      assert.equal((await evidence(['prod-verify-harish-2026-06-23', '02-residents-search-harish.png'])).status, 404);
+      const opened = await evidence(['synthetic-report.json']);
+      assert.equal(opened.status, 200);
+      assert.equal(opened.headers.get('cache-control'), 'private, no-store');
+      const downloaded = await evidence(['synthetic-report.json'], true);
+      assert.match(downloaded.headers.get('content-disposition') ?? '', /attachment/);
+
+      asAdmin(tokens.managerA);
+      assert.equal((await evidence(['synthetic-report.json'])).status, 404);
+      assert.equal((await evidence(['shantinagar-cert-baseline.json'])).status, 404);
+
+      asAdmin(tokens.managerB);
+      assert.equal((await evidence(['synthetic-report.json'])).status, 404);
+      assert.equal((await evidence(['checkout-investigation', 'investigation.json'])).status, 404);
+    }
 
     asAdmin(tokens.accountantA);
     assert.equal((await evidence(['shantinagar-cert-baseline.json'])).status, 404);
+    assert.equal((await evidence(['synthetic-report.json'])).status, 404);
 
     asAdmin(tokens.superAdmin);
     assert.equal((await evidence(['..', 'package.json'])).status, 404);
     assert.equal((await evidence(['prod-verify-harish-2026-06-23', '..', 'shantinagar-cert-baseline.json'])).status, 404);
+    assert.equal((await evidence(['..', 'synthetic-report.json'])).status, 404);
     assert.equal(shantinagarId.length > 0, true);
   });
 });

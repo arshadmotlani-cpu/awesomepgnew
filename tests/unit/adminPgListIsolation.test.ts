@@ -63,6 +63,15 @@ describe('admin PG list isolation', () => {
     assert.match(collections, /filterRowsByAdminPgScope/);
     const billing = readFileSync(join(process.cwd(), 'app/(admin)/admin/billing/page.tsx'), 'utf8');
     assert.match(billing, /filterRowsByAdminPgScope/);
+    assert.match(billing, /getBillingHealthSnapshot\(session\)/);
+    const billingRecon = readFileSync(
+      join(process.cwd(), 'src/services/billingCycleReconciliation.ts'),
+      'utf8',
+    );
+    assert.match(billingRecon, /adminPgIdInScopeSql\(rentInvoices\.pgId, session\)/);
+    assert.match(billingRecon, /sumPaidRentForBillingMonth\(billingMonth, session\)/);
+    const billingHealth = readFileSync(join(process.cwd(), 'src/services/billingHealth.ts'), 'utf8');
+    assert.match(billingHealth, /adminPgIdInScopeSql\(rentInvoices\.pgId, session\)/);
     const kyc = readFileSync(
       join(process.cwd(), 'app/(admin)/admin/residents/kyc/page.tsx'),
       'utf8',
@@ -79,5 +88,24 @@ describe('admin PG list isolation', () => {
       'utf8',
     );
     assert.match(residentsOps, /listPendingKycSubmissionsForAdmin\(session\)/);
+    assert.match(residentsOps, /filterRowsByAdminPgScope\(session, openRentRes\.ok \? openRentRes\.data : \[\]\)/);
+    const residentsPage = readFileSync(
+      join(process.cwd(), 'src/services/residentOperationsResidentsPage.ts'),
+      'utf8',
+    );
+    assert.match(residentsPage, /filterRowsByAdminPgScope\(session, openRentRes\.ok \? openRentRes\.data : \[\]\)/);
+    const operationsQueue = readFileSync(
+      join(process.cwd(), 'src/services/unifiedOperationsQueue.ts'),
+      'utf8',
+    );
+    assert.match(operationsQueue, /session\.role !== 'super_admin'/);
+    assert.match(operationsQueue, /!row\.pgId/);
+    const pgLayout = readFileSync(
+      join(process.cwd(), 'app/(admin)/admin/pgs/[pgId]/layout.tsx'),
+      'utf8',
+    );
+    assert.match(pgLayout, /requireAdminPagePermission\('pgs:write'\)/);
+    assert.match(pgLayout, /adminCanAccessPg\(session, pgId\)/);
+    assert.match(pgLayout, /notFound\(\)/);
   });
 });
