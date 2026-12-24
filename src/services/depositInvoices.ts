@@ -22,6 +22,8 @@ import {
   isProductionBookingFilter,
   isProductionCustomerFilter,
 } from '@/src/lib/billing/productionDataFilter';
+import { filterRowsByAdminPgScope } from '@/src/lib/auth/pgAccess';
+import type { AdminSession } from '@/src/lib/auth/session';
 import { guardDepositPaise } from '@/src/lib/deposits/paiseSafety';
 import { DEPOSIT_COLLECTION_ADJUSTMENT_SQL_PATTERN } from '@/src/lib/deposits/constants';
 import { depositAdminDisplayAmounts } from '@/src/lib/deposits/unifiedDepositView';
@@ -388,6 +390,7 @@ async function loadRefundFlags(bookingIds: string[]) {
 
 export async function listDepositInvoiceRecords(options?: {
   view?: 'active' | 'settled' | 'all';
+  session?: Pick<AdminSession, 'role' | 'pgScope'>;
 }): Promise<DepositInvoiceRecord[]> {
   const raw = dedupeByCustomer(await fetchRawDepositRows());
   const bookingIds = raw.map((r) => r.bookingId);
@@ -399,15 +402,18 @@ export async function listDepositInvoiceRecords(options?: {
       hasSettlement: settlements.has(row.bookingId),
     }),
   );
+  const scoped = options?.session
+    ? filterRowsByAdminPgScope(options.session, records)
+    : records;
 
   const view = options?.view ?? 'active';
   if (view === 'active') {
-    return records.filter((r) => !r.isSettled);
+    return scoped.filter((r) => !r.isSettled);
   }
   if (view === 'settled') {
-    return records.filter((r) => r.isSettled);
+    return scoped.filter((r) => r.isSettled);
   }
-  return records;
+  return scoped;
 }
 
 export async function getDepositInvoiceForBooking(

@@ -14,6 +14,7 @@ import {
 } from '@/src/services/financialMetricsEngine';
 import type { DepositPortfolioMetrics } from '@/src/services/depositLedgerMetrics';
 import type { AdminSession } from '@/src/lib/auth/session';
+import { filterRowsByAdminPgScope } from '@/src/lib/auth/pgAccess';
 import { resolveBillingMonth } from '@/src/lib/dateDefaults';
 import type { PendingPaymentReviewItem } from '@/src/services/paymentProofQueue';
 import { getPendingPaymentReviewsForRequest } from '@/src/services/paymentProofQueue';
@@ -250,13 +251,23 @@ export async function getRevenueCommandCenterData(
   const depositHeldByPg = new Map(depositHeldRows.map((row) => [row.pgId, row.heldPaise]));
 
   const mtd = collections.mtd;
-  const byPg = buildByPgRows(pgFinancial, depositByPg, depositHeldByPg, depositCountsByPg);
+  const byPg = filterRowsByAdminPgScope(
+    input.session,
+    buildByPgRows(pgFinancial, depositByPg, depositHeldByPg, depositCountsByPg),
+  );
+  const scopedDepositPortfolio =
+    input.session.role === 'super_admin'
+      ? depositPortfolio
+      : {
+          ...depositPortfolio,
+          heldPaise: byPg.reduce((sum, row) => sum + (row.depositHeldPaise ?? 0), 0),
+        };
 
   const pendingPayments = visiblePaymentReviews;
   const invoiceOutstanding = computeOutstandingMoneyFromInvoices(invoiceSnapshot);
   const outstanding = buildOutstandingFromSsot(
     invoiceOutstanding,
-    depositPortfolio.heldPaise,
+    scopedDepositPortfolio.heldPaise,
     pendingPayments,
   );
 
@@ -279,7 +290,7 @@ export async function getRevenueCommandCenterData(
     today,
     mtd,
     collectionsByMode,
-    depositPortfolio,
+    depositPortfolio: scopedDepositPortfolio,
     byPg,
     outstanding,
     billingMetrics,

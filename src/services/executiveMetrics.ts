@@ -23,10 +23,14 @@ export type ExecutiveMetrics = {
   moveOutsThisMonth: number;
 };
 
-export async function getExecutiveMetrics(billingMonth?: string): Promise<ExecutiveMetrics> {
+export async function getExecutiveMetrics(
+  billingMonth?: string,
+  opts?: { pgIds?: string[] },
+): Promise<ExecutiveMetrics> {
   const month = billingMonth ?? `${new Date().toISOString().slice(0, 7)}-01`;
+  const pgIds = opts?.pgIds;
   const [occupancyRows, financials, moveIns, moveOuts] = await Promise.all([
-    fetchBedOccupancyRows(),
+    fetchBedOccupancyRows(pgIds ? { pgIds } : {}),
     getGlobalFinancialAggregates(),
     db.execute<{ cnt: number }>(sql`
       SELECT count(*)::int AS cnt

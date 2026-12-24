@@ -24,6 +24,10 @@ import { asPlainNumber } from '@/src/lib/format';
 import { hasDatabaseUrl } from '@/src/lib/db/env';
 import { getDailyCollectionTotals } from '@/src/db/queries/admin';
 import { DEPOSIT_CREDIT_REASON } from '@/src/services/depositCredit';
+import { adminCanAccessPg } from '@/src/lib/auth/roles';
+import { adminScopedPgIds } from '@/src/lib/auth/pgAccess';
+import type { AdminSession } from '@/src/lib/auth/session';
+import { bedReservations, beds, floors, rooms } from '@/src/db/schema';
 
 const PRIOR_DEPOSIT_SETTLED_REASON = 'Prior stay balance collected with new booking checkout';
 
@@ -135,7 +139,31 @@ function residentAdminHref(customerId: string): string {
   return `/admin/residents/${customerId}`;
 }
 
-export async function getInvoiceDailySummary(dateInput?: string): Promise<InvoiceDailySummary> {
+function bookingInAdminPgScopeSql(
+  session?: Pick<AdminSession, 'role' | 'pgScope'>,
+) {
+  if (!session || session.role === 'super_admin') return sql`true`;
+  const pgIds = session.pgScope ?? [];
+  if (pgIds.length === 0) return sql`false`;
+  const uuidRe =
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  if (pgIds.some((id) => !uuidRe.test(id))) return sql`false`;
+  const pgIdArray = sql.raw(`'{${pgIds.join(',')}}'::uuid[]`);
+  return sql`EXISTS (
+    SELECT 1
+    FROM bed_reservations br
+    INNER JOIN beds b ON b.id = br.bed_id
+    INNER JOIN rooms r ON r.id = b.room_id
+    INNER JOIN floors f ON f.id = r.floor_id
+    WHERE br.booking_id = ${bookings.id}
+      AND f.pg_id = ANY(${pgIdArray})
+  )`;
+}
+
+export async function getInvoiceDailySummary(
+  dateInput?: string,
+  session?: Pick<AdminSession, 'role' | 'pgScope'>,
+): Promise<InvoiceDailySummary> {
   const selectedDate = resolveSelectedDay(dateInput);
   const zero: InvoiceDailySummary = {
     selectedDate,
@@ -193,6 +221,7 @@ export async function getInvoiceDailySummary(dateInput?: string): Promise<Invoic
           sql`${payments.paidAt}::date = ${selectedDate}::date`,
           eq(bookings.isTest, false),
           eq(customers.isTest, false),
+          bookingInAdminPgScopeSql(session),
           sql`NOT EXISTS (
             SELECT 1 FROM rent_invoices ri
             WHERE ri.booking_id = ${bookings.id}
@@ -215,6 +244,7 @@ export async function getInvoiceDailySummary(dateInput?: string): Promise<Invoic
           sql`${depositLedger.createdAt}::date = ${selectedDate}::date`,
           eq(bookings.isTest, false),
           eq(customers.isTest, false),
+          bookingInAdminPgScopeSql(session),
         ),
       ),
     db
@@ -231,6 +261,7 @@ export async function getInvoiceDailySummary(dateInput?: string): Promise<Invoic
           sql`${depositLedger.createdAt}::date = ${selectedDate}::date`,
           eq(bookings.isTest, false),
           eq(customers.isTest, false),
+          bookingInAdminPgScopeSql(session),
         ),
       ),
     db
@@ -247,6 +278,7 @@ export async function getInvoiceDailySummary(dateInput?: string): Promise<Invoic
           sql`${depositLedger.createdAt}::date = ${selectedDate}::date`,
           eq(bookings.isTest, false),
           eq(customers.isTest, false),
+          bookingInAdminPgScopeSql(session),
         ),
       ),
     db
@@ -262,6 +294,7 @@ export async function getInvoiceDailySummary(dateInput?: string): Promise<Invoic
           sql`${depositLedger.createdAt}::date = ${selectedDate}::date`,
           eq(bookings.isTest, false),
           eq(customers.isTest, false),
+          bookingInAdminPgScopeSql(session),
         ),
       ),
     db
@@ -277,6 +310,7 @@ export async function getInvoiceDailySummary(dateInput?: string): Promise<Invoic
           sql`${depositLedger.createdAt}::date = ${selectedDate}::date`,
           eq(bookings.isTest, false),
           eq(customers.isTest, false),
+          bookingInAdminPgScopeSql(session),
         ),
       ),
     db
@@ -289,6 +323,7 @@ export async function getInvoiceDailySummary(dateInput?: string): Promise<Invoic
           sql`${financialInvoices.createdAt}::date = ${selectedDate}::date`,
           productionCustomerFilter,
           excludeNonAccountingFinancialInvoices(),
+          bookingInAdminPgScopeSql(session),
         ),
       ),
     db
@@ -302,6 +337,7 @@ export async function getInvoiceDailySummary(dateInput?: string): Promise<Invoic
           sql`${financialInvoices.paidAt}::date = ${selectedDate}::date`,
           productionCustomerFilter,
           excludeNonAccountingFinancialInvoices(),
+          bookingInAdminPgScopeSql(session),
         ),
       ),
     db
@@ -315,6 +351,7 @@ export async function getInvoiceDailySummary(dateInput?: string): Promise<Invoic
           inArray(financialInvoices.status, [...OPEN_INVOICE_STATUSES]),
           productionCustomerFilter,
           excludeNonAccountingFinancialInvoices(),
+          bookingInAdminPgScopeSql(session),
         ),
       ),
   ]);
@@ -745,7 +782,10 @@ export async function getFinancialTimelineForDate(
   return events.slice(0, limit);
 }
 
-export async function listInvoicesForSelectedDay(dateInput?: string) {
+export async function listInvoicesForSelectedDay(
+  dateInput?: string,
+  session?: Pick<AdminSession, 'role' | 'pgScope'>,
+) {
   const selectedDate = resolveSelectedDay(dateInput);
   if (!hasDatabaseUrl()) return [];
 
@@ -764,10 +804,15 @@ export async function listInvoicesForSelectedDay(dateInput?: string) {
       createdAt: financialInvoices.createdAt,
       paidAt: financialInvoices.paidAt,
       isPipelineTest: sql<boolean>`coalesce(${electricityInvoices.isPipelineTest}, false)`,
+      pgId: floors.pgId,
     })
     .from(financialInvoices)
     .innerJoin(customers, eq(customers.id, financialInvoices.customerId))
     .leftJoin(bookings, eq(bookings.id, financialInvoices.bookingId))
+    .leftJoin(bedReservations, eq(bedReservations.bookingId, bookings.id))
+    .leftJoin(beds, eq(beds.id, bedReservations.bedId))
+    .leftJoin(rooms, eq(rooms.id, beds.roomId))
+    .leftJoin(floors, eq(floors.id, rooms.floorId))
     .leftJoin(
       electricityInvoices,
       and(
@@ -788,7 +833,18 @@ export async function listInvoicesForSelectedDay(dateInput?: string) {
     .orderBy(desc(financialInvoices.createdAt))
     .limit(200);
 
-  return rows.map((row) => ({
+  const scopedPgIds = session ? adminScopedPgIds(session) : undefined;
+  const visible = rows.filter((row) => {
+    if (!scopedPgIds) return true;
+    if (!row.pgId) return false;
+    return adminCanAccessPg({ role: session!.role, pgScope: session!.pgScope }, row.pgId);
+  });
+  const deduped = new Map<string, (typeof visible)[number]>();
+  for (const row of visible) {
+    if (!deduped.has(row.id)) deduped.set(row.id, row);
+  }
+
+  return [...deduped.values()].map((row) => ({
     id: row.id,
     invoiceNumber: row.invoiceNumber,
     invoiceType: row.invoiceType,
@@ -803,12 +859,27 @@ export async function listInvoicesForSelectedDay(dateInput?: string) {
 
 export async function getInvoiceCommandCenterData(
   dateInput?: string,
+  session?: Pick<AdminSession, 'role' | 'pgScope'>,
 ): Promise<InvoiceCommandCenterData> {
   const selectedDate = resolveSelectedDay(dateInput);
   const [summary, timeline, invoicesForDay] = await Promise.all([
-    getInvoiceDailySummary(selectedDate),
+    getInvoiceDailySummary(selectedDate, session),
     getFinancialTimelineForDate(selectedDate),
-    listInvoicesForSelectedDay(selectedDate),
+    listInvoicesForSelectedDay(selectedDate, session),
   ]);
-  return { selectedDate, summary, timeline, invoicesForDay };
+  if (!session || session.role === 'super_admin') {
+    return { selectedDate, summary, timeline, invoicesForDay };
+  }
+  const scopedGenerated = invoicesForDay.length;
+  return {
+    selectedDate,
+    summary: {
+      ...summary,
+      invoicesGeneratedCount: scopedGenerated,
+      invoicesPendingCount: invoicesForDay.filter((row) => row.status !== 'paid').length,
+      invoicesPaidCount: invoicesForDay.filter((row) => row.status === 'paid').length,
+    },
+    timeline,
+    invoicesForDay,
+  };
 }

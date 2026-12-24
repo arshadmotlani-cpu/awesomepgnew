@@ -6,6 +6,7 @@ import { IconBuilding } from '@/src/components/admin/icons';
 import { PageHeader } from '@/src/components/admin/PageHeader';
 import { listPgs } from '@/src/db/queries/admin';
 import { requireAdminSession } from '@/src/lib/auth/guards';
+import { filterRowsByAdminPgScope } from '@/src/lib/auth/pgAccess';
 import { adminHasPermission } from '@/src/lib/auth/roles';
 import { titleCase } from '@/src/lib/format';
 
@@ -14,7 +15,16 @@ export const dynamic = 'force-dynamic';
 export default async function PgsPage() {
   const session = await requireAdminSession('/admin/pgs');
   const canWrite = adminHasPermission(session.role, 'pgs:write');
-  const res = await listPgs();
+  const listed = await listPgs();
+  const res = listed.ok
+    ? {
+        ...listed,
+        data: filterRowsByAdminPgScope(
+          session,
+          listed.data.map((row) => ({ ...row, pgId: row.id })),
+        ),
+      }
+    : listed;
 
   return (
     <>

@@ -10,6 +10,7 @@ import {
   listPgs,
 } from '@/src/db/queries/admin';
 import { requireAdminSession } from '@/src/lib/auth/guards';
+import { assertAdminCanAccessPg } from '@/src/lib/auth/pgAccess';
 import { ADMIN_MODULES, moduleHref, modulePgHref } from '@/src/lib/admin/navigation';
 import { buildAdminInvoiceHrefMap } from '@/src/lib/billing/invoiceHrefMap';
 import { resolveBillingMonth } from '@/src/lib/dateDefaults';
@@ -26,7 +27,12 @@ export default async function RevenueResidentPage({
   const { pgId, residentId } = await params;
   const phone = decodeURIComponent(residentId);
   const billingMonth = resolveBillingMonth((await searchParams).month);
-  await requireAdminSession('/admin/revenue');
+  const session = await requireAdminSession('/admin/revenue');
+  try {
+    assertAdminCanAccessPg(session, pgId);
+  } catch {
+    notFound();
+  }
 
   const pgs = await listPgs();
   if (!pgs.ok) return <DbStatusBanner error={pgs.error} />;
@@ -36,7 +42,7 @@ export default async function RevenueResidentPage({
   const [rentRes, elecRes, depositRes] = await Promise.all([
     listAdminRentInvoices({ pgId }),
     listAdminElectricityInvoicesForReminders({ pgId }),
-    listAdminDepositSummaries(),
+    listAdminDepositSummaries(session),
   ]);
 
   const rentRows = rentRes.ok ? rentRes.data.filter((r) => r.customerPhone === phone) : [];

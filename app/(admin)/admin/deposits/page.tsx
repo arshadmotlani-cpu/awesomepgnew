@@ -5,6 +5,7 @@ import { IconCard } from '@/src/components/admin/icons';
 import { ModuleBreadcrumbs } from '@/src/components/admin/ModuleBreadcrumbs';
 import { ADMIN_MODULES, moduleHref } from '@/src/lib/admin/navigation';
 import { ensureAdminPageNotificationsSeen } from '@/src/lib/admin/notificationRead';
+import { requireAdminSession } from '@/src/lib/auth/guards';
 import { listDepositInvoiceRecords } from '@/src/services/depositInvoices';
 
 export const dynamic = 'force-dynamic';
@@ -15,13 +16,14 @@ export default async function AdminDepositsPage({
   searchParams: Promise<{ view?: string }>;
 }) {
   const sp = await searchParams;
+  const session = await requireAdminSession('/admin/deposits');
   await ensureAdminPageNotificationsSeen('/admin/deposits', '/admin/deposits');
   const view = sp.view === 'settled' ? 'settled' : 'active';
 
   let rows: Awaited<ReturnType<typeof listDepositInvoiceRecords>> = [];
   let error: string | null = null;
   try {
-    rows = await listDepositInvoiceRecords({ view });
+    rows = await listDepositInvoiceRecords({ view, session });
   } catch (err) {
     error = err instanceof Error ? err.message : 'Could not load deposit invoices.';
   }

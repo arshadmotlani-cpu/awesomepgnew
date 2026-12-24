@@ -8,6 +8,7 @@ import { resolveBillingMonth } from '@/src/lib/dateDefaults';
 import { todayString } from '@/src/lib/dates';
 import { OPS_QUEUE_FILTERS, type OpsQueueFilter } from '@/src/lib/operations/operationsFilterLinks';
 import type { AdminSession } from '@/src/lib/auth/session';
+import { adminScopedPgIds, filterRowsByAdminPgScope } from '@/src/lib/auth/pgAccess';
 import {
   getCachedDashboardStats,
   getCachedVisitorCountSummary,
@@ -82,6 +83,7 @@ export async function loadOverviewReportingSnapshot(
   opts?: { reconcile?: boolean },
 ): Promise<OverviewReportingSnapshot> {
   const billingMonth = resolveBillingMonth(billingMonthInput);
+  const scopedPgIds = adminScopedPgIds(session);
   const monthLabel = new Intl.DateTimeFormat('en-IN', {
     month: 'long',
     year: 'numeric',
@@ -140,7 +142,7 @@ export async function loadOverviewReportingSnapshot(
       };
     }),
     listPgs().catch(() => ({ ok: false as const, error: '' })),
-    loadEstimatedRevenueSnapshot().catch((err) => {
+    loadEstimatedRevenueSnapshot(scopedPgIds ? { pgIds: scopedPgIds } : undefined).catch((err) => {
       console.error('[overview] estimated revenue failed', err);
       return {
         asOfDate: todayString(),
@@ -156,13 +158,32 @@ export async function loadOverviewReportingSnapshot(
     }),
   ]);
 
+  const scopedRevenueByPg = filterRowsByAdminPgScope(session, revenue.byPg);
+  const scopedRevenue = {
+    ...revenue,
+    byPg: scopedRevenueByPg,
+    depositPortfolio: {
+      ...revenue.depositPortfolio,
+      heldPaise: scopedRevenueByPg.reduce((sum, row) => sum + (row.depositHeldPaise ?? 0), 0),
+    },
+  };
+  const scopedPgs = pgs.ok
+    ? {
+        ...pgs,
+        data: filterRowsByAdminPgScope(
+          session,
+          pgs.data.map((row) => ({ ...row, pgId: row.id })),
+        ),
+      }
+    : pgs;
+
   return {
     billingMonth,
     monthLabel,
     invoiceSnapshot,
     invoiceOutstanding,
     rentStats,
-    revenue,
+    revenue: scopedRevenue,
     billingCenter,
     operationsQueueCounts: queueCountsFromFilterCounts(operationsQueue.filterCounts),
     dashboard: dashboardResult.ok ? dashboardResult.data : null,
@@ -170,7 +191,7 @@ export async function loadOverviewReportingSnapshot(
     activeTenants,
     upcomingCheckins,
     moveOutPipeline,
-    pgCount: pgs.ok ? pgs.data.length : revenue.byPg.length,
+    pgCount: scopedPgs.ok ? scopedPgs.data.length : scopedRevenue.byPg.length,
     estimatedRevenue,
   };
 }

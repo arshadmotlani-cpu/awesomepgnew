@@ -50,7 +50,7 @@ These commands load gitignored `.env.staging.local`. They refuse the production 
 
 ## Synthetic data
 
-The seed creates two properties (`staging-pg-a`, `staging-pg-b`), occupied and vacant beds, bookings, deposits, rent invoices with proof images, electricity readings, a submitted room-change request, mock payment records, and synthetic KYC images.
+The seed creates two properties (`staging-pg-a`, `staging-pg-b`), occupied and vacant beds, bookings, deposits, rent invoices with proof images, electricity readings, a submitted room-change request, mock payment records, and synthetic KYC images. Synthetic residents are not marked `isTest`, so deposit and billing lists include them.
 
 It does not copy production residents.
 

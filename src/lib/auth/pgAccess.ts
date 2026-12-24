@@ -36,6 +36,24 @@ export function assertAdminCanAccessPg(session: AdminSession, pgId: string): voi
   }
 }
 
+/** Super Admin sees every PG. Other roles see only `pgScope`. */
+export function adminScopedPgIds(
+  session: Pick<AdminSession, 'role' | 'pgScope'>,
+): string[] | undefined {
+  if (session.role === 'super_admin') return undefined;
+  return session.pgScope ?? [];
+}
+
+export function filterRowsByAdminPgScope<T extends { pgId: string }>(
+  session: Pick<AdminSession, 'role' | 'pgScope'>,
+  rows: T[],
+): T[] {
+  if (session.role === 'super_admin') return rows;
+  return rows.filter((row) =>
+    adminCanAccessPg({ role: session.role, pgScope: session.pgScope }, row.pgId),
+  );
+}
+
 export async function resolvePgIdForBooking(bookingId: string): Promise<string | null> {
   const [row] = await db
     .select({ pgId: floors.pgId })

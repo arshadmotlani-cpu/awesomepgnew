@@ -2204,12 +2204,19 @@ export function listDepositCollectionsForBillingMonth(
   });
 }
 
-export function listAdminDepositSummaries(): Promise<QueryResult<DepositLedgerSummaryRow[]>> {
+export function listAdminDepositSummaries(
+  session?: { role: import('@/src/lib/auth/roles').AdminRole; pgScope: string[] | null },
+): Promise<QueryResult<DepositLedgerSummaryRow[]>> {
   return guard(async () => {
     const { listDepositInvoiceRecords, toDepositLedgerSummaryRow } = await import(
       '@/src/services/depositInvoices'
     );
-    const invoices = await listDepositInvoiceRecords({ view: 'active' });
+    const invoices = await listDepositInvoiceRecords({
+      view: 'active',
+      session: session
+        ? { role: session.role, pgScope: session.pgScope ?? [] }
+        : undefined,
+    });
     return invoices.map(toDepositLedgerSummaryRow);
   });
 }

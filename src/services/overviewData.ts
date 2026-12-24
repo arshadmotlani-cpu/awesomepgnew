@@ -90,7 +90,13 @@ async function loadOverviewContextImpl(
   }
 
   const executiveMetrics = await import('@/src/services/executiveMetrics')
-    .then((m) => m.getExecutiveMetrics(billingMonth).catch(() => null))
+    .then((m) =>
+      m
+        .getExecutiveMetrics(billingMonth, {
+          pgIds: session.role === 'super_admin' ? undefined : session.pgScope,
+        })
+        .catch(() => null),
+    )
     .catch(() => null);
 
   return {

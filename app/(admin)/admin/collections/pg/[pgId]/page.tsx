@@ -12,6 +12,7 @@ import {
   listPgs,
 } from '@/src/db/queries/admin';
 import { requireAdminSession } from '@/src/lib/auth/guards';
+import { assertAdminCanAccessPg } from '@/src/lib/auth/pgAccess';
 import { ADMIN_MODULES, moduleHref } from '@/src/lib/admin/navigation';
 import { resolveBillingMonth } from '@/src/lib/dateDefaults';
 import { paiseToInr } from '@/src/lib/format';
@@ -36,13 +37,18 @@ export default async function RevenuePgPage({
   if (!pg) notFound();
 
   const session = await requireAdminSession('/admin/revenue');
+  try {
+    assertAdminCanAccessPg(session, pgId);
+  } catch {
+    notFound();
+  }
   const ctx = await loadOverviewContext(session, billingMonth, { syncActions: false });
   const pgRow = ctx.ok ? ctx.data.revenue.byPg.find((m) => m.pgId === pgId) : null;
 
   const [rentRes, elecRes, depositRes] = await Promise.all([
     listAdminRentInvoices({ pgId }),
     listAdminElectricityInvoicesForReminders({ pgId }),
-    listAdminDepositSummaries(),
+    listAdminDepositSummaries(session),
   ]);
 
   const elecByPhone = new Map<string, number>();

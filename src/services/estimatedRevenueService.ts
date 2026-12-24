@@ -31,12 +31,19 @@ async function loadEffectiveMonthlyRatePaiseByBedId(
   asOfDate: string,
 ): Promise<Map<string, number>> {
   if (bedIds.length === 0) return new Map();
+  const uuidRe =
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  if (bedIds.some((id) => !uuidRe.test(id))) {
+    throw new Error('Estimated revenue received an invalid bed id.');
+  }
+  // drizzle binds a JS array as ($1, $2, …), which is not a Postgres uuid[].
+  const bedIdArray = sql.raw(`'{${bedIds.join(',')}}'::uuid[]`);
   const rows = (await db.execute(sql`
     SELECT DISTINCT ON (bp.bed_id)
       bp.bed_id::text AS bed_id,
       bp.monthly_rate_paise
     FROM bed_prices bp
-    WHERE bp.bed_id = ANY(${bedIds}::uuid[])
+    WHERE bp.bed_id = ANY(${bedIdArray})
       AND bp.effective_from <= ${asOfDate}::date
       AND (bp.effective_to IS NULL OR bp.effective_to > ${asOfDate}::date)
     ORDER BY bp.bed_id, bp.effective_from DESC
@@ -84,9 +91,7 @@ export async function loadEstimatedRevenueSnapshot(input?: {
     .where(and(isNull(pgs.archivedAt), eq(pgs.isActive, true)))
     .orderBy(pgs.name);
 
-  const allowedPgIds = input?.pgIds?.length
-    ? new Set(input.pgIds)
-    : null;
+  const allowedPgIds = input?.pgIds ? new Set(input.pgIds) : null;
   const activePgs = allowedPgIds
     ? pgRows.filter((row) => allowedPgIds.has(row.id))
     : pgRows;

@@ -1,0 +1,42 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, it } from 'node:test';
+import {
+  adminScopedPgIds,
+  filterRowsByAdminPgScope,
+} from '../../src/lib/auth/pgAccess';
+
+const manager = { role: 'pg_manager' as const, pgScope: ['pg-a'] };
+const owner = { role: 'super_admin' as const, pgScope: [] as string[] };
+
+describe('admin PG list isolation', () => {
+  it('keeps Super Admin unrestricted and filters other roles to pgScope', () => {
+    assert.equal(adminScopedPgIds(owner), undefined);
+    assert.deepEqual(adminScopedPgIds(manager), ['pg-a']);
+    const rows = [
+      { pgId: 'pg-a', name: 'A' },
+      { pgId: 'pg-b', name: 'B' },
+    ];
+    assert.deepEqual(
+      filterRowsByAdminPgScope(manager, rows).map((row) => row.pgId),
+      ['pg-a'],
+    );
+    assert.equal(filterRowsByAdminPgScope(owner, rows).length, 2);
+  });
+
+  it('scopes deposit, PG, invoice and overview loaders to the signed-in admin', () => {
+    const deposits = readFileSync(join(process.cwd(), 'app/(admin)/admin/deposits/page.tsx'), 'utf8');
+    const pgs = readFileSync(join(process.cwd(), 'app/(admin)/admin/pgs/page.tsx'), 'utf8');
+    const invoices = readFileSync(join(process.cwd(), 'app/(admin)/admin/invoices/page.tsx'), 'utf8');
+    const overview = readFileSync(join(process.cwd(), 'src/services/overviewReportingService.ts'), 'utf8');
+    const estimated = readFileSync(join(process.cwd(), 'src/services/estimatedRevenueService.ts'), 'utf8');
+    assert.match(deposits, /listDepositInvoiceRecords\(\{ view, session \}\)/);
+    assert.match(pgs, /filterRowsByAdminPgScope/);
+    assert.match(invoices, /getInvoiceCommandCenterData\(selectedDate, session\)/);
+    assert.match(overview, /adminScopedPgIds\(session\)/);
+    assert.match(overview, /filterRowsByAdminPgScope/);
+    assert.match(estimated, /ANY\(\$\{bedIdArray\}\)/);
+    assert.doesNotMatch(estimated, /ANY\(\$\{bedIds\}::uuid\[\]\)/);
+  });
+});

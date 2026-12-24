@@ -8,6 +8,7 @@ import { PgRevenueResidentTable } from '@/src/components/admin/PgRevenueResident
 import { RevenueLiveRefresh } from '@/src/components/admin/RevenueLiveRefresh';
 import { listPgs } from '@/src/db/queries/admin';
 import { requireAdminSession } from '@/src/lib/auth/guards';
+import { assertAdminCanAccessPg } from '@/src/lib/auth/pgAccess';
 import { ADMIN_MODULES, moduleHref } from '@/src/lib/admin/navigation';
 import { formatBillingMonthLabel } from '@/src/lib/billing/monthNavigation';
 import { resolveBillingMonth } from '@/src/lib/dateDefaults';
@@ -36,6 +37,11 @@ export default async function RevenuePgPage({
   if (!pg) notFound();
 
   const session = await requireAdminSession('/admin/revenue');
+  try {
+    assertAdminCanAccessPg(session, pgId);
+  } catch {
+    notFound();
+  }
   const [ctx, depositDetail, residentRows] = await Promise.all([
     loadOverviewContext(session, billingMonth, { syncActions: false }),
     getPgDepositCollectionDetail(pgId, billingMonth),

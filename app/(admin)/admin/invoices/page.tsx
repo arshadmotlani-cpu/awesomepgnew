@@ -6,6 +6,7 @@ import { InvoiceDayNav } from '@/src/components/admin/InvoiceDayNav';
 import { PageHeader } from '@/src/components/admin/PageHeader';
 import { ADMIN_MODULES, moduleHref } from '@/src/lib/admin/navigation';
 import { resolveSelectedDay } from '@/src/lib/billing/dayNavigation';
+import { requireAdminSession } from '@/src/lib/auth/guards';
 import { getInvoiceCommandCenterData } from '@/src/services/invoiceCommandCenter';
 
 export const dynamic = 'force-dynamic';
@@ -16,8 +17,9 @@ export default async function InvoicesPage({
   searchParams: Promise<{ date?: string }>;
 }) {
   const sp = await searchParams;
+  const session = await requireAdminSession('/admin/invoices');
   const selectedDate = resolveSelectedDay(sp.date);
-  const data = await getInvoiceCommandCenterData(selectedDate);
+  const data = await getInvoiceCommandCenterData(selectedDate, session);
 
   return (
     <>

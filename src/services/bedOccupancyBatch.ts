@@ -83,7 +83,8 @@ export async function fetchBedOccupancyRows(
   if (filter.pgId) {
     conditions.push(eq(floors.pgId, filter.pgId));
   }
-  if (filter.pgIds && filter.pgIds.length > 0) {
+  if (filter.pgIds) {
+    if (filter.pgIds.length === 0) return [];
     conditions.push(inArray(floors.pgId, filter.pgIds));
   }
   if (filter.roomId) {

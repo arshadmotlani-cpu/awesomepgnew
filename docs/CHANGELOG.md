@@ -13,6 +13,8 @@
 - The staging safety gate treats Neon pooler and direct hosts as the same database endpoint.
 - Staging deploys use `PG_STAGING_DATABASE_URL` and refuse the production Neon `preview/staging` branch, which contains a copy of production resident rows.
 - An admin without `electricity:write` who opens an electricity page now gets a not-found response instead of a server error.
+- PG Managers and Staff now see only their assigned properties on Overview, PG listings, Deposits and Invoices. Direct links to another PG's revenue, operations or collections page return not-found.
+- Overview estimated revenue no longer collapses to ₹0 because the bed-price lookup passed a JavaScript array where Postgres expected `uuid[]`.
 
 ### Database
 - Fresh staging databases can migrate because `0115_payment_approval_allocations`, `0139_admin_resident_impersonations`, `0140_brain_repair_engine` and `0141_electricity_late_fee_waived` are registered in the PG journal.
@@ -526,7 +528,7 @@ See [[AWESOME_PG_MASTER_DOCUMENTATION]] for Phase 1–5.5 baseline (schema, bill
 [[CURRENT_STATE]] · [[BUGS]] · [[DECISIONS]] · [[AI_CONTEXT]]
 
 <!-- DOC_SYNC_PENDING_START -->
-### Pending pre-commit sync · 2026-12-24 09:05:07 UTC
+### Pending pre-commit sync · 2026-12-24 09:25:08 UTC
 
 **Areas touched:** [[ROUTES]], [[Auth]]
 
@@ -536,13 +538,18 @@ See [[AWESOME_PG_MASTER_DOCUMENTATION]] for Phase 1–5.5 baseline (schema, bill
 - `ROUTES.md` — review for accuracy
 - `SYSTEM/CURRENT_STATE.md` — review for accuracy
 
-**Staged code files (6):**
-- `app/(admin)/admin/electricity/bills/[id]/page.tsx`
-- `app/(admin)/admin/electricity/dashboard/page.tsx`
-- `app/(admin)/admin/electricity/duplicates/page.tsx`
-- `app/(admin)/admin/electricity/invoices/[invoiceId]/as-resident/page.tsx`
-- `app/(admin)/admin/electricity/ledger/page.tsx`
-- `src/lib/auth/guards.ts`
+**Staged code files (11):**
+- `app/(admin)/admin/collections/pg/[pgId]/page.tsx`
+- `app/(admin)/admin/collections/pg/[pgId]/resident/[residentId]/page.tsx`
+- `app/(admin)/admin/deposits/add/page.tsx`
+- `app/(admin)/admin/deposits/page.tsx`
+- `app/(admin)/admin/invoices/page.tsx`
+- `app/(admin)/admin/operations/pg/[pgId]/page.tsx`
+- `app/(admin)/admin/operations/pg/[pgId]/resident/[residentId]/page.tsx`
+- `app/(admin)/admin/pgs/page.tsx`
+- `app/(admin)/admin/revenue/pg/[pgId]/page.tsx`
+- `app/(admin)/admin/revenue/pg/[pgId]/resident/[residentId]/page.tsx`
+- `src/lib/auth/pgAccess.ts`
 
 **Changed:**
 - _(auto)_ Pre-commit doc sync — expand FEATURES/WORKFLOWS/DATABASE sections if behavior changed
