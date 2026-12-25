@@ -13,6 +13,7 @@
 - Super Admin edits the site in Website Studio (`/admin/website`) with draft, preview, and publish. Drafts do not change the public site.
 - Property name, WhatsApp, map, photos, and amenities stay on each PG listing. Unpublished PGs still 404.
 - Additive migration `0159_website_studio` only. Staging first. Production `main` is unchanged.
+- Facilities and services grids show enabled Website Studio offerings. Visitor header grows when navigation wraps on small screens.
 
 ---
 

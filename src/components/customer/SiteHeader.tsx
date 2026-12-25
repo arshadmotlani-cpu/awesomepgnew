@@ -25,7 +25,7 @@ export async function SiteHeader({ theme = 'dark' }: { theme?: 'dark' | 'light' 
           : 'sticky top-0 z-30 border-b border-white/5 bg-apg-charcoal/85 backdrop-blur-xl'
       }
     >
-      <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+      <div className="mx-auto flex min-h-16 w-full max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-2 sm:gap-4 sm:px-6">
         <Link
           href={resident ? '/account/home' : '/'}
           className={
