@@ -1,6 +1,6 @@
 # Routes
 
-> All application routes as of **2026-06-21**. Canonical paths marked **bold**.  
+> All application routes as of **2026-12-25**. Canonical paths marked **bold**.  
 > Source: `app/**/page.tsx`, `feature-inventory.md`, `src/lib/admin/navigation.ts`.
 
 Cross-links: [[features]] · [[ARCHITECTURE]] · [[Operations]] · [[Billing]] · [[Vacating]]
@@ -64,14 +64,25 @@ Cross-links: [[features]] · [[ARCHITECTURE]] · [[Operations]] · [[Billing]] �
 | `/account/resident/pay-ps4/[membershipId]` | PS4 payment |
 | `/account/resident/ps4/new` | PS4 subscribe |
 
+### Resident chrome (canonical)
+
+| Route | Purpose |
+|-------|---------|
+| `/account/home` | Stay overview dashboard |
+| `/account/bills` | Rent, electricity, invoices, and payment history (wraps `ResidentStaySection` payments) |
+| `/account/wallet` | Deposit, dues, refund, and prepaid credit ledger |
+
+Mobile bottom nav: Home, Explore, Bills, Wallet, Profile. Legacy deep links below still resolve.
+
 ### Redirect aliases
 
 | Alias | → Canonical |
 |-------|-------------|
 | `/account/kyc` | `/account/profile?section=identity` |
-| `/account/resident` | `/account/profile?section=resident&tab=home` |
-| `/account/wallet` | `?section=resident&tab=wallet` |
-| `/account/payments` | `?section=resident&tab=payments` |
+| `/account/resident?sub=overview`, `?tab=home` | `/account/home` |
+| `/account/resident?tab=wallet` | `/account/wallet` |
+| `/account/payments` | `/account/resident` (payments sub; same engine as Bills) |
+| `/enquiry` | `/contact` |
 
 ---
 
