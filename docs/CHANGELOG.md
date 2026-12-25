@@ -5,6 +5,15 @@
 
 ---
 
+## 2026-12-25 (Awesome PG: staging one-click demo sign-in)
+
+### Workflow
+- **Login** and **Admin sign-in** on https://staging.awesomepg.in show **Staging demo access** for Owner / Super Admin, PG Manager, Receptionist / Staff, Resident A, and Resident B.
+- Demo sign-in creates normal authenticated sessions and keeps role permissions and PG scope. Refused on production and on non-staging deploys.
+- Staging seed passwords are optional; omit `STAGING_*_PASSWORD` to rely on demo sign-in only.
+
+---
+
 ## 2026-12-25 (Awesome PG: universal customer website and Website Studio)
 
 ### Workflow
@@ -563,43 +572,21 @@ See [[AWESOME_PG_MASTER_DOCUMENTATION]] for Phase 1–5.5 baseline (schema, bill
 [[CURRENT_STATE]] · [[BUGS]] · [[DECISIONS]] · [[AI_CONTEXT]]
 
 <!-- DOC_SYNC_PENDING_START -->
-### Pending pre-commit sync · 2026-12-25 06:00:20 UTC
+### Pending pre-commit sync · 2026-12-25 08:16:53 UTC
 
-**Areas touched:** [[ROUTES]], [[Auth]], [[DATABASE]]
+**Areas touched:** [[ROUTES]], [[Auth]]
 
 **Docs flagged for review:**
 - `ARCHITECTURE.md` — review for accuracy
 - `CHANGELOG.md` — review for accuracy
-- `DATABASE.md` — review for accuracy
 - `ROUTES.md` — review for accuracy
 - `SYSTEM/CURRENT_STATE.md` — review for accuracy
 
-**Staged code files (25):**
-- `app/(admin)/admin/settings/page.tsx`
-- `app/(admin)/admin/settings/website/page.tsx`
-- `app/(admin)/admin/website/actions.ts`
-- `app/(admin)/admin/website/page.tsx`
-- `app/(admin)/admin/website/preview/page.tsx`
-- `app/(customer)/about/page.tsx`
-- `app/(customer)/account/bills/layout.tsx`
-- `app/(customer)/account/bills/page.tsx`
-- `app/(customer)/account/home/layout.tsx`
-- `app/(customer)/account/home/page.tsx`
-- `app/(customer)/account/resident/page.tsx`
-- `app/(customer)/account/wallet/layout.tsx`
-- `app/(customer)/account/wallet/page.tsx`
-- `app/(customer)/contact/page.tsx`
-- `app/(customer)/enquiry/page.tsx`
-- `app/(customer)/explore/page.tsx`
-- `app/(customer)/facilities/page.tsx`
-- `app/(customer)/layout.tsx`
-- `app/(customer)/services/page.tsx`
-- `app/page.tsx`
-- `middleware.ts`
-- `src/db/migrations/0159_website_studio.sql`
-- `src/db/migrations/meta/_journal.json`
-- `src/db/schema/index.ts`
-- `src/db/schema/websiteStudio.ts`
+**Staged code files (4):**
+- `app/admin/login/page.tsx`
+- `app/api/auth/staging/demo/route.ts`
+- `app/login/page.tsx`
+- `src/lib/auth/pgStagingDemoAccess.ts`
 
 **Changed:**
 - _(auto)_ Pre-commit doc sync — expand FEATURES/WORKFLOWS/DATABASE sections if behavior changed

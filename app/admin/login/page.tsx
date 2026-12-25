@@ -1,7 +1,12 @@
 import { Suspense } from 'react';
 import { AdminLoginShell } from '@/src/components/brand/apg-os/AdminLoginShell';
 import { AdminLoginForm } from '@/src/components/auth/AdminLoginForm';
+import { StagingDemoAccessPanel } from '@/src/components/auth/StagingDemoAccessPanel';
 import { getAdminRecoveryConfig } from '@/src/lib/auth/adminPasswordReset';
+import {
+  demoRolesForSurface,
+  pgStagingDemoAccessEnabledForRequest,
+} from '@/src/lib/auth/pgStagingDemoAccess';
 
 export const metadata = {
   title: 'Sign in',
@@ -16,6 +21,11 @@ export default async function AdminLoginPage({
 }) {
   const recovery = getAdminRecoveryConfig();
   const sp = await searchParams;
+  const stagingDemoEnabled = await pgStagingDemoAccessEnabledForRequest();
+  const demoRoles = demoRolesForSurface('admin').map((role) => ({
+    id: role.id,
+    label: role.label,
+  }));
 
   return (
     <AdminLoginShell>
@@ -25,6 +35,9 @@ export default async function AdminLoginPage({
           maskedRecoveryEmail={recovery.maskedRecoveryEmail}
           passwordResetSuccess={sp.reset === '1'}
         />
+        {stagingDemoEnabled ? (
+          <StagingDemoAccessPanel surface="admin" roles={demoRoles} theme="light" />
+        ) : null}
       </Suspense>
     </AdminLoginShell>
   );

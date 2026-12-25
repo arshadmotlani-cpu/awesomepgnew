@@ -4,7 +4,7 @@
  *
  *   PG_STAGING_SEED=1 npx tsx scripts/seed-pg-staging.ts
  */
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { sql } from 'drizzle-orm';
 import { loadPgStagingEnv } from './load-pg-staging-env';
@@ -24,6 +24,13 @@ function required(name: string): string {
   const value = process.env[name]?.trim();
   if (!value) throw new Error(`${name} is required for staging seed`);
   return value;
+}
+
+/** When unset, accounts rely on staging demo one-click sign-in only. */
+function stagingPasswordEnv(name: string): string {
+  const value = process.env[name]?.trim();
+  if (value) return value;
+  return randomBytes(32).toString('hex');
 }
 
 async function storeImage(pathname: string): Promise<string> {
@@ -157,21 +164,21 @@ async function main() {
   const owner = await upsertAdmin({
     fullName: 'Staging Owner',
     email: ownerEmail,
-    password: required('STAGING_OWNER_PASSWORD'),
+    password: stagingPasswordEnv('STAGING_OWNER_PASSWORD'),
     role: 'super_admin',
     pgScope: [],
   });
   await upsertAdmin({
     fullName: 'Staging Manager A',
     email: managerEmail,
-    password: required('STAGING_MANAGER_PASSWORD'),
+    password: stagingPasswordEnv('STAGING_MANAGER_PASSWORD'),
     role: 'pg_manager',
     pgScope: [pgA.pg.id],
   });
   await upsertAdmin({
     fullName: 'Staging Staff A',
     email: staffEmail,
-    password: required('STAGING_STAFF_PASSWORD'),
+    password: stagingPasswordEnv('STAGING_STAFF_PASSWORD'),
     role: 'receptionist',
     pgScope: [pgA.pg.id],
   });
@@ -205,13 +212,13 @@ async function main() {
     'Staging Resident A',
     residentEmail,
     '9000000001',
-    required('STAGING_RESIDENT_PASSWORD'),
+    stagingPasswordEnv('STAGING_RESIDENT_PASSWORD'),
   );
   const residentB = await createResident(
     'Staging Resident B',
     residentBEmail,
     '9000000002',
-    required('STAGING_RESIDENT_B_PASSWORD'),
+    stagingPasswordEnv('STAGING_RESIDENT_B_PASSWORD'),
     'pending',
   );
 
@@ -425,23 +432,28 @@ async function refreshPasswords(
   db: typeof import('@/src/db/client').db,
   schema: typeof import('@/src/db/schema'),
 ) {
-  const pairs: Array<[string, string, 'admin' | 'customer']> = [
-    [required('STAGING_OWNER_EMAIL'), required('STAGING_OWNER_PASSWORD'), 'admin'],
-    [required('STAGING_MANAGER_EMAIL'), required('STAGING_MANAGER_PASSWORD'), 'admin'],
-    [required('STAGING_STAFF_EMAIL'), required('STAGING_STAFF_PASSWORD'), 'admin'],
-    [required('STAGING_RESIDENT_EMAIL'), required('STAGING_RESIDENT_PASSWORD'), 'customer'],
-    [required('STAGING_RESIDENT_B_EMAIL'), required('STAGING_RESIDENT_B_PASSWORD'), 'customer'],
+  const pairs: Array<[string, string | undefined, 'admin' | 'customer']> = [
+    [required('STAGING_OWNER_EMAIL'), process.env.STAGING_OWNER_PASSWORD?.trim(), 'admin'],
+    [required('STAGING_MANAGER_EMAIL'), process.env.STAGING_MANAGER_PASSWORD?.trim(), 'admin'],
+    [required('STAGING_STAFF_EMAIL'), process.env.STAGING_STAFF_PASSWORD?.trim(), 'admin'],
+    [required('STAGING_RESIDENT_EMAIL'), process.env.STAGING_RESIDENT_PASSWORD?.trim(), 'customer'],
+    [required('STAGING_RESIDENT_B_EMAIL'), process.env.STAGING_RESIDENT_B_PASSWORD?.trim(), 'customer'],
   ];
   for (const [email, password, kind] of pairs) {
+    const effectivePassword = password || randomBytes(32).toString('hex');
     if (kind === 'admin') {
       await db
         .update(schema.adminUsers)
-        .set({ passwordHash: hashPassword(password), mustChangePassword: false, isActive: true })
+        .set({
+          passwordHash: hashPassword(effectivePassword),
+          mustChangePassword: false,
+          isActive: true,
+        })
         .where(eq(schema.adminUsers.email, email));
     } else {
       await db
         .update(schema.customers)
-        .set({ passwordHash: hashPassword(password), mustSetPassword: false })
+        .set({ passwordHash: hashPassword(effectivePassword), mustSetPassword: false })
         .where(eq(schema.customers.email, email));
     }
   }

@@ -5,6 +5,11 @@ import { SiteFooter } from '@/src/components/customer/SiteFooter';
 import { SiteHeader } from '@/src/components/customer/SiteHeader';
 import { WhatsAppSupportButton } from '@/src/components/customer/WhatsAppSupportButton';
 import { CustomerLoginForm } from '@/src/components/auth/CustomerLoginForm';
+import { StagingDemoAccessPanel } from '@/src/components/auth/StagingDemoAccessPanel';
+import {
+  demoRolesForSurface,
+  pgStagingDemoAccessEnabledForRequest,
+} from '@/src/lib/auth/pgStagingDemoAccess';
 import { AwesomePgLogo } from '@/src/components/brand/AwesomePgLogo';
 import { bootstrapLoginPage } from '@/src/lib/auth/loginBootstrap';
 import { getCustomerSession } from '@/src/lib/auth/session';
@@ -40,6 +45,12 @@ export default async function LoginPage({
     ? { email: params.email?.trim() || undefined }
     : await bootstrapLoginPage();
 
+  const stagingDemoEnabled = !signupMode && (await pgStagingDemoAccessEnabledForRequest());
+  const demoRoles = demoRolesForSurface('customer').map((role) => ({
+    id: role.id,
+    label: role.label,
+  }));
+
   return (
     <div className="apg-aurora apg-grid-overlay flex min-h-screen flex-col bg-apg-charcoal text-[#f4f6f8]">
       <SiteHeader />
@@ -65,6 +76,9 @@ export default async function LoginPage({
                 initialEmail={boot.email ?? params.email?.trim()}
                 initialMessage={boot.message}
               />
+              {stagingDemoEnabled ? (
+                <StagingDemoAccessPanel surface="customer" roles={demoRoles} theme="dark" />
+              ) : null}
             </Suspense>
           </div>
         </div>
