@@ -1,5 +1,13 @@
 import { pgEnum } from 'drizzle-orm/pg-core';
 
+export const pgPublicListingStatusEnum = pgEnum('pg_public_listing_status', [
+  'draft',
+  'published',
+  'unpublished',
+]);
+
+export type PgPublicListingStatus = (typeof pgPublicListingStatusEnum.enumValues)[number];
+
 export const genderPolicyEnum = pgEnum('gender_policy', ['male', 'female', 'coed']);
 export const roomBillingModeEnum = pgEnum('room_billing_mode', ['per_bed', 'private_room']);
 export const genderEnum = pgEnum('gender', ['male', 'female', 'other']);

@@ -9,6 +9,19 @@ function src(rel: string): string {
   return readFileSync(join(root, rel), 'utf8');
 }
 
+test('new-product staging uses full Website Studio for super admin', () => {
+  const page = src('app/(admin)/admin/website/page.tsx');
+  assert.match(page, /WebsiteStudioEditor/);
+  assert.doesNotMatch(page, /ProductOwnerSiteEditor/);
+});
+
+test('owner properties start as public listing draft', () => {
+  const setup = src('src/services/productOwnerSetup.ts');
+  assert.match(setup, /publicListingStatus: 'draft'/);
+  const listing = src('src/lib/pg/publicListing.ts');
+  assert.match(listing, /publicListingStatus, 'published'/);
+});
+
 test('visitor IA pages read published website content and live PG listings', () => {
   for (const file of [
     'app/page.tsx',
@@ -24,8 +37,10 @@ test('visitor IA pages read published website content and live PG listings', () 
   const renderer = src('src/components/customer/website/WebsitePageRenderer.tsx');
   assert.match(renderer, /featuredPgs/);
   assert.match(renderer, /offeringsForPublicGrid/);
+  const offeringsGrid = src('src/lib/website/offeringsForPublicGrid.ts');
+  assert.match(offeringsGrid, /item.enabled && \(item.category === category \|\| item.category === 'custom'\)/);
   const studio = src('src/services/websiteStudio.ts');
-  assert.match(studio, /item.enabled && \(item.category === category \|\| item.category === 'custom'\)/);
+  assert.match(studio, /websiteSnapshotFallback/);
   assert.doesNotMatch(studio, /liveAmenityKeys.has/);
   const header = src('src/components/customer/SiteHeader.tsx');
   assert.match(header, /min-h-16/);

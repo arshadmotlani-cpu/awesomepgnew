@@ -15,6 +15,7 @@ import {
   applyPublicPgPresentation,
   sortPublicPgs,
 } from '@/src/lib/publicPgPresentation';
+import { publicPgListingWhere } from '@/src/lib/pg/publicListing';
 import { bedOccupiedTodayExistsSql } from '@/src/lib/occupancySsot';
 import { pickAuthoritativePrimaryStay } from '@/src/lib/occupancy/authoritativePrimaryStay';
 import {
@@ -171,7 +172,7 @@ export function listPublicPgs(): Promise<QueryResult<CustomerPgListRow[]>> {
         ), 0)`,
       })
       .from(pgs)
-      .where(and(sql`${pgs.archivedAt} IS NULL`, eq(pgs.isActive, true)));
+      .where(and(sql`${pgs.archivedAt} IS NULL`, publicPgListingWhere()));
 
     const pgIds = rows.map((r) => r.id);
     const countsByPg = await getPgAvailabilitySummaries(pgIds);
@@ -273,7 +274,7 @@ export function getPgBySlug(
         geoLng: pgs.geoLng,
       })
       .from(pgs)
-      .where(and(eq(pgs.slug, slug), sql`${pgs.archivedAt} IS NULL`, eq(pgs.isActive, true)))
+      .where(and(eq(pgs.slug, slug), sql`${pgs.archivedAt} IS NULL`, publicPgListingWhere()))
       .limit(1);
     if (!row) return null;
     const presented = applyPublicPgPresentation({
@@ -381,7 +382,7 @@ export function listRoomsForPg(
         and(
           eq(floors.pgId, pgId),
           sql`${pgs.archivedAt} IS NULL`,
-          eq(pgs.isActive, true),
+          publicPgListingWhere(),
           sql`${rooms.archivedAt} IS NULL`,
           sql`${floors.archivedAt} IS NULL`,
         ),
@@ -496,7 +497,7 @@ export function getRoomDetail(
           eq(pgs.slug, pgSlug),
           sql`${rooms.archivedAt} IS NULL`,
           sql`${pgs.archivedAt} IS NULL`,
-          eq(pgs.isActive, true),
+          publicPgListingWhere(),
         ),
       )
       .limit(1);

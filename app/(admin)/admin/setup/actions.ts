@@ -5,6 +5,8 @@ import { requireSuperAdmin } from '@/src/lib/auth/guards';
 import { saveWebsiteBranding } from '@/src/services/websiteStudio';
 import { upsertWebsiteOffering } from '@/src/services/websiteStudio';
 import { createOwnerProperty } from '@/src/services/productOwnerSetup';
+import { setOwnerPropertyPublicListingStatus } from '@/src/services/productOwnerListing';
+import type { PgPublicListingStatus } from '@/src/db/schema/enums';
 import type { WebsiteBranding, WebsiteOffering } from '@/src/lib/website/types';
 
 function revalidateProductSurfaces() {
@@ -38,6 +40,20 @@ export async function saveProductOfferingAction(
     await upsertWebsiteOffering(input, {
       allowedPgIds: session.role === 'super_admin' ? null : session.pgScope,
     });
+    revalidateProductSurfaces();
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : String(err) };
+  }
+}
+
+export async function setProductPropertyListingStatusAction(input: {
+  pgId: string;
+  status: PgPublicListingStatus;
+}): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const session = await requireSuperAdmin('/admin/setup');
+    await setOwnerPropertyPublicListingStatus(session, input);
     revalidateProductSurfaces();
     return { ok: true };
   } catch (err) {

@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { boolean, integer, jsonb, numeric, pgTable, text, timestamp, uuid, bigint } from 'drizzle-orm/pg-core';
 import { adminUsers } from './adminUsers';
-import { genderPolicyEnum, monthlyDepositPolicyEnum } from './enums';
+import { genderPolicyEnum, monthlyDepositPolicyEnum, pgPublicListingStatusEnum } from './enums';
 
 export type PgAmenities = {
   wifi?: boolean;
@@ -89,6 +89,7 @@ export const pgs = pgTable('pgs', {
   averageElectricityBillPaise: bigint('average_electricity_bill_paise', { mode: 'number' }),
   ownerId: uuid('owner_id').references(() => adminUsers.id, { onDelete: 'set null' }),
   isActive: boolean('is_active').notNull().default(true),
+  publicListingStatus: pgPublicListingStatusEnum('public_listing_status').notNull().default('published'),
   archivedAt: timestamp('archived_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),

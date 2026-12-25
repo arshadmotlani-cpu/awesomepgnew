@@ -5,6 +5,15 @@
 
 ---
 
+## 2026-12-25 (Awesome PG: staging foundation corrections)
+
+### Workflow
+- **Empty product:** New-product staging uses empty website snapshot fallbacks (no default facilities/services when `website_offerings` is empty); setup progress counts offerings from the database.
+- **Website Studio:** Full Studio for Owner/Super Admin on staging new-product host (not slim editor only).
+- **Property listings:** `public_listing_status` draft / published / unpublished; new owner properties start as draft; Explore and public list show published + active only. Migration `0161_pg_public_listing_status`.
+
+---
+
 ## 2026-12-25 (Awesome PG: Batch 1 — customer experience + owner workspace)
 
 ### Workflow
@@ -598,27 +607,23 @@ See [[AWESOME_PG_MASTER_DOCUMENTATION]] for Phase 1–5.5 baseline (schema, bill
 [[CURRENT_STATE]] · [[BUGS]] · [[DECISIONS]] · [[AI_CONTEXT]]
 
 <!-- DOC_SYNC_PENDING_START -->
-### Pending pre-commit sync · 2026-12-25 09:31:26 UTC
+### Pending pre-commit sync · 2026-12-25 09:50:59 UTC
 
-**Areas touched:** [[ROUTES]]
+**Areas touched:** [[ROUTES]], [[DATABASE]]
 
 **Docs flagged for review:**
 - `CHANGELOG.md` — review for accuracy
+- `DATABASE.md` — review for accuracy
 - `ROUTES.md` — review for accuracy
 - `SYSTEM/CURRENT_STATE.md` — review for accuracy
 
-**Staged code files (11):**
-- `app/(admin)/admin/page.tsx`
+**Staged code files (6):**
 - `app/(admin)/admin/setup/actions.ts`
-- `app/(admin)/admin/setup/page.tsx`
 - `app/(admin)/admin/website/page.tsx`
-- `app/(customer)/about/page.tsx`
-- `app/(customer)/contact/page.tsx`
-- `app/(customer)/explore/page.tsx`
-- `app/(customer)/facilities/page.tsx`
-- `app/(customer)/layout.tsx`
-- `app/(customer)/services/page.tsx`
-- `app/page.tsx`
+- `src/db/migrations/0161_pg_public_listing_status.sql`
+- `src/db/migrations/meta/_journal.json`
+- `src/db/schema/enums.ts`
+- `src/db/schema/pgs.ts`
 
 **Changed:**
 - _(auto)_ Pre-commit doc sync — expand FEATURES/WORKFLOWS/DATABASE sections if behavior changed
