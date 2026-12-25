@@ -14,12 +14,15 @@ type StagingDemoAccessPanelProps = {
   surface: PgStagingDemoSurface;
   roles: RoleOption[];
   theme?: 'light' | 'dark';
+  /** Staging admin login: role picker is the main card, not below the password form. */
+  primary?: boolean;
 };
 
 export function StagingDemoAccessPanel({
   surface,
   roles,
   theme = 'light',
+  primary = false,
 }: StagingDemoAccessPanelProps) {
   const searchParams = useSearchParams();
   const next =
@@ -57,21 +60,30 @@ export function StagingDemoAccessPanel({
     }
   }
 
+  const sectionClass = primary
+    ? isDark
+      ? 'rounded-2xl border border-white/10 bg-white/5 p-6 sm:p-8'
+      : 'rounded-2xl border border-slate-200/80 bg-white p-6 shadow-[0_24px_80px_rgba(15,23,42,0.08)] sm:p-8'
+    : isDark
+      ? 'mt-6 rounded-xl border border-white/10 bg-white/5 p-4'
+      : 'mt-6 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4';
+
   return (
-    <section
-      className={
-        isDark
-          ? 'mt-6 rounded-xl border border-white/10 bg-white/5 p-4'
-          : 'mt-6 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4'
-      }
-      aria-label="Staging demo access"
-    >
-      <h2 className={`text-sm font-semibold ${isDark ? 'text-white' : 'text-slate-900'}`}>
-        Staging demo access
+    <section className={sectionClass} aria-label="Staging demo access">
+      <h2
+        className={`font-semibold tracking-tight ${primary ? 'text-xl' : 'text-sm'} ${isDark ? 'text-white' : 'text-slate-900'}`}
+      >
+        {primary ? 'Choose a staging role' : 'Staging demo access'}
       </h2>
-      <p className={`mt-1 text-xs leading-relaxed ${isDark ? 'text-apg-silver' : 'text-slate-600'}`}>
-        One-click sign-in for seeded staging accounts. Available only on{' '}
-        <span className="font-medium">staging.awesomepg.in</span> — not production.
+      <p className={`mt-1 leading-relaxed ${primary ? 'text-sm' : 'text-xs'} ${isDark ? 'text-apg-silver' : 'text-slate-600'}`}>
+        {primary
+          ? 'Select a demo account to open the Admin Panel. No email or password on staging.'
+          : 'One-click sign-in for seeded staging accounts. Available only on'}{' '}
+        {!primary ? (
+          <>
+            <span className="font-medium">staging.awesomepg.in</span> — not production.
+          </>
+        ) : null}
       </p>
       <ul className="mt-3 flex flex-col gap-2">
         {roles.map((role) => (

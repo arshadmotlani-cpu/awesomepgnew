@@ -61,7 +61,7 @@ The seed creates two properties (`staging-pg-a`, `staging-pg-b`), occupied and v
 
 It does not copy production residents.
 
-Staging logins use `@staging.awesomepg.test` addresses. On **https://staging.awesomepg.in**, **Login** and **Admin sign-in** show **Staging demo access**: one-click sign-in for Owner / Super Admin, PG Manager, Receptionist / Staff, Resident A, and Resident B. Demo sessions use the normal auth stack and keep each role’s PG scope and permissions. This bypass is refused on `www.awesomepg.in` / `awesomepg.in` and on other non-staging deploys.
+Staging logins use `@staging.awesomepg.test` addresses. On **https://staging.awesomepg.in**, **Login** shows resident demo roles; **`/admin/login`** opens **Choose a staging role** first (staff email/password only via “Sign in with staff email and password”). **Staging demo access**: one-click sign-in for Owner / Super Admin, PG Manager, Receptionist / Staff, Resident A, and Resident B. Demo sessions use the normal auth stack and keep each role’s PG scope and permissions. This bypass is refused on `www.awesomepg.in` / `awesomepg.in` and on other non-staging deploys.
 
 Optional `STAGING_*_PASSWORD` values in gitignored `.env.staging.local` still work for manual sign-in. When passwords are omitted, seeded accounts accept demo sign-in only. Do not commit passwords.
 
