@@ -4,7 +4,7 @@ import { invalidateMemoryKey } from '@/src/lib/cache/readThrough';
 import { getRedisClient } from '@/src/lib/cache/client';
 import { invalidatePublicPgCache } from '@/src/lib/cache/invalidate';
 
-const PUBLIC_WEBSITE_PATHS = ['/', '/explore', '/facilities', '/services', '/about', '/contact', '/pgs', '/enquiry'];
+const PUBLIC_WEBSITE_PATHS = ['/', '/explore', '/facilities', '/services', '/about', '/contact', '/pgs', '/enquiry', '/content'];
 
 export async function revalidatePublishedWebsite(): Promise<void> {
   try {

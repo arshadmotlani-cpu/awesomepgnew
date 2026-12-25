@@ -52,6 +52,28 @@ test('website studio migration is additive and journaled after 0158', () => {
   assert.match(journal, /0159_website_studio/);
 });
 
+test('website pages sort order migration is additive and journaled after 0159', () => {
+  const sql = src('src/db/migrations/0160_website_pages_sort_order.sql');
+  assert.match(sql, /sort_order/);
+  assert.doesNotMatch(sql, /DROP TABLE website_pages/);
+  const journal = src('src/db/migrations/meta/_journal.json');
+  assert.match(journal, /0160_website_pages_sort_order/);
+});
+
+test('hidden public pages are blocked at the loader', () => {
+  assert.match(src('src/lib/website/loadPublicPage.ts'), /notFound/);
+  assert.match(src('src/lib/website/loadPublicPage.ts'), /navVisible/);
+});
+
+test('new CMS page slugs are validated and served under /content', () => {
+  const { isValidNewWebsitePageSlug, publicPathForWebsiteSlug } =
+    require('@/src/lib/website/types') as typeof import('@/src/lib/website/types');
+  assert.equal(isValidNewWebsitePageSlug('summer-promo'), true);
+  assert.equal(isValidNewWebsitePageSlug('admin'), false);
+  assert.equal(publicPathForWebsiteSlug('summer-promo'), '/content/summer-promo');
+  assert.match(src('app/(customer)/content/[slug]/page.tsx'), /loadPublicWebsitePage/);
+});
+
 test('published reader falls back without exposing draft APIs to the public site', () => {
   const reader = src('src/services/websiteStudio.ts');
   assert.match(reader, /getPublishedWebsiteSnapshot/);

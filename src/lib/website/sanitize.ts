@@ -156,3 +156,7 @@ export function sanitizeWebsitePageDocument(raw: unknown): WebsitePageDocument {
 export function pageDocumentHasContent(document: WebsitePageDocument | null | undefined): boolean {
   return Boolean(document?.sections?.length);
 }
+
+export function websitePageDocumentsEqual(a: WebsitePageDocument, b: WebsitePageDocument): boolean {
+  return JSON.stringify(a) === JSON.stringify(b);
+}

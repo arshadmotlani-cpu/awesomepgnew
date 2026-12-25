@@ -2,6 +2,8 @@ import { notFound } from 'next/navigation';
 import { PageHeader } from '@/src/components/admin/PageHeader';
 import { WebsiteStudioEditor } from '@/src/components/admin/website-studio/WebsiteStudioEditor';
 import { requireAdminSession } from '@/src/lib/auth/guards';
+import { toPgCardData } from '@/src/lib/website/pgCards';
+import { listPublicPgs } from '@/src/services/publicPgReadCache';
 import { getWebsiteStudioState } from '@/src/services/websiteStudio';
 
 export const dynamic = 'force-dynamic';
@@ -9,7 +11,8 @@ export const dynamic = 'force-dynamic';
 export default async function WebsiteStudioPage() {
   const session = await requireAdminSession('/admin/website');
   if (session.role !== 'super_admin' && session.role !== 'pg_manager') notFound();
-  const state = await getWebsiteStudioState();
+  const [state, pgsResult] = await Promise.all([getWebsiteStudioState(), listPublicPgs()]);
+  const pgs = pgsResult.ok ? pgsResult.data : [];
   const offerings =
     session.role === 'super_admin'
       ? state.offerings
@@ -28,6 +31,8 @@ export default async function WebsiteStudioPage() {
         nav={state.nav}
         offerings={offerings}
         announcements={state.announcements}
+        pgs={pgs}
+        featuredPgs={pgs.map(toPgCardData)}
       />
     </>
   );

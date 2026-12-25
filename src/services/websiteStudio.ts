@@ -22,6 +22,7 @@ import type {
   WebsitePageDocument,
   WebsitePageRecord,
 } from '@/src/lib/website/types';
+import { isValidNewWebsitePageSlug } from '@/src/lib/website/types';
 
 function toIso(value: Date | string | null | undefined): string | null {
   if (!value) return null;
@@ -83,6 +84,18 @@ function navFromRow(row: typeof websiteNavItems.$inferSelect): WebsiteNavItem {
   };
 }
 
+function defaultSortOrderForSlug(slug: string): number {
+  const known: Record<string, number> = {
+    home: 10,
+    explore: 20,
+    facilities: 30,
+    services: 40,
+    about: 50,
+    contact: 60,
+  };
+  return known[slug] ?? 100;
+}
+
 function announcementIsLive(item: WebsiteAnnouncement, now = new Date()): boolean {
   if (!item.enabled) return false;
   if (item.startsAt && new Date(item.startsAt) > now) return false;
@@ -142,13 +155,16 @@ export async function getPublishedWebsiteSnapshot(): Promise<PublishedWebsiteSna
 
 export async function getPublishedWebsitePage(slug: string): Promise<{
   title: string;
+  navVisible: boolean;
   document: WebsitePageDocument;
   snapshot: PublishedWebsiteSnapshot;
 }> {
   const snapshot = await getPublishedWebsiteSnapshot();
   const page = snapshot.pages[slug] ?? defaultPublishedSnapshot().pages[slug];
+  const navVisible = page?.navVisible ?? true;
   return {
     title: page?.title ?? slug,
+    navVisible,
     document: page?.document ?? { sections: [] },
     snapshot,
   };
@@ -170,13 +186,14 @@ export async function getWebsiteStudioState(): Promise<{
         slug: websitePages.slug,
         title: websitePages.title,
         navVisible: websitePages.navVisible,
+        sortOrder: websitePages.sortOrder,
         draftJson: websitePageRevisions.draftJson,
         publishedJson: websitePageRevisions.publishedJson,
         publishedAt: websitePageRevisions.publishedAt,
       })
       .from(websitePages)
       .leftJoin(websitePageRevisions, eq(websitePageRevisions.pageId, websitePages.id))
-      .orderBy(asc(websitePages.slug));
+      .orderBy(asc(websitePages.sortOrder), asc(websitePages.slug));
     const navRows = await db.select().from(websiteNavItems).orderBy(asc(websiteNavItems.sortOrder));
     const offeringRows = await db.select().from(websiteOfferings).orderBy(asc(websiteOfferings.sortOrder));
     const announcementRows = await db.select().from(websiteAnnouncements).orderBy(asc(websiteAnnouncements.updatedAt));
@@ -186,6 +203,7 @@ export async function getWebsiteStudioState(): Promise<{
       slug,
       title: DEFAULT_PAGE_DOCUMENTS[slug].title,
       navVisible: true,
+      sortOrder: defaultSortOrderForSlug(slug),
       draftJson: DEFAULT_PAGE_DOCUMENTS[slug].document,
       publishedJson: DEFAULT_PAGE_DOCUMENTS[slug].document,
       publishedAt: null,
@@ -193,11 +211,14 @@ export async function getWebsiteStudioState(): Promise<{
       const defaults = DEFAULT_PAGE_DOCUMENTS[row.slug]?.document ?? { sections: [] };
       const draft = sanitizeWebsitePageDocument(row.draftJson);
       const published = sanitizeWebsitePageDocument(row.publishedJson);
+      const sortOrder =
+        'sortOrder' in row && typeof row.sortOrder === 'number' ? row.sortOrder : defaultSortOrderForSlug(row.slug);
       return {
         id: row.id,
         slug: row.slug,
         title: row.title,
         navVisible: row.navVisible,
+        sortOrder,
         draft: pageDocumentHasContent(draft) ? draft : defaults,
         published: pageDocumentHasContent(published) ? published : defaults,
         publishedAt: toIso(row.publishedAt),
@@ -219,6 +240,7 @@ export async function getWebsiteStudioState(): Promise<{
         slug,
         title: page.title,
         navVisible: true,
+        sortOrder: defaultSortOrderForSlug(slug),
         draft: page.document,
         published: page.document,
         publishedAt: null,
@@ -387,6 +409,65 @@ export async function getDraftWebsitePage(slug: string): Promise<{
 
 export async function invalidateWebsiteCaches(): Promise<void> {
   await revalidatePublishedWebsite();
+}
+
+export async function updateWebsitePageMeta(input: {
+  slug: string;
+  title?: string;
+  navVisible?: boolean;
+  sortOrder?: number;
+}): Promise<void> {
+  const [page] = await db.select().from(websitePages).where(eq(websitePages.slug, input.slug)).limit(1);
+  if (!page) throw new Error('Unknown website page.');
+  const title = input.title?.trim();
+  await db
+    .update(websitePages)
+    .set({
+      title: title && title.length > 0 ? title : page.title,
+      navVisible: typeof input.navVisible === 'boolean' ? input.navVisible : page.navVisible,
+      sortOrder: typeof input.sortOrder === 'number' ? input.sortOrder : page.sortOrder,
+      updatedAt: new Date(),
+    })
+    .where(eq(websitePages.id, page.id));
+  await invalidateWebsiteCaches();
+}
+
+export async function createWebsitePage(input: {
+  slug: string;
+  title: string;
+  templateSlug?: string;
+  adminId: string;
+}): Promise<{ slug: string }> {
+  const slug = input.slug.trim().toLowerCase();
+  if (!isValidNewWebsitePageSlug(slug)) {
+    throw new Error('Slug must use lowercase letters, numbers, and hyphens only.');
+  }
+  const existing = await db.select({ id: websitePages.id }).from(websitePages).where(eq(websitePages.slug, slug)).limit(1);
+  if (existing.length) throw new Error('That page slug already exists.');
+  const templateKey = input.templateSlug ?? 'about';
+  const template =
+    DEFAULT_PAGE_DOCUMENTS[templateKey] ??
+    DEFAULT_PAGE_DOCUMENTS.about ??
+    Object.values(DEFAULT_PAGE_DOCUMENTS)[0];
+  const document = sanitizeWebsitePageDocument(template?.document ?? { sections: [] });
+  const [created] = await db
+    .insert(websitePages)
+    .values({
+      slug,
+      title: input.title.trim() || template?.title || slug,
+      navVisible: true,
+      sortOrder: defaultSortOrderForSlug(slug),
+    })
+    .returning({ id: websitePages.id });
+  if (!created) throw new Error('Could not create page.');
+  await db.insert(websitePageRevisions).values({
+    pageId: created.id,
+    draftJson: document,
+    publishedJson: document,
+    updatedBy: input.adminId,
+  });
+  await invalidateWebsiteCaches();
+  return { slug };
 }
 
 export function offeringsForPublicGrid(

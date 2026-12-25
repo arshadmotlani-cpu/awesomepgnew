@@ -36,6 +36,7 @@ export const websitePages = pgTable(
     slug: text('slug').notNull().unique(),
     title: text('title').notNull(),
     navVisible: boolean('nav_visible').notNull().default(true),
+    sortOrder: integer('sort_order').notNull().default(0),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },

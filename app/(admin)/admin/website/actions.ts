@@ -6,10 +6,12 @@ import { adminCanAccessPg } from '@/src/lib/auth/roles';
 import { uploadPublicFile } from '@/src/lib/storage/blob';
 import type { WebsiteAnnouncement, WebsiteBranding, WebsiteNavItem, WebsiteOffering } from '@/src/lib/website/types';
 import {
+  createWebsitePage,
   publishWebsitePage,
   saveWebsiteBranding,
   saveWebsiteNavItems,
   saveWebsitePageDraft,
+  updateWebsitePageMeta,
   upsertWebsiteAnnouncement,
   upsertWebsiteOffering,
 } from '@/src/services/websiteStudio';
@@ -99,6 +101,37 @@ export async function saveWebsiteAnnouncementAction(
     await upsertWebsiteAnnouncement(input);
     revalidateStudio();
     return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : String(err) };
+  }
+}
+
+export async function updateWebsitePageMetaAction(input: {
+  slug: string;
+  title?: string;
+  navVisible?: boolean;
+  sortOrder?: number;
+}): Promise<{ ok: boolean; error?: string }> {
+  try {
+    await requireSuperAdmin('/admin/website');
+    await updateWebsitePageMeta(input);
+    revalidateStudio();
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : String(err) };
+  }
+}
+
+export async function createWebsitePageAction(input: {
+  slug: string;
+  title: string;
+  templateSlug?: string;
+}): Promise<{ ok: boolean; slug?: string; error?: string }> {
+  try {
+    const session = await requireSuperAdmin('/admin/website');
+    const created = await createWebsitePage({ ...input, adminId: session.adminId });
+    revalidateStudio();
+    return { ok: true, slug: created.slug };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : String(err) };
   }

@@ -101,10 +101,43 @@ export type WebsitePageRecord = {
   slug: string;
   title: string;
   navVisible: boolean;
+  sortOrder: number;
   draft: WebsitePageDocument;
   published: WebsitePageDocument;
   publishedAt: string | null;
 };
+
+/** URL path segment for CMS-only pages (not wired to a static marketing route). */
+export function publicPathForWebsiteSlug(slug: string): string {
+  if (slug === 'home') return '/';
+  if ((WEBSITE_PAGE_SLUGS as readonly string[]).includes(slug)) return `/${slug}`;
+  return `/content/${slug}`;
+}
+
+const RESERVED_CONTENT_SLUGS = new Set([
+  'account',
+  'admin',
+  'api',
+  'booking',
+  'brand',
+  'content',
+  'dev',
+  'login',
+  'pay',
+  'pgs',
+  'profile',
+  'resident',
+  'reserve',
+  'software',
+]);
+
+export function isValidNewWebsitePageSlug(slug: string): boolean {
+  const normalized = slug.trim().toLowerCase();
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(normalized)) return false;
+  if (normalized.length < 2 || normalized.length > 48) return false;
+  if (RESERVED_CONTENT_SLUGS.has(normalized)) return false;
+  return true;
+}
 
 export type PublishedWebsiteSnapshot = {
   branding: WebsiteBranding;

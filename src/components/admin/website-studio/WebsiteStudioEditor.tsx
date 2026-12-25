@@ -12,14 +12,21 @@ import {
 import { SortableContext, arrayMove, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import {
+  createWebsitePageAction,
   publishWebsitePageAction,
   saveWebsiteAnnouncementAction,
   saveWebsiteBrandingAction,
   saveWebsiteDraftAction,
   saveWebsiteNavAction,
   saveWebsiteOfferingAction,
+  updateWebsitePageMetaAction,
   uploadWebsiteImageAction,
 } from '@/app/(admin)/admin/website/actions';
+import { WebsiteStudioCanvas } from '@/src/components/admin/website-studio/WebsiteStudioCanvas';
+import { WebsiteStudioOverview } from '@/src/components/admin/website-studio/WebsiteStudioOverview';
+import type { PgCardData } from '@/src/components/customer/PgCard';
+import type { CustomerPgListRow } from '@/src/db/queries/customer';
+import { useRouter } from 'next/navigation';
 import { newWebsiteSection, WEBSITE_SECTION_CATALOG } from '@/src/lib/website/sectionCatalog';
 import type {
   WebsiteAnnouncement,
@@ -40,6 +47,8 @@ type Props = {
   nav: WebsiteNavItem[];
   offerings: WebsiteOffering[];
   announcements: WebsiteAnnouncement[];
+  pgs: CustomerPgListRow[];
+  featuredPgs: PgCardData[];
 };
 
 function SortableSectionRow({
@@ -75,8 +84,15 @@ function str(value: unknown): string {
 }
 
 export function WebsiteStudioEditor(props: Props) {
+  const router = useRouter();
   const [pages, setPages] = useState(props.pages);
-  const [slug, setSlug] = useState(props.pages[0]?.slug ?? 'home');
+  const sortedPages = useMemo(
+    () => [...pages].sort((a, b) => a.sortOrder - b.sortOrder || a.slug.localeCompare(b.slug)),
+    [pages],
+  );
+  const [slug, setSlug] = useState(sortedPages[0]?.slug ?? 'home');
+  const [newPageSlug, setNewPageSlug] = useState('');
+  const [newPageTitle, setNewPageTitle] = useState('');
   const [branding, setBranding] = useState(props.branding);
   const [nav, setNav] = useState(props.nav);
   const [offerings, setOfferings] = useState(props.offerings);
@@ -122,8 +138,22 @@ export function WebsiteStudioEditor(props: Props) {
 
   const previewHref = useMemo(() => `/admin/website/preview?page=${encodeURIComponent(slug)}&device=${device}`, [slug, device]);
 
+  const studioOfferings = props.canPublish ? offerings.filter((item) => item.enabled) : offerings;
+
   return (
     <div className="flex min-h-[70vh] flex-col gap-3">
+      <WebsiteStudioOverview
+        pages={pages}
+        canPublish={props.canPublish}
+        selectedSlug={slug}
+        onSelectSlug={(next) => {
+          setSlug(next);
+          const picked = pages.find((item) => item.slug === next);
+          setSelectedId(picked?.draft.sections[0]?.id ?? null);
+          setHistory([]);
+          setFuture([]);
+        }}
+      />
       <div className="flex flex-wrap items-center gap-2 rounded-xl border border-white/10 bg-[#1A1F27] p-3">
         <button
           type="button"
@@ -204,7 +234,7 @@ export function WebsiteStudioEditor(props: Props) {
       <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 xl:grid-cols-[240px_minmax(0,1fr)_280px]">
         <aside className="space-y-3 rounded-xl border border-white/10 bg-[#1A1F27] p-3">
           <p className="text-xs font-semibold uppercase tracking-wider text-apg-orange">Pages</p>
-          {pages.map((item) => (
+          {sortedPages.map((item) => (
             <button
               key={item.slug}
               type="button"
@@ -219,6 +249,99 @@ export function WebsiteStudioEditor(props: Props) {
               {item.title}
             </button>
           ))}
+          {props.canPublish && page ? (
+            <div className="space-y-2 border-t border-white/10 pt-2 text-xs">
+              <label className="block text-apg-silver">
+                Page title
+                <input
+                  className="mt-1 w-full rounded border border-white/10 bg-[#0F1419] px-2 py-1 text-white"
+                  value={page.title}
+                  onChange={(event) =>
+                    setPages(pages.map((row) => (row.slug === page.slug ? { ...row, title: event.target.value } : row)))
+                  }
+                />
+              </label>
+              <label className="flex items-center gap-2 text-apg-silver">
+                <input
+                  type="checkbox"
+                  checked={page.navVisible}
+                  onChange={(event) =>
+                    setPages(pages.map((row) => (row.slug === page.slug ? { ...row, navVisible: event.target.checked } : row)))
+                  }
+                />
+                Show on public site
+              </label>
+              <label className="block text-apg-silver">
+                Sort order
+                <input
+                  type="number"
+                  className="mt-1 w-full rounded border border-white/10 bg-[#0F1419] px-2 py-1 text-white"
+                  value={page.sortOrder}
+                  onChange={(event) =>
+                    setPages(
+                      pages.map((row) =>
+                        row.slug === page.slug ? { ...row, sortOrder: Number(event.target.value) || 0 } : row,
+                      ),
+                    )
+                  }
+                />
+              </label>
+              <button
+                type="button"
+                className="rounded border border-white/10 px-2 py-1 text-white"
+                onClick={async () => {
+                  const result = await updateWebsitePageMetaAction({
+                    slug: page.slug,
+                    title: page.title,
+                    navVisible: page.navVisible,
+                    sortOrder: page.sortOrder,
+                  });
+                  setError(result.error ?? null);
+                  setMessage(result.ok ? 'Page settings saved.' : null);
+                }}
+              >
+                Save page settings
+              </button>
+            </div>
+          ) : null}
+          {props.canPublish ? (
+            <div className="space-y-1 border-t border-white/10 pt-2 text-xs">
+              <p className="font-medium text-white">New page</p>
+              <input
+                placeholder="slug"
+                className="w-full rounded border border-white/10 bg-[#0F1419] px-2 py-1 text-white"
+                value={newPageSlug}
+                onChange={(e) => setNewPageSlug(e.target.value)}
+              />
+              <input
+                placeholder="Title"
+                className="w-full rounded border border-white/10 bg-[#0F1419] px-2 py-1 text-white"
+                value={newPageTitle}
+                onChange={(e) => setNewPageTitle(e.target.value)}
+              />
+              <button
+                type="button"
+                className="text-apg-cyan"
+                onClick={async () => {
+                  const result = await createWebsitePageAction({
+                    slug: newPageSlug,
+                    title: newPageTitle,
+                    templateSlug: 'about',
+                  });
+                  setError(result.error ?? null);
+                  if (result.ok && result.slug) {
+                    setMessage('Page created. Open it at /content/' + result.slug);
+                    setNewPageSlug('');
+                    setNewPageTitle('');
+                    router.refresh();
+                    setSlug(result.slug);
+                  }
+                }}
+              >
+                Create CMS page
+              </button>
+            </div>
+          ) : null}
           {props.canPublish ? (
             <>
               <p className="pt-2 text-xs font-semibold uppercase tracking-wider text-apg-orange">Add section</p>
@@ -255,31 +378,17 @@ export function WebsiteStudioEditor(props: Props) {
           </DndContext>
         </aside>
 
-        <div className="overflow-auto rounded-xl border border-white/10 bg-[#0F1419] p-4">
-          <div className="mx-auto overflow-hidden rounded-2xl border border-white/10 bg-apg-charcoal" style={{ width: canvasWidth, maxWidth: '100%' }}>
-            <div className="border-b border-white/10 px-4 py-3 text-xs text-apg-silver">Draft canvas · {page?.title}</div>
-            <div className="space-y-4 p-4">
-              {document.sections.map((section) => (
-                <button
-                  key={section.id}
-                  type="button"
-                  onClick={() => setSelectedId(section.id)}
-                  className={`block w-full rounded-xl border p-4 text-left ${
-                    selected?.id === section.id ? 'border-apg-orange' : 'border-white/10'
-                  } ${section.visible ? '' : 'opacity-40'}`}
-                >
-                  <p className="text-[10px] uppercase tracking-wider text-apg-orange">{section.type}</p>
-                  <p className="mt-1 text-sm font-semibold text-white">
-                    {str(section.props.heading) || str(section.props.headingAccent) || section.type}
-                  </p>
-                  <p className="mt-1 text-xs text-apg-silver">
-                    {str(section.props.subheading) || str(section.props.body) || 'Live operational data renders on preview and the public site.'}
-                  </p>
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
+        <WebsiteStudioCanvas
+          document={document}
+          branding={branding}
+          offerings={studioOfferings}
+          announcements={announcements}
+          nav={nav}
+          pgs={props.pgs}
+          featuredPgs={props.featuredPgs}
+          deviceWidth={canvasWidth}
+          pageTitle={page?.title ?? slug}
+        />
 
         <aside className="space-y-4 rounded-xl border border-white/10 bg-[#1A1F27] p-3">
           <p className="text-xs font-semibold uppercase tracking-wider text-apg-orange">Properties</p>
@@ -336,7 +445,15 @@ export function WebsiteStudioEditor(props: Props) {
           {props.canPublish ? (
             <div className="space-y-2 border-t border-white/10 pt-3 text-xs">
               <p className="font-semibold text-white">Branding</p>
-              {(['primaryColor', 'accentColor', 'surfaceColor', 'textColor', 'siteWhatsapp', 'sitePhone', 'siteEmail'] as const).map((key) => (
+              <label className="block text-apg-silver">
+                logoUrl
+                <input
+                  className="mt-1 w-full rounded-lg border border-white/10 bg-[#0F1419] px-2 py-1.5 text-white"
+                  value={branding.logoUrl ?? ''}
+                  onChange={(event) => setBranding({ ...branding, logoUrl: event.target.value || null })}
+                />
+              </label>
+              {(['fontHeading', 'fontBody', 'primaryColor', 'accentColor', 'surfaceColor', 'textColor', 'siteWhatsapp', 'sitePhone', 'siteEmail'] as const).map((key) => (
                 <label key={key} className="block text-apg-silver">
                   {key}
                   <input
@@ -363,24 +480,41 @@ export function WebsiteStudioEditor(props: Props) {
           {props.canPublish ? (
             <div className="space-y-2 border-t border-white/10 pt-3 text-xs">
               <p className="font-semibold text-white">Navigation</p>
-              {nav.map((item, index) => (
-                <div key={item.id} className="grid grid-cols-2 gap-1">
-                  <input
-                    className="rounded border border-white/10 bg-[#0F1419] px-2 py-1 text-white"
-                    value={item.label}
-                    onChange={(event) =>
-                      setNav(nav.map((row, i) => (i === index ? { ...row, label: event.target.value } : row)))
-                    }
-                  />
-                  <input
-                    className="rounded border border-white/10 bg-[#0F1419] px-2 py-1 text-white"
-                    value={item.href}
-                    onChange={(event) =>
-                      setNav(nav.map((row, i) => (i === index ? { ...row, href: event.target.value } : row)))
-                    }
-                  />
-                </div>
-              ))}
+              {[...nav]
+                .sort((a, b) => a.sortOrder - b.sortOrder)
+                .map((item) => {
+                  const index = nav.findIndex((row) => row.id === item.id);
+                  return (
+                    <div key={item.id} className="rounded border border-white/10 p-2">
+                      <label className="mb-1 flex items-center gap-2 text-apg-silver">
+                        <input
+                          type="checkbox"
+                          checked={item.enabled}
+                          onChange={(event) =>
+                            setNav(nav.map((row, i) => (i === index ? { ...row, enabled: event.target.checked } : row)))
+                          }
+                        />
+                        Enabled
+                      </label>
+                      <div className="grid grid-cols-2 gap-1">
+                        <input
+                          className="rounded border border-white/10 bg-[#0F1419] px-2 py-1 text-white"
+                          value={item.label}
+                          onChange={(event) =>
+                            setNav(nav.map((row, i) => (i === index ? { ...row, label: event.target.value } : row)))
+                          }
+                        />
+                        <input
+                          className="rounded border border-white/10 bg-[#0F1419] px-2 py-1 text-white"
+                          value={item.href}
+                          onChange={(event) =>
+                            setNav(nav.map((row, i) => (i === index ? { ...row, href: event.target.value } : row)))
+                          }
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
               <button
                 type="button"
                 className="rounded-lg border border-white/10 px-3 py-1.5 text-white"
@@ -431,9 +565,49 @@ export function WebsiteStudioEditor(props: Props) {
           {props.canPublish ? (
             <div className="space-y-2 border-t border-white/10 pt-3 text-xs">
               <p className="font-semibold text-white">Announcements</p>
-              {announcements.map((item) => (
-                <div key={item.id} className="rounded-lg border border-white/10 p-2 text-apg-silver">
-                  {item.title}
+              {announcements.map((item, index) => (
+                <div key={item.id} className="space-y-1 rounded-lg border border-white/10 p-2">
+                  <input
+                    className="w-full rounded border border-white/10 bg-[#0F1419] px-2 py-1 text-white"
+                    value={item.title}
+                    onChange={(event) =>
+                      setAnnouncements(
+                        announcements.map((row, i) => (i === index ? { ...row, title: event.target.value } : row)),
+                      )
+                    }
+                  />
+                  <textarea
+                    className="w-full rounded border border-white/10 bg-[#0F1419] px-2 py-1 text-white"
+                    value={item.body}
+                    onChange={(event) =>
+                      setAnnouncements(
+                        announcements.map((row, i) => (i === index ? { ...row, body: event.target.value } : row)),
+                      )
+                    }
+                  />
+                  <label className="flex items-center gap-2 text-apg-silver">
+                    <input
+                      type="checkbox"
+                      checked={item.enabled}
+                      onChange={(event) =>
+                        setAnnouncements(
+                          announcements.map((row, i) => (i === index ? { ...row, enabled: event.target.checked } : row)),
+                        )
+                      }
+                    />
+                    Enabled
+                  </label>
+                  <button
+                    type="button"
+                    className="text-apg-cyan"
+                    onClick={async () => {
+                      const result = await saveWebsiteAnnouncementAction(item);
+                      setError(result.error ?? null);
+                      setMessage(result.ok ? 'Announcement saved.' : null);
+                    }}
+                  >
+                    Save announcement
+                  </button>
                 </div>
               ))}
               <button
@@ -449,7 +623,10 @@ export function WebsiteStudioEditor(props: Props) {
                     endsAt: null,
                   });
                   setError(result.error ?? null);
-                  setMessage(result.ok ? 'Announcement added. Refresh to edit it.' : null);
+                  if (result.ok) {
+                    setMessage('Announcement added.');
+                    router.refresh();
+                  }
                 }}
               >
                 Add announcement

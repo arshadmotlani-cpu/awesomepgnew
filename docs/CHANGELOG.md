@@ -5,6 +5,15 @@
 
 ---
 
+## 2026-12-25 (Awesome PG: Website Studio Batch 2 and admin staging demo)
+
+### Workflow
+- Admin sign-in on https://staging.awesomepg.in prioritizes **Choose a staging role** (no password on the default screen); staff credentials remain via manual link. Preview URLs without the staging host show a hint to use staging.awesomepg.in.
+- Website Studio adds **overview** (publish status per page), **page settings** (title, sort order, hide from public), **create CMS pages** at `/content/[slug]`, live **draft canvas** (`WebsitePageRenderer`), logo/fonts branding, navigation enable toggles, and editable announcements.
+- Public routes call `notFound()` when a page is marked hidden (`nav_visible`). Migration `0160_website_pages_sort_order` adds list ordering. Staging only; production `main` unchanged.
+
+---
+
 ## 2026-12-25 (Awesome PG: staging one-click demo sign-in)
 
 ### Workflow
@@ -572,17 +581,24 @@ See [[AWESOME_PG_MASTER_DOCUMENTATION]] for Phase 1–5.5 baseline (schema, bill
 [[CURRENT_STATE]] · [[BUGS]] · [[DECISIONS]] · [[AI_CONTEXT]]
 
 <!-- DOC_SYNC_PENDING_START -->
-### Pending pre-commit sync · 2026-12-25 08:33:21 UTC
+### Pending pre-commit sync · 2026-12-25 08:42:14 UTC
 
-**Areas touched:** [[ROUTES]]
+**Areas touched:** [[ROUTES]], [[DATABASE]]
 
 **Docs flagged for review:**
 - `CHANGELOG.md` — review for accuracy
+- `DATABASE.md` — review for accuracy
 - `ROUTES.md` — review for accuracy
 - `SYSTEM/CURRENT_STATE.md` — review for accuracy
 
-**Staged code files (1):**
+**Staged code files (7):**
+- `app/(admin)/admin/website/actions.ts`
+- `app/(admin)/admin/website/page.tsx`
+- `app/(customer)/content/[slug]/page.tsx`
 - `app/admin/login/page.tsx`
+- `src/db/migrations/0160_website_pages_sort_order.sql`
+- `src/db/migrations/meta/_journal.json`
+- `src/db/schema/websiteStudio.ts`
 
 **Changed:**
 - _(auto)_ Pre-commit doc sync — expand FEATURES/WORKFLOWS/DATABASE sections if behavior changed

@@ -9,6 +9,8 @@ import {
   demoRolesForSurface,
   pgStagingDemoAccessEnabledForRequest,
 } from '@/src/lib/auth/pgStagingDemoAccess';
+import { isAwesomePgProductionHost } from '@/src/lib/url';
+import { headers } from 'next/headers';
 
 export const metadata = {
   title: 'Sign in',
@@ -26,6 +28,11 @@ export default async function AdminLoginPage({
   const recovery = getAdminRecoveryConfig();
   const sp = await searchParams;
   const stagingDemoEnabled = await pgStagingDemoAccessEnabledForRequest();
+  const h = await headers();
+  const hostname =
+    h.get('x-forwarded-host')?.split(',')[0]?.trim() ?? h.get('host')?.split(':')[0]?.trim() ?? '';
+  const showStagingHostHint =
+    !stagingDemoEnabled && hostname.length > 0 && !isAwesomePgProductionHost(hostname);
   const demoRoles = demoRolesForSurface('admin').map((role) => ({
     id: role.id,
     label: role.label,
@@ -38,6 +45,13 @@ export default async function AdminLoginPage({
     <AdminLoginShell>
       <Suspense fallback={<p className="text-sm text-zinc-500">Loading…</p>}>
         <div className="mx-auto w-full max-w-md">
+          {showStagingHostHint ? (
+            <p className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-950">
+              One-click staging demo roles are only on{' '}
+              <span className="font-semibold">staging.awesomepg.in</span>. Use staff credentials here, or open the staging
+              URL.
+            </p>
+          ) : null}
           {stagingDemoEnabled && !manualStaffLogin ? (
             <>
               <StagingDemoAccessPanel

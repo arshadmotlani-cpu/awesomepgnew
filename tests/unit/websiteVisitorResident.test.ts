@@ -58,6 +58,10 @@ test('website studio is admin-only and publishes separately from draft save', ()
   assert.match(studio, /@dnd-kit/);
   assert.match(studio, /Save draft/);
   assert.match(studio, /Publish/);
+  assert.match(src('src/components/admin/website-studio/WebsiteStudioOverview.tsx'), /Website overview/);
+  assert.match(src('src/components/admin/website-studio/WebsiteStudioCanvas.tsx'), /WebsitePageRenderer/);
+  assert.match(studio, /updateWebsitePageMetaAction/);
+  assert.match(studio, /createWebsitePageAction/);
   const preview = src('app/(admin)/admin/website/preview/page.tsx');
   assert.match(preview, /getDraftWebsitePage/);
 });
