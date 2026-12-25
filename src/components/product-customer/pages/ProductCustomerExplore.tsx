@@ -69,7 +69,7 @@ export function ProductCustomerExplore({ properties }: Props) {
       {properties.length === 0 ? (
         <ProductEmptyState
           title="No properties yet"
-          description="Check back after the owner creates and activates a property in Setup."
+          description="Check back after the owner publishes a property from Setup."
         />
       ) : filtered.length === 0 ? (
         <ProductEmptyState

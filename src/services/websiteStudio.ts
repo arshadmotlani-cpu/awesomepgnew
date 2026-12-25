@@ -107,8 +107,15 @@ function announcementIsLive(item: WebsiteAnnouncement, now = new Date()): boolea
   return true;
 }
 
+async function websiteSnapshotFallback(): Promise<PublishedWebsiteSnapshot> {
+  if (await isNewProductStagingForRequest()) {
+    return emptyProductPublishedSnapshot();
+  }
+  return defaultPublishedSnapshot();
+}
+
 async function readSnapshotFromDb(): Promise<PublishedWebsiteSnapshot> {
-  const fallback = defaultPublishedSnapshot();
+  const fallback = await websiteSnapshotFallback();
   const [brandingRow] = await db.select().from(websiteBranding).where(eq(websiteBranding.id, 'default')).limit(1);
   const pages = await db
     .select({
@@ -127,11 +134,14 @@ async function readSnapshotFromDb(): Promise<PublishedWebsiteSnapshot> {
   const snapshotPages: PublishedWebsiteSnapshot['pages'] = { ...fallback.pages };
   for (const page of pages) {
     const published = sanitizeWebsitePageDocument(page.publishedJson);
-    const defaults = DEFAULT_PAGE_DOCUMENTS[page.slug];
+    const defaults =
+      fallback.pages[page.slug] ?? DEFAULT_PAGE_DOCUMENTS[page.slug];
     snapshotPages[page.slug] = {
       title: page.title || defaults?.title || page.slug,
       navVisible: page.navVisible,
-      document: pageDocumentHasContent(published) ? published : defaults?.document ?? fallback.pages[page.slug]?.document ?? { sections: [] },
+      document: pageDocumentHasContent(published)
+        ? published
+        : defaults?.document ?? fallback.pages[page.slug]?.document ?? { sections: [] },
     };
   }
 
@@ -189,7 +199,7 @@ export async function getWebsiteStudioState(): Promise<{
   offerings: WebsiteOffering[];
   announcements: WebsiteAnnouncement[];
 }> {
-  const fallback = defaultPublishedSnapshot();
+  const fallback = await websiteSnapshotFallback();
   try {
     const [brandingRow] = await db.select().from(websiteBranding).where(eq(websiteBranding.id, 'default')).limit(1);
     const pageRows = await db
@@ -210,17 +220,38 @@ export async function getWebsiteStudioState(): Promise<{
     const offeringRows = await db.select().from(websiteOfferings).orderBy(asc(websiteOfferings.sortOrder));
     const announcementRows = await db.select().from(websiteAnnouncements).orderBy(asc(websiteAnnouncements.updatedAt));
 
-    const pages: WebsitePageRecord[] = (pageRows.length ? pageRows : Object.keys(DEFAULT_PAGE_DOCUMENTS).map((slug) => ({
-      id: slug,
-      slug,
-      title: DEFAULT_PAGE_DOCUMENTS[slug].title,
-      navVisible: true,
-      sortOrder: defaultSortOrderForSlug(slug),
-      draftJson: DEFAULT_PAGE_DOCUMENTS[slug].document,
-      publishedJson: DEFAULT_PAGE_DOCUMENTS[slug].document,
-      publishedAt: null,
-    }))).map((row) => {
-      const defaults = DEFAULT_PAGE_DOCUMENTS[row.slug]?.document ?? { sections: [] };
+    const defaultPageSource =
+      pageRows.length > 0
+        ? null
+        : await isNewProductStagingForRequest()
+          ? Object.entries(
+              (await websiteSnapshotFallback()).pages,
+            ).map(([slug, page]) => ({
+              id: slug,
+              slug,
+              title: page.title,
+              navVisible: page.navVisible,
+              sortOrder: defaultSortOrderForSlug(slug),
+              draftJson: page.document,
+              publishedJson: page.document,
+              publishedAt: null,
+            }))
+          : Object.keys(DEFAULT_PAGE_DOCUMENTS).map((slug) => ({
+              id: slug,
+              slug,
+              title: DEFAULT_PAGE_DOCUMENTS[slug].title,
+              navVisible: true,
+              sortOrder: defaultSortOrderForSlug(slug),
+              draftJson: DEFAULT_PAGE_DOCUMENTS[slug].document,
+              publishedJson: DEFAULT_PAGE_DOCUMENTS[slug].document,
+              publishedAt: null,
+            }));
+
+    const pages: WebsitePageRecord[] = (pageRows.length ? pageRows : defaultPageSource ?? []).map((row) => {
+      const defaults =
+        fallback.pages[row.slug]?.document ??
+        DEFAULT_PAGE_DOCUMENTS[row.slug]?.document ??
+        { sections: [] };
       const draft = sanitizeWebsitePageDocument(row.draftJson);
       const published = sanitizeWebsitePageDocument(row.publishedJson);
       const sortOrder =
@@ -247,11 +278,11 @@ export async function getWebsiteStudioState(): Promise<{
   } catch {
     return {
       branding: fallback.branding,
-      pages: Object.entries(DEFAULT_PAGE_DOCUMENTS).map(([slug, page]) => ({
+      pages: Object.entries(fallback.pages).map(([slug, page]) => ({
         id: slug,
         slug,
         title: page.title,
-        navVisible: true,
+        navVisible: page.navVisible,
         sortOrder: defaultSortOrderForSlug(slug),
         draft: page.document,
         published: page.document,

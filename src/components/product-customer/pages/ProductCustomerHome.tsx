@@ -87,7 +87,7 @@ export async function ProductCustomerHome({ ctx }: Props) {
         {ctx.properties.length === 0 ? (
           <ProductEmptyState
             title="No properties listed yet"
-            description="When the owner publishes properties, they will show up here and on Explore."
+            description="Properties appear here and on Explore only after the owner publishes them in Setup."
           />
         ) : (
           <ul className="grid gap-3 sm:grid-cols-2">

@@ -5,7 +5,7 @@ import { slugify } from '@/src/lib/slug';
 import { adminCanAccessPg } from '@/src/lib/auth/roles';
 import type { AdminSession } from '@/src/lib/auth/session';
 
-import type { MonthlyDepositPolicy } from '@/src/db/schema/enums';
+import type { MonthlyDepositPolicy, PgPublicListingStatus } from '@/src/db/schema/enums';
 
 export type PgFormInput = {
   name: string;
@@ -27,6 +27,7 @@ export type PgFormInput = {
   images: string[];
   videos: string[];
   isActive: boolean;
+  publicListingStatus?: PgPublicListingStatus;
 };
 
 function parseOptionalCoord(value: string | undefined): string | null {
@@ -75,6 +76,7 @@ export async function createPg(session: AdminSession, input: PgFormInput) {
       images: input.images.filter(Boolean),
       videos: input.videos.filter(Boolean),
       isActive: input.isActive,
+      publicListingStatus: input.publicListingStatus ?? 'published',
       monthlyDepositPolicy: input.monthlyDepositPolicy ?? 'one_month',
     })
     .returning({ id: pgs.id });

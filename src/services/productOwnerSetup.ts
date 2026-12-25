@@ -1,8 +1,9 @@
 import 'server-only';
 
-import { asc, eq, isNull } from 'drizzle-orm';
+import { asc, count, eq, isNull } from 'drizzle-orm';
 import { db } from '@/src/db/client';
-import { pgs } from '@/src/db/schema';
+import { pgs, websiteOfferings } from '@/src/db/schema';
+import type { PgPublicListingStatus } from '@/src/db/schema/enums';
 import type { WebsiteBranding } from '@/src/lib/website/types';
 import { createPg, type PgFormInput } from '@/src/services/pgAdmin';
 import type { AdminSession } from '@/src/lib/auth/session';
@@ -22,6 +23,7 @@ export type OwnerPropertySummary = {
   slug: string;
   city: string;
   isActive: boolean;
+  publicListingStatus: PgPublicListingStatus;
 };
 
 export function computeSetupProgress(input: {
@@ -59,12 +61,14 @@ export async function loadOwnerSetupState(session: AdminSession): Promise<{
       slug: pgs.slug,
       city: pgs.city,
       isActive: pgs.isActive,
+      publicListingStatus: pgs.publicListingStatus,
     })
     .from(pgs)
     .where(isNull(pgs.archivedAt))
     .orderBy(asc(pgs.name));
 
-  const offeringCount = snapshot.offerings.filter((o) => o.enabled).length;
+  const [offeringCountRow] = await db.select({ n: count() }).from(websiteOfferings);
+  const offeringCount = Number(offeringCountRow?.n ?? 0);
   return {
     branding: snapshot.branding,
     properties: propertyRows,
@@ -100,6 +104,7 @@ export async function createOwnerProperty(
     images: [],
     videos: [],
     isActive: true,
+    publicListingStatus: 'draft',
   };
   const id = await createPg(session, form);
   const [row] = await db

@@ -6,6 +6,7 @@ import {
   createProductPropertyAction,
   saveProductBrandingAction,
   saveProductOfferingAction,
+  setProductPropertyListingStatusAction,
 } from '@/app/(admin)/admin/setup/actions';
 import type { OwnerPropertySummary } from '@/src/services/productOwnerSetup';
 import type { WebsiteBranding } from '@/src/lib/website/types';
@@ -131,13 +132,73 @@ export function ProductOwnerSetupWizard({ branding: initialBranding, properties 
       <section className="rounded-2xl border border-[var(--po-border)] bg-[var(--po-surface)] p-5 shadow-sm">
         <h3 className="text-base font-semibold">2 · First property</h3>
         <p className="mt-1 text-sm text-[var(--po-muted)]">
-          Creates a real listing row — no rooms or beds yet. Explore shows active properties only.
+          Saves as a draft — not visible on Explore until you publish. No rooms or beds yet.
         </p>
         {properties.length > 0 ? (
           <ul className="mt-4 space-y-2 text-sm">
             {properties.map((p) => (
-              <li key={p.id} className="rounded-lg border border-[var(--po-border)] px-3 py-2">
-                {p.name} · {p.city}
+              <li
+                key={p.id}
+                className="flex flex-col gap-2 rounded-lg border border-[var(--po-border)] px-3 py-2 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div>
+                  <p className="font-medium">
+                    {p.name} · {p.city}
+                  </p>
+                  <p className="text-xs text-[var(--po-muted)]">
+                    Public listing: {p.publicListingStatus}
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {p.publicListingStatus !== 'published' ? (
+                    <button
+                      type="button"
+                      disabled={pending}
+                      className="rounded-lg bg-[var(--po-accent)] px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-60"
+                      onClick={() => {
+                        setMessage(null);
+                        setError(null);
+                        startTransition(async () => {
+                          const res = await setProductPropertyListingStatusAction({
+                            pgId: p.id,
+                            status: 'published',
+                          });
+                          if (!res.ok) setError(res.error ?? 'Could not publish');
+                          else {
+                            setMessage('Property published on Explore.');
+                            router.refresh();
+                          }
+                        });
+                      }}
+                    >
+                      Publish
+                    </button>
+                  ) : null}
+                  {p.publicListingStatus === 'published' ? (
+                    <button
+                      type="button"
+                      disabled={pending}
+                      className="rounded-lg border border-[var(--po-border)] px-3 py-1.5 text-xs font-semibold disabled:opacity-60"
+                      onClick={() => {
+                        setMessage(null);
+                        setError(null);
+                        startTransition(async () => {
+                          const res = await setProductPropertyListingStatusAction({
+                            pgId: p.id,
+                            status: 'unpublished',
+                          });
+                          if (!res.ok) setError(res.error ?? 'Could not unpublish');
+                          else {
+                            setMessage('Property removed from Explore.');
+                            router.refresh();
+                          }
+                        });
+                      }}
+                    >
+                      Unpublish
+                    </button>
+                  ) : null}
+                </div>
               </li>
             ))}
           </ul>

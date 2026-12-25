@@ -1,8 +1,9 @@
 import 'server-only';
 
-import { and, asc, eq, isNull } from 'drizzle-orm';
+import { and, asc, isNull } from 'drizzle-orm';
 import { db } from '@/src/db/client';
 import { pgs } from '@/src/db/schema';
+import { publicPgListingWhere } from '@/src/lib/pg/publicListing';
 import { getPublishedWebsiteSnapshot } from '@/src/services/websiteStudio';
 import type { WebsiteBranding, WebsiteOffering } from '@/src/lib/website/types';
 
@@ -39,7 +40,7 @@ export async function loadProductCustomerContext(): Promise<ProductCustomerConte
       genderPolicy: pgs.genderPolicy,
     })
     .from(pgs)
-    .where(and(eq(pgs.isActive, true), isNull(pgs.archivedAt)))
+    .where(and(publicPgListingWhere(), isNull(pgs.archivedAt)))
     .orderBy(asc(pgs.displayOrder), asc(pgs.name));
 
   const properties: ProductExploreProperty[] = propertyRows.map((row) => ({
