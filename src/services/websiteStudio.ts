@@ -392,26 +392,7 @@ export async function invalidateWebsiteCaches(): Promise<void> {
 export function offeringsForPublicGrid(
   offerings: WebsiteOffering[],
   category: 'facility' | 'service',
-  liveAmenityKeys?: Set<string>,
 ): WebsiteOffering[] {
-  return offerings
-    .filter((item) => item.enabled && (item.category === category || item.category === 'custom'))
-    .filter((item) => {
-      if (!liveAmenityKeys || !item.amenityKey) return true;
-      if (item.comingSoon) return true;
-      return liveAmenityKeys.has(item.amenityKey) || category === 'service';
-    });
+  return offerings.filter((item) => item.enabled && (item.category === category || item.category === 'custom'));
 }
 
-export function liveAmenityKeysFromPgs(
-  pgs: Array<{ amenities?: Record<string, unknown> | null }>,
-): Set<string> {
-  const keys = new Set<string>();
-  for (const pg of pgs) {
-    const amenities = pg.amenities ?? {};
-    for (const [key, value] of Object.entries(amenities)) {
-      if (value === true) keys.add(key);
-    }
-  }
-  return keys;
-}

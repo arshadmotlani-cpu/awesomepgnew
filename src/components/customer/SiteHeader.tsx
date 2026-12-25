@@ -40,15 +40,15 @@ export async function SiteHeader({ theme = 'dark' }: { theme?: 'dark' | 'light' 
         <nav
           className={
             light
-              ? 'flex items-center gap-0.5 text-sm font-medium text-slate-600'
-              : 'flex items-center gap-0.5 text-sm font-medium text-apg-silver'
+              ? 'flex flex-wrap items-center justify-end gap-0.5 text-sm font-medium text-slate-600'
+              : 'flex flex-wrap items-center justify-end gap-0.5 text-sm font-medium text-apg-silver'
           }
         >
-          {items.map((item, index) => (
+          {items.map((item) => (
             <Link
               key={item.id}
               href={item.href}
-              className={`${linkClass} ${index > 1 ? 'hidden sm:inline' : ''} ${resident ? 'hidden md:inline' : ''}`}
+              className={`${linkClass} ${resident ? 'hidden md:inline' : ''}`}
             >
               {item.label}
             </Link>

@@ -24,6 +24,9 @@ test('visitor IA pages read published website content and live PG listings', () 
   const renderer = src('src/components/customer/website/WebsitePageRenderer.tsx');
   assert.match(renderer, /featuredPgs/);
   assert.match(renderer, /offeringsForPublicGrid/);
+  const studio = src('src/services/websiteStudio.ts');
+  assert.match(studio, /item.enabled && \(item.category === category \|\| item.category === 'custom'\)/);
+  assert.doesNotMatch(studio, /liveAmenityKeys.has/);
 });
 
 test('PG host no longer 404s the public /services page', () => {

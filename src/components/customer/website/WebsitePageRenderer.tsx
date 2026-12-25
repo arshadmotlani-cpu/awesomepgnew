@@ -4,7 +4,7 @@ import { LiveAvailabilityStrip } from '@/src/components/customer/marketing/LiveA
 import { PgCard, type PgCardData } from '@/src/components/customer/PgCard';
 import { AwesomePgLogo } from '@/src/components/brand/AwesomePgLogo';
 import { pgWhatsAppUrl } from '@/src/lib/siteContact';
-import { liveAmenityKeysFromPgs, offeringsForPublicGrid } from '@/src/services/websiteStudio';
+import { offeringsForPublicGrid } from '@/src/services/websiteStudio';
 import type {
   PublishedWebsiteSnapshot,
   WebsitePageDocument,
@@ -51,7 +51,6 @@ export function WebsitePageRenderer({
 }: Props) {
   const availableBeds = pgs.reduce((n, pg) => n + pg.availableBeds, 0);
   const totalBeds = pgs.reduce((n, pg) => n + pg.totalBeds, 0);
-  const liveKeys = liveAmenityKeysFromPgs(pgs);
   const announcements = snapshot.announcements.filter(
     (item) => item.audience === 'all' || item.audience === audience,
   );
@@ -153,7 +152,6 @@ export function WebsitePageRenderer({
                     {offeringsForPublicGrid(
                       snapshot.offerings,
                       section.type === 'services_grid' ? 'service' : 'facility',
-                      liveKeys,
                     ).map((item) => (
                       <article key={item.id} className="rounded-2xl border border-white/10 bg-white/[0.04] p-6 text-left">
                         <div className="flex items-start justify-between gap-2">
