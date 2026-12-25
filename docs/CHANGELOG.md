@@ -572,20 +572,16 @@ See [[AWESOME_PG_MASTER_DOCUMENTATION]] for Phase 1–5.5 baseline (schema, bill
 [[CURRENT_STATE]] · [[BUGS]] · [[DECISIONS]] · [[AI_CONTEXT]]
 
 <!-- DOC_SYNC_PENDING_START -->
-### Pending pre-commit sync · 2026-12-25 08:16:53 UTC
+### Pending pre-commit sync · 2026-12-25 08:19:27 UTC
 
-**Areas touched:** [[ROUTES]], [[Auth]]
+**Areas touched:** [[Auth]]
 
 **Docs flagged for review:**
 - `ARCHITECTURE.md` — review for accuracy
 - `CHANGELOG.md` — review for accuracy
-- `ROUTES.md` — review for accuracy
 - `SYSTEM/CURRENT_STATE.md` — review for accuracy
 
-**Staged code files (4):**
-- `app/admin/login/page.tsx`
-- `app/api/auth/staging/demo/route.ts`
-- `app/login/page.tsx`
+**Staged code files (1):**
 - `src/lib/auth/pgStagingDemoAccess.ts`
 
 **Changed:**

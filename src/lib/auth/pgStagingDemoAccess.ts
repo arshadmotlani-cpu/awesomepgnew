@@ -84,18 +84,18 @@ export function resolvePgStagingDemoEmail(role: DemoRoleSpec): string {
   return readEmailFromEnv(role.emailEnv, role.defaultEmail);
 }
 
-/** Staging-only: never production hosts or production Vercel env. */
+/** Staging-only: never production PG hosts; dedicated staging hostname is always allowed. */
 export function isPgStagingDemoAccessEnabled(hostname?: string | null): boolean {
-  if (getAppDeployment() === 'production') return false;
-
   const host = hostname?.trim().toLowerCase() ?? '';
   if (host && isAwesomePgProductionHost(host)) return false;
+
+  if (host && isAwesomePgStagingHost(host)) return true;
+
+  if (getAppDeployment() === 'production') return false;
 
   if (process.env.VERCEL_GIT_COMMIT_REF?.trim() === 'main') return false;
 
   if (isPgStagingDeployment()) return true;
-
-  if (host && isAwesomePgStagingHost(host)) return true;
 
   if (process.env.NODE_ENV === 'development' && process.env.PG_STAGING_SEED === '1') {
     return true;

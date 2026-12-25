@@ -26,14 +26,26 @@ function withEnv(vars: Record<string, string | undefined>, fn: () => void) {
 }
 
 describe('PG staging demo access', () => {
-  it('is disabled on production Vercel env', () => {
+  it('is enabled on the dedicated staging hostname even when Vercel env is production', () => {
     withEnv(
       {
         VERCEL_ENV: 'production',
         VERCEL_GIT_COMMIT_REF: 'staging',
       },
       () => {
-        assert.equal(isPgStagingDemoAccessEnabled('staging.awesomepg.in'), false);
+        assert.equal(isPgStagingDemoAccessEnabled('staging.awesomepg.in'), true);
+      },
+    );
+  });
+
+  it('is disabled on production Vercel env for non-staging hostnames', () => {
+    withEnv(
+      {
+        VERCEL_ENV: 'production',
+        VERCEL_GIT_COMMIT_REF: 'staging',
+      },
+      () => {
+        assert.equal(isPgStagingDemoAccessEnabled('localhost'), false);
       },
     );
   });
@@ -64,14 +76,17 @@ describe('PG staging demo access', () => {
     );
   });
 
-  it('is disabled on main branch preview', () => {
+  it('is disabled on main branch random preview URLs', () => {
     withEnv(
       {
         VERCEL_ENV: 'preview',
         VERCEL_GIT_COMMIT_REF: 'main',
       },
       () => {
-        assert.equal(isPgStagingDemoAccessEnabled('staging.awesomepg.in'), false);
+        assert.equal(
+          isPgStagingDemoAccessEnabled('awesomepg-git-main.vercel.app'),
+          false,
+        );
       },
     );
   });
