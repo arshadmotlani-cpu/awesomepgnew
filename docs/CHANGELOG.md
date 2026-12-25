@@ -5,6 +5,14 @@
 
 ---
 
+## 2026-12-25 (Awesome PG: Batch 1 — customer experience + owner workspace)
+
+### Workflow
+- **Customer (staging host):** Phone-first pages for Home, Explore, Facilities, Services, About, and Contact with empty states, search UI, and owner-configured offerings/contact only.
+- **Owner workspace:** Setup wizard (branding, create property, facilities/services), setup progress on Home, Site hub with preview links. Still no legacy APG OS on staging.
+
+---
+
 ## 2026-12-25 (Awesome PG: staging product reset — new foundation)
 
 ### Workflow
@@ -590,7 +598,7 @@ See [[AWESOME_PG_MASTER_DOCUMENTATION]] for Phase 1–5.5 baseline (schema, bill
 [[CURRENT_STATE]] · [[BUGS]] · [[DECISIONS]] · [[AI_CONTEXT]]
 
 <!-- DOC_SYNC_PENDING_START -->
-### Pending pre-commit sync · 2026-12-25 09:13:52 UTC
+### Pending pre-commit sync · 2026-12-25 09:31:26 UTC
 
 **Areas touched:** [[ROUTES]]
 
@@ -599,12 +607,17 @@ See [[AWESOME_PG_MASTER_DOCUMENTATION]] for Phase 1–5.5 baseline (schema, bill
 - `ROUTES.md` — review for accuracy
 - `SYSTEM/CURRENT_STATE.md` — review for accuracy
 
-**Staged code files (6):**
+**Staged code files (11):**
 - `app/(admin)/admin/page.tsx`
+- `app/(admin)/admin/setup/actions.ts`
+- `app/(admin)/admin/setup/page.tsx`
 - `app/(admin)/admin/website/page.tsx`
-- `app/(admin)/admin/website/preview/page.tsx`
-- `app/(admin)/layout.tsx`
-- `app/login/page.tsx`
+- `app/(customer)/about/page.tsx`
+- `app/(customer)/contact/page.tsx`
+- `app/(customer)/explore/page.tsx`
+- `app/(customer)/facilities/page.tsx`
+- `app/(customer)/layout.tsx`
+- `app/(customer)/services/page.tsx`
 - `app/page.tsx`
 
 **Changed:**

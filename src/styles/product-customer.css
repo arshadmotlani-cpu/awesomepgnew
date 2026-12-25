@@ -1,23 +1,67 @@
 .product-customer-shell {
-  --pc-bg: #f8fafc;
+  --pc-bg: #f4f6fb;
   --pc-surface: #ffffff;
   --pc-text: #0f172a;
   --pc-muted: #64748b;
   --pc-accent: #2563eb;
+  --pc-accent-soft: #dbeafe;
   --pc-border: #e2e8f0;
+  --pc-radius: 1rem;
   min-height: 100dvh;
   background: var(--pc-bg);
   color: var(--pc-text);
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
 
 .product-customer-main {
   flex: 1;
-  padding-bottom: 5rem;
+  padding-bottom: 5.5rem;
 }
 
 @media (min-width: 640px) {
   .product-customer-main {
-    padding-bottom: 0;
+    padding-bottom: 2rem;
   }
+}
+
+.product-hero {
+  background: linear-gradient(165deg, var(--pc-surface) 0%, var(--pc-accent-soft) 120%);
+}
+
+.product-card {
+  border-radius: var(--pc-radius);
+  border: 1px solid var(--pc-border);
+  background: var(--pc-surface);
+  box-shadow: 0 1px 2px rgb(15 23 42 / 4%);
+}
+
+.product-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background: var(--pc-accent);
+  color: #fff;
+  font-size: 0.875rem;
+  font-weight: 600;
+  padding: 0.75rem 1.25rem;
+  transition: opacity 0.15s ease;
+}
+
+.product-btn-primary:hover {
+  opacity: 0.92;
+}
+
+.product-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  border: 1px solid var(--pc-border);
+  background: var(--pc-surface);
+  color: var(--pc-text);
+  font-size: 0.875rem;
+  font-weight: 600;
+  padding: 0.75rem 1.25rem;
 }

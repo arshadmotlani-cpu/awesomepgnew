@@ -29,9 +29,11 @@ describe('staging product mode', () => {
     assert.equal(isAdminRouteAllowedInNewProduct('/admin/billing'), false);
   });
 
-  it('blocks legacy customer routes except home', () => {
+  it('blocks legacy customer routes except marketing pages', () => {
     assert.equal(isCustomerRouteBlockedInNewProduct('/'), false);
-    assert.equal(isCustomerRouteBlockedInNewProduct('/explore'), true);
+    assert.equal(isCustomerRouteBlockedInNewProduct('/explore'), false);
+    assert.equal(isCustomerRouteBlockedInNewProduct('/facilities'), false);
     assert.equal(isCustomerRouteBlockedInNewProduct('/login'), true);
+    assert.equal(isCustomerRouteBlockedInNewProduct('/account'), true);
   });
 });

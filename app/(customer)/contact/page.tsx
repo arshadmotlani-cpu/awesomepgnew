@@ -1,37 +1,28 @@
-import Link from 'next/link';
-import { ApgCard } from '@/src/components/customer/design-system/ApgCard';
-import { EnquiryForm } from '@/src/components/customer/EnquiryForm';
 import { WebsitePageRenderer } from '@/src/components/customer/website/WebsitePageRenderer';
+import { ProductCustomerChrome } from '@/src/components/product-customer/ProductCustomerChrome';
+import { ProductCustomerContact } from '@/src/components/product-customer/pages/ProductCustomerContact';
 import { loadPublicWebsitePage } from '@/src/lib/website/loadPublicPage';
+import { loadProductCustomerContext } from '@/src/services/productCustomerContext';
+import { isNewProductStagingForRequest } from '@/src/lib/product/stagingProductMode.server';
 
-export const metadata = { title: 'Contact' };
+export const metadata = {
+  title: 'Contact',
+};
+
 export const dynamic = 'force-dynamic';
 
-export default async function ContactPage(props: PageProps<'/contact'>) {
-  const search = await props.searchParams;
-  const initialPg = typeof search.pg === 'string' ? search.pg : undefined;
-  const { document, snapshot, pgs, featuredPgs } = await loadPublicWebsitePage('contact');
-  const enquiryPgs = pgs.map((pg) => ({
-    name: pg.name,
-    contactPhone: pg.contactPhone,
-    contactWhatsapp: pg.contactWhatsapp,
-  }));
+export default async function ContactPage() {
+  if (await isNewProductStagingForRequest()) {
+    const ctx = await loadProductCustomerContext();
+    return (
+      <ProductCustomerChrome>
+        <ProductCustomerContact branding={ctx.branding} />
+      </ProductCustomerChrome>
+    );
+  }
 
+  const { document, snapshot, pgs, featuredPgs } = await loadPublicWebsitePage('contact');
   return (
-    <div>
-      <WebsitePageRenderer document={document} snapshot={snapshot} pgs={pgs} featuredPgs={featuredPgs} />
-      <div className="mx-auto w-full max-w-lg px-4 pb-16 sm:px-6">
-        <ApgCard tier="card" className="space-y-4 p-6">
-          {enquiryPgs.length > 0 ? (
-            <EnquiryForm pgs={enquiryPgs} initialPg={initialPg} />
-          ) : (
-            <p className="text-sm text-apg-silver">No published PGs are available to enquire about right now.</p>
-          )}
-          <Link href="/pgs" className="block text-center text-sm text-apg-cyan hover:text-apg-orange">
-            Or browse PGs online →
-          </Link>
-        </ApgCard>
-      </div>
-    </div>
+    <WebsitePageRenderer document={document} snapshot={snapshot} pgs={pgs} featuredPgs={featuredPgs} />
   );
 }

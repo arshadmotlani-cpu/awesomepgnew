@@ -3,34 +3,34 @@ import { SiteHeader } from '@/src/components/customer/SiteHeader';
 import { WhatsAppSupportButton } from '@/src/components/customer/WhatsAppSupportButton';
 import { WebsitePageRenderer } from '@/src/components/customer/website/WebsitePageRenderer';
 import { ResidentBottomNav } from '@/src/components/customer/ResidentBottomNav';
-import { ProductCustomerPage } from '@/src/components/product-customer/ProductCustomerPage';
-import { ProductCustomerShell } from '@/src/components/product-customer/ProductCustomerShell';
+import { ProductCustomerChrome } from '@/src/components/product-customer/ProductCustomerChrome';
+import { ProductCustomerHome } from '@/src/components/product-customer/pages/ProductCustomerHome';
 import { WorldShell } from '@/src/components/world';
 import { loadPublicWebsitePage } from '@/src/lib/website/loadPublicPage';
+import { loadProductCustomerContext } from '@/src/services/productCustomerContext';
 import { getCustomerSession } from '@/src/lib/auth/session';
 import { customerHasResidentPortalAccess } from '@/src/lib/residents/residentPortalAccess';
 import { isNewProductStagingForRequest } from '@/src/lib/product/stagingProductMode.server';
 
 export const metadata = {
-  title: 'Awesome PG · Premium living beyond ordinary PGs',
-  description:
-    'Book your exact bed at premium PGs with gaming zones, chill rooms, daily cleaning, free laundry, high-speed WiFi, and honest amenities. Awesome PG — live awesome.',
+  title: 'Your PG · Premium living',
+  description: 'Discover paying-guest homes with a modern, mobile-first experience.',
 };
 
 export const dynamic = 'force-dynamic';
 
 export default async function Home() {
   const newProduct = await isNewProductStagingForRequest();
-  const { document, snapshot, pgs, featuredPgs } = await loadPublicWebsitePage('home');
-
   if (newProduct) {
+    const ctx = await loadProductCustomerContext();
     return (
-      <ProductCustomerShell>
-        <ProductCustomerPage document={document} branding={snapshot.branding} />
-      </ProductCustomerShell>
+      <ProductCustomerChrome>
+        <ProductCustomerHome ctx={ctx} />
+      </ProductCustomerChrome>
     );
   }
 
+  const { document, snapshot, pgs, featuredPgs } = await loadPublicWebsitePage('home');
   const session = await getCustomerSession();
   const resident = session ? await customerHasResidentPortalAccess(session.customerId) : false;
 

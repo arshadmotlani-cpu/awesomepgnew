@@ -47,8 +47,8 @@ export function isAdminRouteAllowedInNewProduct(pathname: string): boolean {
   );
 }
 
+/** Legacy customer ops only — new product marketing routes stay open on staging. */
 const CUSTOMER_BLOCKED_PREFIXES = [
-  '/explore',
   '/pgs',
   '/booking',
   '/account',
@@ -56,10 +56,6 @@ const CUSTOMER_BLOCKED_PREFIXES = [
   '/login',
   '/enquiry',
   '/software',
-  '/services',
-  '/facilities',
-  '/about',
-  '/contact',
   '/content',
 ];
 

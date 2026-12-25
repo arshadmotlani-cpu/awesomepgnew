@@ -1,8 +1,10 @@
 import Link from 'next/link';
 import type { ProductOwnerDashboardCounts } from '@/src/services/productOwnerDashboard';
+import type { ProductSetupProgress } from '@/src/services/productOwnerSetup';
 
 type Props = {
   counts: ProductOwnerDashboardCounts;
+  setup: ProductSetupProgress;
 };
 
 function StatCard({ label, value }: { label: string; value: number }) {
@@ -14,7 +16,7 @@ function StatCard({ label, value }: { label: string; value: number }) {
   );
 }
 
-export function ProductOwnerHome({ counts }: Props) {
+export function ProductOwnerHome({ counts, setup }: Props) {
   const empty =
     counts.properties === 0 &&
     counts.residents === 0 &&
@@ -26,10 +28,16 @@ export function ProductOwnerHome({ counts }: Props) {
       <section className="rounded-2xl border border-[var(--po-border)] bg-[var(--po-surface)] p-6 shadow-sm">
         <h2 className="text-xl font-semibold">Welcome</h2>
         <p className="mt-2 text-sm leading-relaxed text-[var(--po-muted)]">
+          Setup progress: {setup.completedSteps}/{setup.totalSteps} steps.{' '}
           {empty
-            ? 'This product is empty by design. Configure your public site, then add business data when you are ready.'
+            ? 'Add contact details, a property, or facilities when you are ready.'
             : 'Counts below reflect only data you have added — no demo fixtures.'}
         </p>
+        <ul className="mt-4 space-y-1 text-sm text-[var(--po-muted)]">
+          <li>{setup.hasBrandingContact ? '✓' : '○'} Branding & contact</li>
+          <li>{setup.hasProperty ? '✓' : '○'} At least one property</li>
+          <li>{setup.hasFacilityOrService ? '✓' : '○'} Facility or service</li>
+        </ul>
         <div className="mt-6 flex flex-col gap-3 sm:flex-row">
           <Link
             href="/admin/website"

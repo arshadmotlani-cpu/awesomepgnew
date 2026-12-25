@@ -10,12 +10,17 @@ import { WorldShell } from '@/src/components/world';
 import { getActiveImpersonationContext } from '@/src/lib/auth/impersonation';
 import { getCustomerSession } from '@/src/lib/auth/session';
 import { customerHasResidentPortalAccess } from '@/src/lib/residents/residentPortalAccess';
+import { isNewProductStagingForRequest } from '@/src/lib/product/stagingProductMode.server';
 
 export default async function CustomerLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  if (await isNewProductStagingForRequest()) {
+    return children;
+  }
+
   const [impersonation, customerSession] = await Promise.all([
     getActiveImpersonationContext(),
     getCustomerSession(),

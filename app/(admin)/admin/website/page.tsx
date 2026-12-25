@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation';
 import { PageHeader } from '@/src/components/admin/PageHeader';
 import { WebsiteStudioEditor } from '@/src/components/admin/website-studio/WebsiteStudioEditor';
 import { ProductOwnerSiteEditor } from '@/src/components/product-owner/ProductOwnerSiteEditor';
+import { ProductOwnerSiteHub } from '@/src/components/product-owner/ProductOwnerSiteHub';
 import { requireAdminSession } from '@/src/lib/auth/guards';
 import { isNewProductStagingForRequest } from '@/src/lib/product/stagingProductMode.server';
 import { toPgCardData } from '@/src/lib/website/pgCards';
@@ -20,8 +21,9 @@ export default async function WebsiteStudioPage() {
     const homePage = state.pages.find((p) => p.slug === 'home') ?? state.pages[0];
     if (!homePage) notFound();
     return (
-      <div className="space-y-2">
+      <div className="space-y-6">
         <h2 className="text-xl font-semibold">Site</h2>
+        <ProductOwnerSiteHub />
         <ProductOwnerSiteEditor branding={state.branding} homePage={homePage} />
       </div>
     );

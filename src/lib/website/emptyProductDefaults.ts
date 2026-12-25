@@ -41,10 +41,10 @@ export const EMPTY_PRODUCT_HOME_DOCUMENT: WebsitePageDocument = {
       headingAccent: 'starting fresh.',
       subheading:
         'This is a clean workspace. Add properties and publish your site when you are ready — nothing is pre-filled.',
-      primaryLabel: 'Owner sign-in',
-      primaryHref: '/admin/login',
-      secondaryLabel: '',
-      secondaryHref: '',
+      primaryLabel: 'Explore',
+      primaryHref: '/explore',
+      secondaryLabel: 'Contact',
+      secondaryHref: '/contact',
     }),
     section('home-intro', 'rich_text', {
       heading: 'Nothing listed yet',
