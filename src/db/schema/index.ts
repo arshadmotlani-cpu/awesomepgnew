@@ -2,6 +2,7 @@ export * from './enums';
 export * from './customTypes';
 export * from './pgs';
 export * from './sitePublicContent';
+export * from './websiteStudio';
 export * from './floors';
 export * from './roomTypes';
 export * from './rooms';

@@ -1,10 +1,12 @@
 import { SiteFooter } from '@/src/components/customer/SiteFooter';
 import { SiteHeader } from '@/src/components/customer/SiteHeader';
 import { WhatsAppSupportButton } from '@/src/components/customer/WhatsAppSupportButton';
-import { SpatialLandingPage } from '@/src/components/world/SpatialLandingPage';
+import { WebsitePageRenderer } from '@/src/components/customer/website/WebsitePageRenderer';
+import { ResidentBottomNav } from '@/src/components/customer/ResidentBottomNav';
 import { WorldShell } from '@/src/components/world';
-import { listPublicPgs } from '@/src/services/publicPgReadCache';
-import { getSitePublicContent } from '@/src/services/sitePublicContent';
+import { loadPublicWebsitePage } from '@/src/lib/website/loadPublicPage';
+import { getCustomerSession } from '@/src/lib/auth/session';
+import { customerHasResidentPortalAccess } from '@/src/lib/residents/residentPortalAccess';
 
 export const metadata = {
   title: 'Awesome PG · Premium living beyond ordinary PGs',
@@ -15,49 +17,29 @@ export const metadata = {
 export const dynamic = 'force-dynamic';
 
 export default async function Home() {
-  const [pgsResult, siteCopy] = await Promise.all([listPublicPgs(), getSitePublicContent()]);
-  const pgs = pgsResult.ok ? pgsResult.data : [];
-  const availableBeds = pgs.reduce((n, pg) => n + pg.availableBeds, 0);
-  const totalBeds = pgs.reduce((n, pg) => n + pg.totalBeds, 0);
-  const featuredPgs = pgs.map((pg) => ({
-    id: pg.id,
-    slug: pg.slug,
-    name: pg.name,
-    city: pg.city,
-    state: pg.state,
-    pincode: pg.pincode,
-    genderPolicy: pg.genderPolicy,
-    amenities: pg.amenities,
-    description: pg.description,
-    heroImage: pg.heroImage,
-    totalBeds: pg.totalBeds,
-    availableBeds: pg.availableBeds,
-    occupiedBeds: pg.occupiedBeds,
-    reservedBeds: pg.reservedBeds,
-    maintenanceBeds: pg.maintenanceBeds,
-    futureOpenings: pg.futureOpenings,
-    startingFromPaise: pg.startingFromPaise,
-    hasPaymentEnabled: pg.hasPaymentEnabled,
-  }));
+  const [{ document, snapshot, pgs, featuredPgs }, session] = await Promise.all([
+    loadPublicWebsitePage('home'),
+    getCustomerSession(),
+  ]);
+  const resident = session ? await customerHasResidentPortalAccess(session.customerId) : false;
 
   return (
-    <div className="apg-customer-shell flex min-h-screen flex-col bg-apg-charcoal">
+    <div className={`apg-customer-shell flex min-h-screen flex-col bg-apg-charcoal ${resident ? 'pb-24 md:pb-0' : ''}`}>
       <SiteHeader />
       <main className="flex-1">
         <WorldShell>
-          <SpatialLandingPage
-            availableBeds={availableBeds}
-            totalBeds={totalBeds}
-            pgCount={pgs.length}
+          <WebsitePageRenderer
+            document={document}
+            snapshot={snapshot}
+            pgs={pgs}
             featuredPgs={featuredPgs}
-            homepageHeading={siteCopy.homepageHeading}
-            homepageHeadingAccent={siteCopy.homepageHeadingAccent}
-            homepageSubheading={siteCopy.homepageSubheading}
+            audience={resident ? 'resident' : 'visitor'}
           />
         </WorldShell>
       </main>
       <SiteFooter />
       <WhatsAppSupportButton />
+      {resident ? <ResidentBottomNav /> : null}
     </div>
   );
 }

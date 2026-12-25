@@ -173,5 +173,9 @@ export function residentProfileHref(sub: ResidentProfileSub = 'overview'): strin
   return residentStayHref('overview');
 }
 
-/** Default My Stay entry — Payments → Due/Bills. */
+/** Default My Stay entry — Payments → Due/Bills. Legacy payment links keep this path. */
 export const ACCOUNT_RESIDENT_HREF = residentStayHref('payments');
+
+export const ACCOUNT_RESIDENT_HOME_HREF = '/account/home';
+export const ACCOUNT_RESIDENT_BILLS_HREF = '/account/bills';
+export const ACCOUNT_RESIDENT_WALLET_HREF = '/account/wallet';

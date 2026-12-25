@@ -8,6 +8,7 @@ export type CacheNamespace =
   | 'public.pg_detail'
   | 'public.rooms'
   | 'public.room_detail'
+  | 'public.website'
   | 'admin.dashboard_stats'
   | 'admin.business_metrics'
   | 'admin.pg_business_metrics'

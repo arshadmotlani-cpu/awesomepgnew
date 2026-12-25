@@ -467,3 +467,6 @@ Drizzle only runs migrations listed in `src/db/migrations/meta/_journal.json`. F
 
 <!-- DOC_SYNC_TOUCH_2026-12-24 -->
 > **2026-12-24 08:34:30 UTC** — Code changed in: Database. Manual review recommended.
+
+<!-- DOC_SYNC_TOUCH_2026-12-25 -->
+> **2026-12-25 06:00:20 UTC** — Code changed in: Routes, Auth, Database. Manual review recommended.

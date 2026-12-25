@@ -189,7 +189,6 @@ export async function middleware(request: NextRequest) {
     '/customers',
     '/appointments',
     '/billing',
-    '/services',
     '/products',
     '/inventory',
     '/staff',

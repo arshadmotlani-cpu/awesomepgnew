@@ -2,11 +2,20 @@ import Link from 'next/link';
 import { getCustomerSession } from '@/src/lib/auth/session';
 import { LogoutButton } from '@/src/components/auth/LogoutButton';
 import { AwesomePgLogo } from '@/src/components/brand/AwesomePgLogo';
+import { customerHasResidentPortalAccess } from '@/src/lib/residents/residentPortalAccess';
+import { getPublishedWebsiteSnapshot } from '@/src/services/websiteStudio';
 
 export async function SiteHeader({ theme = 'dark' }: { theme?: 'dark' | 'light' }) {
-  const session = await getCustomerSession();
-
+  const [session, snapshot] = await Promise.all([getCustomerSession(), getPublishedWebsiteSnapshot()]);
+  const resident = session ? await customerHasResidentPortalAccess(session.customerId) : false;
   const light = theme === 'light';
+  const items = snapshot.nav
+    .filter((item) => item.enabled && item.audience === (resident ? 'resident' : 'visitor'))
+    .sort((a, b) => a.sortOrder - b.sortOrder);
+
+  const linkClass = light
+    ? 'rounded-lg px-3 py-2 transition-colors hover:bg-slate-100 hover:text-slate-900'
+    : 'rounded-lg px-3 py-2 transition-colors hover:bg-white/5 hover:text-white';
 
   return (
     <header
@@ -18,7 +27,7 @@ export async function SiteHeader({ theme = 'dark' }: { theme?: 'dark' | 'light' 
     >
       <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
         <Link
-          href="/"
+          href={resident ? '/account/home' : '/'}
           className={
             light
               ? 'flex items-center gap-2.5 text-sm font-semibold tracking-tight text-slate-900'
@@ -35,68 +44,22 @@ export async function SiteHeader({ theme = 'dark' }: { theme?: 'dark' | 'light' 
               : 'flex items-center gap-0.5 text-sm font-medium text-apg-silver'
           }
         >
-          <Link
-            href="/pgs"
-            className={
-              light
-                ? 'rounded-lg px-3 py-2 transition-colors hover:bg-slate-100 hover:text-slate-900'
-                : 'rounded-lg px-3 py-2 transition-colors hover:bg-white/5 hover:text-white'
-            }
-          >
-            Browse
-          </Link>
-          <Link
-            href="/about"
-            className={
-              light
-                ? 'hidden rounded-lg px-3 py-2 transition-colors hover:bg-slate-100 hover:text-slate-900 sm:inline'
-                : 'hidden rounded-lg px-3 py-2 transition-colors hover:bg-white/5 hover:text-white sm:inline'
-            }
-          >
-            About
-          </Link>
-          <Link
-            href="/software"
-            className={
-              light
-                ? 'hidden rounded-lg px-3 py-2 transition-colors hover:bg-slate-100 hover:text-slate-900 sm:inline'
-                : 'hidden rounded-lg px-3 py-2 transition-colors hover:bg-white/5 hover:text-white sm:inline'
-            }
-          >
-            Software
-          </Link>
+          {items.map((item, index) => (
+            <Link
+              key={item.id}
+              href={item.href}
+              className={`${linkClass} ${index > 1 ? 'hidden sm:inline' : ''} ${resident ? 'hidden md:inline' : ''}`}
+            >
+              {item.label}
+            </Link>
+          ))}
           {session ? (
             <>
-              <Link
-                href="/account/bookings"
-                className={
-                  light
-                    ? 'hidden rounded-lg px-3 py-2 transition-colors hover:bg-slate-100 hover:text-slate-900 sm:inline'
-                    : 'hidden rounded-lg px-3 py-2 transition-colors hover:bg-white/5 hover:text-white sm:inline'
-                }
-              >
-                Bookings
-              </Link>
-              <Link
-                href="/account/resident"
-                className={
-                  light
-                    ? 'rounded-lg px-3 py-2 transition-colors hover:bg-slate-100 hover:text-slate-900'
-                    : 'rounded-lg px-3 py-2 transition-colors hover:bg-white/5 hover:text-white'
-                }
-              >
-                My Stay
-              </Link>
-              <Link
-                href="/account/profile"
-                className={
-                  light
-                    ? 'rounded-lg px-3 py-2 transition-colors hover:bg-slate-100 hover:text-slate-900'
-                    : 'rounded-lg px-3 py-2 transition-colors hover:bg-white/5 hover:text-white'
-                }
-              >
-                Profile
-              </Link>
+              {!resident ? (
+                <Link href="/account/bookings" className={`${linkClass} hidden sm:inline`}>
+                  Bookings
+                </Link>
+              ) : null}
               <LogoutButton scope="customer" label="Sign out" tone={light ? 'light' : 'dark'} />
             </>
           ) : (

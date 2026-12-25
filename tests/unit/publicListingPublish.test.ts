@@ -38,10 +38,14 @@ test('PG WhatsApp prefers the listing number and map uses coordinates when prese
 
 test('enquiry form uses WhatsApp and website copy is Super Admin only', () => {
   const enquiry = src('app/(customer)/enquiry/page.tsx');
-  assert.match(enquiry, /EnquiryForm/);
-  assert.doesNotMatch(enquiry, /coming soon/);
+  assert.match(enquiry, /\/contact/);
+  const contact = src('app/(customer)/contact/page.tsx');
+  assert.match(contact, /EnquiryForm/);
+  assert.doesNotMatch(contact, /coming soon/);
   const website = src('app/(admin)/admin/settings/website/page.tsx');
   assert.match(website, /super_admin/);
   const header = src('src/components/customer/SiteHeader.tsx');
-  assert.match(header, /href="\/about"/);
+  assert.match(header, /getPublishedWebsiteSnapshot/);
+  const defaults = src('src/lib/website/defaults.ts');
+  assert.match(defaults, /\/about/);
 });

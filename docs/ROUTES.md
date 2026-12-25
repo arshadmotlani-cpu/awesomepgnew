@@ -13,9 +13,11 @@ Cross-links: [[features]] · [[ARCHITECTURE]] · [[Operations]] · [[Billing]] �
 
 | Route | Purpose | Auth |
 |-------|---------|------|
-| `/` | Landing | Public |
+| `/` | Home from published Website Studio content | Public |
+| `/explore`, `/facilities`, `/services`, `/about`, `/contact` | Visitor pages | Public. `/enquiry` redirects to `/contact`. |
 | `/about`, `/guide`, `/enquiry` | Marketing | Public. `/enquiry` sends a WhatsApp visit request. Unpublished PG slugs 404. |
 | `/login` | Customer login | Public |
+| `/account/home`, `/account/bills`, `/account/wallet` | Resident chrome | Customer session + resident portal access |
 
 ### PG discovery
 
@@ -502,3 +504,6 @@ See [[DECISIONS#Operations as action hub]].
 
 <!-- DOC_SYNC_TOUCH_2026-12-24 -->
 > **2026-12-24 06:29:41 UTC** — Code changed in: Routes. Manual review recommended.
+
+<!-- DOC_SYNC_TOUCH_2026-12-25 -->
+> **2026-12-25 06:00:20 UTC** — Code changed in: Routes, Auth, Database. Manual review recommended.

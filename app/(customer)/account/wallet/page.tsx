@@ -1,6 +1,8 @@
-import { redirect } from 'next/navigation';
-import { residentStayHref } from '@/src/lib/accountNavigation';
+import { ResidentAccountPage } from '@/src/components/customer/account/ResidentAccountPage';
 
-export default function WalletRedirect() {
-  redirect(residentStayHref('wallet'));
+export const dynamic = 'force-dynamic';
+export const metadata = { title: 'Wallet' };
+
+export default async function ResidentWalletPage() {
+  return <ResidentAccountPage next="/account/wallet" title="Wallet" staySub="wallet" />;
 }

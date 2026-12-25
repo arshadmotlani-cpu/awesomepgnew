@@ -53,8 +53,18 @@ export function SiteFooter({ theme = 'dark' }: { theme?: 'dark' | 'light' }) {
             <p className="text-xs font-semibold uppercase tracking-wider text-apg-orange">Explore</p>
             <ul className={`mt-3 space-y-2 text-sm ${light ? 'text-slate-600' : 'text-apg-silver'}`}>
               <li>
-                <Link href="/pgs" className={light ? 'hover:text-slate-900' : 'hover:text-white'}>
-                  Browse PGs
+                <Link href="/explore" className={light ? 'hover:text-slate-900' : 'hover:text-white'}>
+                  Explore PGs
+                </Link>
+              </li>
+              <li>
+                <Link href="/facilities" className={light ? 'hover:text-slate-900' : 'hover:text-white'}>
+                  Facilities
+                </Link>
+              </li>
+              <li>
+                <Link href="/services" className={light ? 'hover:text-slate-900' : 'hover:text-white'}>
+                  Services
                 </Link>
               </li>
               <li>
@@ -63,8 +73,8 @@ export function SiteFooter({ theme = 'dark' }: { theme?: 'dark' | 'light' }) {
                 </Link>
               </li>
               <li>
-                <Link href="/enquiry" className={light ? 'hover:text-slate-900' : 'hover:text-white'}>
-                  Schedule a visit
+                <Link href="/contact" className={light ? 'hover:text-slate-900' : 'hover:text-white'}>
+                  Contact
                 </Link>
               </li>
               <li>

@@ -5,6 +5,17 @@
 
 ---
 
+## 2026-12-25 (Awesome PG: universal customer website and Website Studio)
+
+### Workflow
+- Visitors and residents share one customer website. Visitor navigation is Home, Explore, Facilities, Services, About, Contact, and Login.
+- Residents with portal access get Home, Explore, Bills, Wallet, and Profile. Wallet still shows deposit, dues, refund, and prepaid credit only.
+- Super Admin edits the site in Website Studio (`/admin/website`) with draft, preview, and publish. Drafts do not change the public site.
+- Property name, WhatsApp, map, photos, and amenities stay on each PG listing. Unpublished PGs still 404.
+- Additive migration `0159_website_studio` only. Staging first. Production `main` is unchanged.
+
+---
+
 ## 2026-12-24 (Awesome PG: public listing publish and contact)
 
 ### Workflow
@@ -551,30 +562,43 @@ See [[AWESOME_PG_MASTER_DOCUMENTATION]] for Phase 1–5.5 baseline (schema, bill
 [[CURRENT_STATE]] · [[BUGS]] · [[DECISIONS]] · [[AI_CONTEXT]]
 
 <!-- DOC_SYNC_PENDING_START -->
-### Pending pre-commit sync · 2026-12-24 12:25:48 UTC
+### Pending pre-commit sync · 2026-12-25 06:00:20 UTC
 
-**Areas touched:** [[ROUTES]], [[DATABASE]]
+**Areas touched:** [[ROUTES]], [[Auth]], [[DATABASE]]
 
 **Docs flagged for review:**
+- `ARCHITECTURE.md` — review for accuracy
 - `CHANGELOG.md` — review for accuracy
 - `DATABASE.md` — review for accuracy
 - `ROUTES.md` — review for accuracy
 - `SYSTEM/CURRENT_STATE.md` — review for accuracy
 
-**Staged code files (13):**
-- `app/(admin)/admin/pgs/actions.ts`
+**Staged code files (25):**
 - `app/(admin)/admin/settings/page.tsx`
-- `app/(admin)/admin/settings/website/actions.ts`
 - `app/(admin)/admin/settings/website/page.tsx`
+- `app/(admin)/admin/website/actions.ts`
+- `app/(admin)/admin/website/page.tsx`
+- `app/(admin)/admin/website/preview/page.tsx`
 - `app/(customer)/about/page.tsx`
+- `app/(customer)/account/bills/layout.tsx`
+- `app/(customer)/account/bills/page.tsx`
+- `app/(customer)/account/home/layout.tsx`
+- `app/(customer)/account/home/page.tsx`
+- `app/(customer)/account/resident/page.tsx`
+- `app/(customer)/account/wallet/layout.tsx`
+- `app/(customer)/account/wallet/page.tsx`
+- `app/(customer)/contact/page.tsx`
 - `app/(customer)/enquiry/page.tsx`
-- `app/(customer)/pgs/[pgSlug]/page.tsx`
+- `app/(customer)/explore/page.tsx`
+- `app/(customer)/facilities/page.tsx`
+- `app/(customer)/layout.tsx`
+- `app/(customer)/services/page.tsx`
 - `app/page.tsx`
-- `src/db/migrations/0158_public_listing_contact_and_site_copy.sql`
+- `middleware.ts`
+- `src/db/migrations/0159_website_studio.sql`
 - `src/db/migrations/meta/_journal.json`
 - `src/db/schema/index.ts`
-- `src/db/schema/pgs.ts`
-- `src/db/schema/sitePublicContent.ts`
+- `src/db/schema/websiteStudio.ts`
 
 **Changed:**
 - _(auto)_ Pre-commit doc sync — expand FEATURES/WORKFLOWS/DATABASE sections if behavior changed

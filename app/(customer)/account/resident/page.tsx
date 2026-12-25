@@ -57,8 +57,9 @@ export default async function ResidentMyStayPage(props: PageProps<'/account/resi
   const categoryRaw = typeof sp.category === 'string' ? sp.category : undefined;
 
   // Legacy deep links → canonical My Stay routes.
-  if (tabParam === 'home') redirect(residentStayHref('overview'));
-  if (tabParam === 'wallet') redirect(residentStayHref('wallet'));
+  if (tabParam === 'home') redirect('/account/home');
+  if (tabParam === 'wallet') redirect('/account/wallet');
+  if (subParam === 'overview') redirect('/account/home');
   if (tabParam === 'room' || tabParam === 'notifications') redirect(residentStayHref('overview'));
   if (tabParam === 'profile') redirect('/account/profile');
   if (tabParam === 'vacating') redirect(residentTabHref('requests', { category: 'move_out' }));

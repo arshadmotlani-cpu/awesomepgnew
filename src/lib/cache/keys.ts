@@ -8,6 +8,7 @@ export const cacheTtl = {
   publicPgDetail: 10 * 60,
   publicRooms: 10 * 60,
   publicRoomDetail: 10 * 60,
+  publicWebsite: 10 * 60,
   /** Admin dashboard KPI aggregates */
   adminDashboardStats: 5 * 60,
   adminBusinessMetrics: 5 * 60,
@@ -23,6 +24,7 @@ export const cacheKeys = {
     `${prefix}:public:rooms:${pgId}:${refDate}`,
   publicRoomDetail: (pgSlug: string, roomId: string, refDate: string) =>
     `${prefix}:public:room:${pgSlug}:${roomId}:${refDate}`,
+  publicWebsiteSnapshot: () => `${prefix}:public:website-snapshot`,
   adminDashboardStats: () => `${prefix}:admin:dashboard-stats`,
   adminBusinessMetrics: (billingMonth: string) =>
     `${prefix}:admin:business-metrics:${billingMonth}`,

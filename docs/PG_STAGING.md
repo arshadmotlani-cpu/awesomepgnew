@@ -79,6 +79,8 @@ PG Managers and Staff are scoped to Staging PG A. They must not see Staging PG B
 
 `0132`–`0138` stay unregistered, matching production journal practice. Occupancy, electricity and room-change do not depend on re-applying those Room OS files.
 
+`0159_website_studio` adds website branding, pages, revisions, nav, offerings, and announcements. It does not change bookings, invoices, deposits, beds, or KYC. Apply it on staging only until production is explicitly approved.
+
 `0158_public_listing_contact_and_site_copy` is additive: nullable `pgs.contact_whatsapp` and one `site_public_content` row. Apply it on staging only. Do not run it against production as part of staging setup.
 
 Do not run these journal repairs against production as part of staging setup.

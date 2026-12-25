@@ -378,3 +378,6 @@ See [[BUGS]] for full list. Highlights:
 
 <!-- DOC_SYNC_TOUCH_2026-12-24 -->
 > **2026-12-24 06:29:41 UTC** — Code changed in: Routes. Manual review recommended.
+
+<!-- DOC_SYNC_TOUCH_2026-12-25 -->
+> **2026-12-25 06:00:20 UTC** — Code changed in: Routes, Auth, Database. Manual review recommended.
