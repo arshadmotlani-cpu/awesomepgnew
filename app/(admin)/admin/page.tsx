@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
 import { ProductOwnerHome } from '@/src/components/product-owner/ProductOwnerHome';
-import { isNewProductStagingForRequest } from '@/src/lib/product/stagingProductMode';
+import { isNewProductStagingForRequest } from '@/src/lib/product/stagingProductMode.server';
 import { loadProductOwnerDashboardCounts } from '@/src/services/productOwnerDashboard';
 
 export default async function AdminHomeRedirect({

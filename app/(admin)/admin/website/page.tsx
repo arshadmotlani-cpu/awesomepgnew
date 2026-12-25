@@ -3,7 +3,7 @@ import { PageHeader } from '@/src/components/admin/PageHeader';
 import { WebsiteStudioEditor } from '@/src/components/admin/website-studio/WebsiteStudioEditor';
 import { ProductOwnerSiteEditor } from '@/src/components/product-owner/ProductOwnerSiteEditor';
 import { requireAdminSession } from '@/src/lib/auth/guards';
-import { isNewProductStagingForRequest } from '@/src/lib/product/stagingProductMode';
+import { isNewProductStagingForRequest } from '@/src/lib/product/stagingProductMode.server';
 import { toPgCardData } from '@/src/lib/website/pgCards';
 import { listPublicPgs } from '@/src/services/publicPgReadCache';
 import { getWebsiteStudioState } from '@/src/services/websiteStudio';

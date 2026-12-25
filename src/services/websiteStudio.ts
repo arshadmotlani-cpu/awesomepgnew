@@ -1,3 +1,5 @@
+import 'server-only';
+
 import { asc, eq } from 'drizzle-orm';
 import { db } from '@/src/db/client';
 import {
@@ -13,7 +15,7 @@ import { cacheReadThrough } from '@/src/lib/cache/readThrough';
 import { revalidatePublishedWebsite } from '@/src/lib/cache/revalidateWebsite';
 import { defaultPublishedSnapshot, DEFAULT_PAGE_DOCUMENTS } from '@/src/lib/website/defaults';
 import { emptyProductPublishedSnapshot } from '@/src/lib/website/emptyProductDefaults';
-import { isNewProductStagingForRequest } from '@/src/lib/product/stagingProductMode';
+import { isNewProductStagingForRequest } from '@/src/lib/product/stagingProductMode.server';
 import { pageDocumentHasContent, sanitizeWebsitePageDocument } from '@/src/lib/website/sanitize';
 import type {
   PublishedWebsiteSnapshot,
@@ -480,10 +482,4 @@ export async function createWebsitePage(input: {
   return { slug };
 }
 
-export function offeringsForPublicGrid(
-  offerings: WebsiteOffering[],
-  category: 'facility' | 'service',
-): WebsiteOffering[] {
-  return offerings.filter((item) => item.enabled && (item.category === category || item.category === 'custom'));
-}
 

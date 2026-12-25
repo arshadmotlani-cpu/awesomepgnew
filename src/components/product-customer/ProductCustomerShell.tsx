@@ -35,6 +35,10 @@ export function ProductCustomerShell({ children }: { children: ReactNode }) {
 
       <main className="product-customer-main mx-auto w-full max-w-lg md:max-w-3xl">{children}</main>
 
+      <footer className="hidden border-t border-[var(--pc-border)] bg-[var(--pc-surface)] px-4 py-6 text-center text-xs text-[var(--pc-muted)] sm:block">
+        Empty product preview on staging — properties are not listed until you add them.
+      </footer>
+
       <nav
         className="fixed bottom-0 left-0 right-0 z-20 border-t border-[var(--pc-border)] bg-[var(--pc-surface)] pb-[env(safe-area-inset-bottom)] sm:hidden"
         aria-label="Primary"

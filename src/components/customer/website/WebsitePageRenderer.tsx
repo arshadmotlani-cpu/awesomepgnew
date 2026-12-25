@@ -4,7 +4,7 @@ import { LiveAvailabilityStrip } from '@/src/components/customer/marketing/LiveA
 import { PgCard, type PgCardData } from '@/src/components/customer/PgCard';
 import { AwesomePgLogo } from '@/src/components/brand/AwesomePgLogo';
 import { pgWhatsAppUrl } from '@/src/lib/siteContact';
-import { offeringsForPublicGrid } from '@/src/services/websiteStudio';
+import { offeringsForPublicGrid } from '@/src/lib/website/offeringsForPublicGrid';
 import type {
   PublishedWebsiteSnapshot,
   WebsitePageDocument,

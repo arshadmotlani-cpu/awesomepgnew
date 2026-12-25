@@ -3,7 +3,7 @@ import { listPublicPgs } from '@/src/services/publicPgReadCache';
 import { getPublishedWebsitePage } from '@/src/services/websiteStudio';
 import { toPgCardData } from '@/src/lib/website/pgCards';
 import type { CustomerPgListRow } from '@/src/db/queries/customer';
-import { isNewProductStagingForRequest } from '@/src/lib/product/stagingProductMode';
+import { isNewProductStagingForRequest } from '@/src/lib/product/stagingProductMode.server';
 
 export async function loadPublicWebsitePage(slug: string) {
   const newProduct = await isNewProductStagingForRequest();

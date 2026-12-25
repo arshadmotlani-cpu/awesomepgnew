@@ -15,7 +15,7 @@ import { AdminMoneyInputGuard } from '@/src/components/admin/AdminMoneyInputGuar
 import { NotificationReadOnArrival } from '@/src/components/admin/NotificationReadOnArrival';
 import { apgOsAdminMetadata } from '@/src/lib/brand/apgOsAdminMetadata';
 import { isPersonalFinanceOsEnabled } from '@/src/personalFinance';
-import { isNewProductStagingForRequest } from '@/src/lib/product/stagingProductMode';
+import { isNewProductStagingForRequest } from '@/src/lib/product/stagingProductMode.server';
 import { ProductOwnerLayout } from '@/src/components/product-owner/ProductOwnerLayout';
 import '@/src/styles/apg-os-tokens.css';
 

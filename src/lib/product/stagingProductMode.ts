@@ -1,4 +1,3 @@
-import { headers } from 'next/headers';
 import { isAwesomePgStagingHost } from '@/src/lib/url';
 
 /** Local dev: set APG_NEW_PRODUCT_STAGING=1 in gitignored env to mirror staging product on localhost. */
@@ -26,11 +25,6 @@ export function isNewProductStagingFromHeaders(headerList: Headers): boolean {
     return true;
   }
   return isNewProductStagingHost(requestHostnameFromHeaders(headerList));
-}
-
-export async function isNewProductStagingForRequest(): Promise<boolean> {
-  const h = await headers();
-  return isNewProductStagingFromHeaders(h);
 }
 
 const ADMIN_AUTH_EXEMPT = new Set([

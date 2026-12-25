@@ -1,7 +1,7 @@
 import { WebsitePageRenderer } from '@/src/components/customer/website/WebsitePageRenderer';
 import { ProductCustomerPage } from '@/src/components/product-customer/ProductCustomerPage';
 import { requireAdminSession } from '@/src/lib/auth/guards';
-import { isNewProductStagingForRequest } from '@/src/lib/product/stagingProductMode';
+import { isNewProductStagingForRequest } from '@/src/lib/product/stagingProductMode.server';
 import { toPgCardData } from '@/src/lib/website/pgCards';
 import { listPublicPgs } from '@/src/services/publicPgReadCache';
 import { getDraftWebsitePage, getPublishedWebsiteSnapshot } from '@/src/services/websiteStudio';

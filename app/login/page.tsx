@@ -10,7 +10,7 @@ import {
   demoRolesForSurface,
   pgStagingDemoAccessEnabledForRequest,
 } from '@/src/lib/auth/pgStagingDemoAccess';
-import { isNewProductStagingForRequest } from '@/src/lib/product/stagingProductMode';
+import { isNewProductStagingForRequest } from '@/src/lib/product/stagingProductMode.server';
 import { AwesomePgLogo } from '@/src/components/brand/AwesomePgLogo';
 import { bootstrapLoginPage } from '@/src/lib/auth/loginBootstrap';
 import { getCustomerSession } from '@/src/lib/auth/session';

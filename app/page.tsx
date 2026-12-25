@@ -9,7 +9,7 @@ import { WorldShell } from '@/src/components/world';
 import { loadPublicWebsitePage } from '@/src/lib/website/loadPublicPage';
 import { getCustomerSession } from '@/src/lib/auth/session';
 import { customerHasResidentPortalAccess } from '@/src/lib/residents/residentPortalAccess';
-import { isNewProductStagingForRequest } from '@/src/lib/product/stagingProductMode';
+import { isNewProductStagingForRequest } from '@/src/lib/product/stagingProductMode.server';
 
 export const metadata = {
   title: 'Awesome PG · Premium living beyond ordinary PGs',
