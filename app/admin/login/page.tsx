@@ -10,6 +10,7 @@ import {
   pgStagingDemoAccessEnabledForRequest,
 } from '@/src/lib/auth/pgStagingDemoAccess';
 import { isAwesomePgProductionHost } from '@/src/lib/url';
+import { isNewProductStagingHost } from '@/src/lib/product/stagingProductMode';
 import { headers } from 'next/headers';
 
 export const metadata = {
@@ -33,7 +34,8 @@ export default async function AdminLoginPage({
     h.get('x-forwarded-host')?.split(',')[0]?.trim() ?? h.get('host')?.split(':')[0]?.trim() ?? '';
   const showStagingHostHint =
     !stagingDemoEnabled && hostname.length > 0 && !isAwesomePgProductionHost(hostname);
-  const demoRoles = demoRolesForSurface('admin').map((role) => ({
+  const newProduct = isNewProductStagingHost(hostname);
+  const demoRoles = demoRolesForSurface('admin', { hostname, newProduct }).map((role) => ({
     id: role.id,
     label: role.label,
   }));

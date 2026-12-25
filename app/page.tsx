@@ -3,10 +3,13 @@ import { SiteHeader } from '@/src/components/customer/SiteHeader';
 import { WhatsAppSupportButton } from '@/src/components/customer/WhatsAppSupportButton';
 import { WebsitePageRenderer } from '@/src/components/customer/website/WebsitePageRenderer';
 import { ResidentBottomNav } from '@/src/components/customer/ResidentBottomNav';
+import { ProductCustomerPage } from '@/src/components/product-customer/ProductCustomerPage';
+import { ProductCustomerShell } from '@/src/components/product-customer/ProductCustomerShell';
 import { WorldShell } from '@/src/components/world';
 import { loadPublicWebsitePage } from '@/src/lib/website/loadPublicPage';
 import { getCustomerSession } from '@/src/lib/auth/session';
 import { customerHasResidentPortalAccess } from '@/src/lib/residents/residentPortalAccess';
+import { isNewProductStagingForRequest } from '@/src/lib/product/stagingProductMode';
 
 export const metadata = {
   title: 'Awesome PG · Premium living beyond ordinary PGs',
@@ -17,10 +20,18 @@ export const metadata = {
 export const dynamic = 'force-dynamic';
 
 export default async function Home() {
-  const [{ document, snapshot, pgs, featuredPgs }, session] = await Promise.all([
-    loadPublicWebsitePage('home'),
-    getCustomerSession(),
-  ]);
+  const newProduct = await isNewProductStagingForRequest();
+  const { document, snapshot, pgs, featuredPgs } = await loadPublicWebsitePage('home');
+
+  if (newProduct) {
+    return (
+      <ProductCustomerShell>
+        <ProductCustomerPage document={document} branding={snapshot.branding} />
+      </ProductCustomerShell>
+    );
+  }
+
+  const session = await getCustomerSession();
   const resident = session ? await customerHasResidentPortalAccess(session.customerId) : false;
 
   return (

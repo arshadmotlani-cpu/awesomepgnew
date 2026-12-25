@@ -7,6 +7,7 @@ import {
   isAwesomePgProductionHost,
   isAwesomePgStagingHost,
 } from '@/src/lib/url';
+import { isNewProductStagingHost } from '@/src/lib/product/stagingProductMode';
 import {
   assertPgStagingDatabaseIsolated,
   isPgStagingDeployment,
@@ -113,8 +114,18 @@ export async function pgStagingDemoAccessEnabledForRequest(): Promise<boolean> {
   return isPgStagingDemoAccessEnabled(hostname);
 }
 
-export function demoRolesForSurface(surface: PgStagingDemoSurface): DemoRoleSpec[] {
-  return PG_STAGING_DEMO_ROLES.filter((role) => role.surface === surface);
+export function demoRolesForSurface(
+  surface: PgStagingDemoSurface,
+  options?: { hostname?: string | null; newProduct?: boolean },
+): DemoRoleSpec[] {
+  const hostname = options?.hostname ?? null;
+  const newProduct =
+    options?.newProduct ?? (hostname ? isNewProductStagingHost(hostname) : false);
+  const roles = PG_STAGING_DEMO_ROLES.filter((role) => role.surface === surface);
+  if (newProduct) {
+    return roles.filter((role) => role.id === 'super_admin');
+  }
+  return roles;
 }
 
 /** Fail closed if the runtime database is not isolated staging. */

@@ -51,26 +51,25 @@ Local seed and migrate against staging:
 ```bash
 npm run pg:staging:safety-gate
 npm run db:migrate
+PG_STAGING_WIPE=1 npm run pg:staging:wipe
 npm run pg:staging:seed
 ```
 
 These commands load gitignored `.env.staging.local`. They refuse the production host.
 
-## Synthetic data
+## Empty product (staging host)
 
-The seed creates two properties (`staging-pg-a`, `staging-pg-b`), occupied and vacant beds, bookings, deposits, rent invoices with proof images, electricity readings, a submitted room-change request, mock payment records, and synthetic KYC images. Resident A is KYC-approved. Resident B stays KYC-pending. Synthetic residents are not marked `isTest`, so deposit and billing lists include them.
+**https://staging.awesomepg.in** runs the **new product foundation**: phone-first customer site, new owner workspace (not APG OS), and **zero** seeded properties, residents, bookings, or billing. Legacy `/admin/*` operational routes redirect to `/admin` on this host. Production `www.awesomepg.in` is unchanged.
 
-It does not copy production residents.
+The seed (`scripts/seed-pg-staging-empty.ts`) creates only one Super Admin (`STAGING_OWNER_EMAIL`, default `owner@staging.awesomepg.test`) and minimal website CMS rows (empty-product home copy). It does not copy production data or recreate the old two-PG synthetic fixture set. To clear legacy rows from the isolated staging database, run `PG_STAGING_WIPE=1 npm run pg:staging:wipe` then seed again.
 
-Staging logins use `@staging.awesomepg.test` addresses. On **https://staging.awesomepg.in**, **Login** shows resident demo roles; **`/admin/login`** opens **Choose a staging role** first (staff email/password only via “Sign in with staff email and password”). **Staging demo access**: one-click sign-in for Owner / Super Admin, PG Manager, Receptionist / Staff, Resident A, and Resident B. Demo sessions use the normal auth stack and keep each role’s PG scope and permissions. This bypass is refused on `www.awesomepg.in` / `awesomepg.in` and on other non-staging deploys.
+Staging demo on **staging.awesomepg.in**: **Owner / Super Admin** only at `/admin/login`. Resident and staff demo roles are disabled until business data assembly is authorized.
 
-Optional `STAGING_*_PASSWORD` values in gitignored `.env.staging.local` still work for manual sign-in. When passwords are omitted, seeded accounts accept demo sign-in only. Do not commit passwords.
+Optional `STAGING_OWNER_PASSWORD` in `.env.staging.local` enables manual password sign-in. Legacy multi-role fixture seed remains in `scripts/seed-pg-staging.ts` (not used by `npm run pg:staging:seed`).
 
 ## Evidence and mail
 
-Non-production hosts never serve packaged production `qa-evidence/` screenshots. Staging Super Admin can open only the synthetic staging evidence files.
-
-PG Managers and Staff are scoped to Staging PG A. They must not see Staging PG B residents, deposits, invoices, invoice-timeline events, billing rows, billing totals, pricing properties, KYC records or Operations rent-due items.
+Non-production hosts never serve packaged production `qa-evidence/` screenshots.
 
 `RESEND_API_KEY` remains Production-only. Password-reset mail may not send on staging until a separate staging mail key is added. Do not copy the production mail key onto Preview.
 

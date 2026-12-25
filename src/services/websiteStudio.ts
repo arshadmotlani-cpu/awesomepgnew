@@ -12,6 +12,8 @@ import { cacheKeys, cacheTtl } from '@/src/lib/cache/keys';
 import { cacheReadThrough } from '@/src/lib/cache/readThrough';
 import { revalidatePublishedWebsite } from '@/src/lib/cache/revalidateWebsite';
 import { defaultPublishedSnapshot, DEFAULT_PAGE_DOCUMENTS } from '@/src/lib/website/defaults';
+import { emptyProductPublishedSnapshot } from '@/src/lib/website/emptyProductDefaults';
+import { isNewProductStagingForRequest } from '@/src/lib/product/stagingProductMode';
 import { pageDocumentHasContent, sanitizeWebsitePageDocument } from '@/src/lib/website/sanitize';
 import type {
   PublishedWebsiteSnapshot,
@@ -140,6 +142,13 @@ async function readSnapshotFromDb(): Promise<PublishedWebsiteSnapshot> {
   };
 }
 
+async function publishedWebsiteSnapshotFallback(): Promise<PublishedWebsiteSnapshot> {
+  if (await isNewProductStagingForRequest()) {
+    return emptyProductPublishedSnapshot();
+  }
+  return defaultPublishedSnapshot();
+}
+
 export async function getPublishedWebsiteSnapshot(): Promise<PublishedWebsiteSnapshot> {
   try {
     return await cacheReadThrough({
@@ -149,7 +158,7 @@ export async function getPublishedWebsiteSnapshot(): Promise<PublishedWebsiteSna
       fetch: () => readSnapshotFromDb(),
     });
   } catch {
-    return defaultPublishedSnapshot();
+    return await publishedWebsiteSnapshotFallback();
   }
 }
 
@@ -160,7 +169,8 @@ export async function getPublishedWebsitePage(slug: string): Promise<{
   snapshot: PublishedWebsiteSnapshot;
 }> {
   const snapshot = await getPublishedWebsiteSnapshot();
-  const page = snapshot.pages[slug] ?? defaultPublishedSnapshot().pages[slug];
+  const fallback = await publishedWebsiteSnapshotFallback();
+  const page = snapshot.pages[slug] ?? fallback.pages[slug];
   const navVisible = page?.navVisible ?? true;
   return {
     title: page?.title ?? slug,

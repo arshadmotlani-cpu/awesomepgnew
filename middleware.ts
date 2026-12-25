@@ -19,6 +19,12 @@ import {
   ownerMiddleware,
   shouldRunOwnerMiddleware,
 } from '@/src/owner/middleware/ownerMiddleware';
+import {
+  isAdminRouteAllowedInNewProduct,
+  isCustomerRouteBlockedInNewProduct,
+  isNewProductStagingHost,
+  requestHostnameFromHeaders,
+} from '@/src/lib/product/stagingProductMode';
 
 function needsCustomerAuth(pathname: string): boolean {
   if (pathname === '/booking/new') return true;
@@ -150,6 +156,24 @@ export async function middleware(request: NextRequest) {
   const apexRedirect = pgApexToWwwRedirect(request);
   if (apexRedirect) return apexRedirect;
 
+  const requestHeadersEarly = attachMonitoringHeaders(request);
+  const stagingHostname = requestHostnameFromHeaders(requestHeadersEarly);
+  const newProductStaging = isNewProductStagingHost(stagingHostname);
+
+  if (newProductStaging) {
+    requestHeadersEarly.set('x-apg-new-product', '1');
+
+    if (pathname.startsWith('/admin') && !isAdminRouteAllowedInNewProduct(pathname)) {
+      const hub = new URL('/admin', request.url);
+      return NextResponse.redirect(hub);
+    }
+
+    if (isCustomerRouteBlockedInNewProduct(pathname)) {
+      const home = new URL('/', request.url);
+      return NextResponse.redirect(home);
+    }
+  }
+
   const capitalOnlyPaths = [
     '/dashboard',
     '/assets',
@@ -199,7 +223,8 @@ export async function middleware(request: NextRequest) {
     return new NextResponse(null, { status: 404 });
   }
 
-  const requestHeaders = attachMonitoringHeaders(request);
+  const requestHeaders =
+    newProductStaging ? requestHeadersEarly : attachMonitoringHeaders(request);
 
   // Clear stale signup cookies on plain Login (RSC cannot mutate cookies).
   if (pathname === '/login' && request.nextUrl.searchParams.get('signup') !== '1') {

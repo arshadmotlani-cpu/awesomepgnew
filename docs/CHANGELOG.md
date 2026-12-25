@@ -5,6 +5,15 @@
 
 ---
 
+## 2026-12-25 (Awesome PG: staging product reset — new foundation)
+
+### Workflow
+- **staging.awesomepg.in** serves a new phone-first customer shell and owner workspace (not APG OS). Legacy admin and customer operational routes on that host redirect to `/admin` or `/`.
+- Staging seed is **empty product** only (`seed-pg-staging-empty.ts`); `pg:staging:wipe` clears legacy synthetic business rows on the isolated staging database. Owner-only demo sign-in until data assembly is authorized.
+- Production `main` / `www.awesomepg.in` unchanged.
+
+---
+
 ## 2026-12-25 (Awesome PG: Website Studio Batch 2 and admin staging demo)
 
 ### Workflow
@@ -581,24 +590,28 @@ See [[AWESOME_PG_MASTER_DOCUMENTATION]] for Phase 1–5.5 baseline (schema, bill
 [[CURRENT_STATE]] · [[BUGS]] · [[DECISIONS]] · [[AI_CONTEXT]]
 
 <!-- DOC_SYNC_PENDING_START -->
-### Pending pre-commit sync · 2026-12-25 08:42:14 UTC
+### Pending pre-commit sync · 2026-12-25 09:06:10 UTC
 
-**Areas touched:** [[ROUTES]], [[DATABASE]]
+**Areas touched:** [[ROUTES]], [[Auth]]
 
 **Docs flagged for review:**
+- `ARCHITECTURE.md` — review for accuracy
 - `CHANGELOG.md` — review for accuracy
-- `DATABASE.md` — review for accuracy
 - `ROUTES.md` — review for accuracy
 - `SYSTEM/CURRENT_STATE.md` — review for accuracy
 
-**Staged code files (7):**
-- `app/(admin)/admin/website/actions.ts`
+**Staged code files (11):**
+- `app/(admin)/admin/account/page.tsx`
+- `app/(admin)/admin/page.tsx`
+- `app/(admin)/admin/setup/page.tsx`
 - `app/(admin)/admin/website/page.tsx`
-- `app/(customer)/content/[slug]/page.tsx`
+- `app/(admin)/admin/website/preview/page.tsx`
+- `app/(admin)/layout.tsx`
 - `app/admin/login/page.tsx`
-- `src/db/migrations/0160_website_pages_sort_order.sql`
-- `src/db/migrations/meta/_journal.json`
-- `src/db/schema/websiteStudio.ts`
+- `app/login/page.tsx`
+- `app/page.tsx`
+- `middleware.ts`
+- `src/lib/auth/pgStagingDemoAccess.ts`
 
 **Changed:**
 - _(auto)_ Pre-commit doc sync — expand FEATURES/WORKFLOWS/DATABASE sections if behavior changed

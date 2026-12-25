@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
+  demoRolesForSurface,
   isPgStagingDemoAccessEnabled,
   resolvePgStagingDemoEmail,
   resolvePgStagingDemoRole,
@@ -111,6 +112,20 @@ describe('PG staging demo access', () => {
           'resident.a@staging.awesomepg.test',
         );
       },
+    );
+  });
+
+  it('limits demo roles to owner on new product staging', () => {
+    const adminRoles = demoRolesForSurface('admin', {
+      hostname: 'staging.awesomepg.in',
+      newProduct: true,
+    });
+    assert.equal(adminRoles.length, 1);
+    assert.equal(adminRoles[0]?.id, 'super_admin');
+    assert.equal(
+      demoRolesForSurface('customer', { hostname: 'staging.awesomepg.in', newProduct: true })
+        .length,
+      0,
     );
   });
 });

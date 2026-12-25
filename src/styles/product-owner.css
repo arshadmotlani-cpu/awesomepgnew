@@ -1,0 +1,25 @@
+.product-owner-shell {
+  --po-bg: #f1f5f9;
+  --po-surface: #ffffff;
+  --po-text: #0f172a;
+  --po-muted: #64748b;
+  --po-accent: #2563eb;
+  --po-border: #e2e8f0;
+  min-height: 100dvh;
+  background: var(--po-bg);
+  color: var(--po-text);
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+.product-owner-main {
+  padding: 1rem 1rem 5.5rem;
+  max-width: 48rem;
+  margin: 0 auto;
+}
+
+@media (min-width: 768px) {
+  .product-owner-main {
+    padding-bottom: 2rem;
+    max-width: 56rem;
+  }
+}

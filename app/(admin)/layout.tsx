@@ -15,6 +15,8 @@ import { AdminMoneyInputGuard } from '@/src/components/admin/AdminMoneyInputGuar
 import { NotificationReadOnArrival } from '@/src/components/admin/NotificationReadOnArrival';
 import { apgOsAdminMetadata } from '@/src/lib/brand/apgOsAdminMetadata';
 import { isPersonalFinanceOsEnabled } from '@/src/personalFinance';
+import { isNewProductStagingForRequest } from '@/src/lib/product/stagingProductMode';
+import { ProductOwnerLayout } from '@/src/components/product-owner/ProductOwnerLayout';
 import '@/src/styles/apg-os-tokens.css';
 
 export const maxDuration = 60;
@@ -25,6 +27,11 @@ export const metadata: Metadata = apgOsAdminMetadata;
 
 export default async function AdminGroupLayout({ children }: { children: ReactNode }) {
   const session = await requireAdminSession('/admin');
+  if (await isNewProductStagingForRequest()) {
+    return (
+      <ProductOwnerLayout adminName={session.fullName}>{children}</ProductOwnerLayout>
+    );
+  }
   const lifeOsEnabled = isPersonalFinanceOsEnabled();
   const [badges, sidebarLayout] = await profileAdminStep('adminLayout', () =>
     Promise.all([loadAdminNavBadges(session), getResolvedSidebarLayout(session)]),

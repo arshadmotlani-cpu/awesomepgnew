@@ -10,6 +10,7 @@ import {
   demoRolesForSurface,
   pgStagingDemoAccessEnabledForRequest,
 } from '@/src/lib/auth/pgStagingDemoAccess';
+import { isNewProductStagingForRequest } from '@/src/lib/product/stagingProductMode';
 import { AwesomePgLogo } from '@/src/components/brand/AwesomePgLogo';
 import { bootstrapLoginPage } from '@/src/lib/auth/loginBootstrap';
 import { getCustomerSession } from '@/src/lib/auth/session';
@@ -46,7 +47,8 @@ export default async function LoginPage({
     : await bootstrapLoginPage();
 
   const stagingDemoEnabled = !signupMode && (await pgStagingDemoAccessEnabledForRequest());
-  const demoRoles = demoRolesForSurface('customer').map((role) => ({
+  const newProduct = await isNewProductStagingForRequest();
+  const demoRoles = demoRolesForSurface('customer', { newProduct }).map((role) => ({
     id: role.id,
     label: role.label,
   }));
@@ -76,7 +78,7 @@ export default async function LoginPage({
                 initialEmail={boot.email ?? params.email?.trim()}
                 initialMessage={boot.message}
               />
-              {stagingDemoEnabled ? (
+              {stagingDemoEnabled && demoRoles.length > 0 ? (
                 <StagingDemoAccessPanel surface="customer" roles={demoRoles} theme="dark" />
               ) : null}
             </Suspense>
