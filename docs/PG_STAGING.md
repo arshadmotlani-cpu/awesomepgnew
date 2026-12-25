@@ -16,8 +16,9 @@ Production stays on `main` at https://www.awesomepg.in. Staging never uses the p
 1. Develop locally.
 2. Merge or push the change to the Git `staging` branch.
 3. Vercel builds `staging` and serves it on https://staging.awesomepg.in.
-4. The owner inspects staging.
-5. Production `main` is updated only after the owner's explicit approval.
+4. After the build is **Ready**, confirm the live site moved: open `/admin/login` (view source) and check `<meta name="apg-deploy-id" …>` starts with the latest `staging` commit SHA. If the page is stale, the domain alias may still point at an older deployment — assign `staging.awesomepg.in` to the newest **Ready** `staging` branch deploy (Vercel dashboard or `vercel alias set <deployment-url> staging.awesomepg.in` from the Awesome PG project).
+5. The owner inspects staging.
+6. Production `main` is updated only after the owner's explicit approval.
 
 A push to `staging` must not deploy production. Do not merge `staging` into `main` until the owner approves that release.
 
