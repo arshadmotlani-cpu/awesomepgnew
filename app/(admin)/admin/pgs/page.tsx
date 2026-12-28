@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { PgProductPgsPage } from '@/src/components/pg-product-admin/pages/PgProductPgsPage';
+import { isNewProductStagingForRequest } from '@/src/lib/product/stagingProductMode.server';
 import { Badge } from '@/src/components/admin/Badge';
 import { DbStatusBanner } from '@/src/components/admin/DbStatusBanner';
 import { EmptyState } from '@/src/components/admin/EmptyState';
@@ -25,6 +27,16 @@ export default async function PgsPage() {
         ),
       }
     : listed;
+
+  if (await isNewProductStagingForRequest()) {
+    return (
+      <PgProductPgsPage
+        rows={res.ok ? res.data : []}
+        canWrite={canWrite}
+        error={res.ok ? undefined : res.error}
+      />
+    );
+  }
 
   return (
     <>

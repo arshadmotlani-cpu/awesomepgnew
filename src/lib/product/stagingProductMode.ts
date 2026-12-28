@@ -33,18 +33,25 @@ const ADMIN_AUTH_EXEMPT = new Set([
   '/admin/reset-password',
 ]);
 
-const ADMIN_ALLOWLIST_PREFIXES = [
-  '/admin/website',
-  '/admin/setup',
-  '/admin/account',
+/** Production-repair, roadmap, and non-BM admin tools — not part of staging product. */
+const ADMIN_DENIED_PREFIXES = [
+  '/admin/system',
+  '/admin/development-status',
+  '/admin/evidence',
 ];
+
+export function isAdminRouteDeniedInNewProduct(pathname: string): boolean {
+  return ADMIN_DENIED_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
+}
 
 export function isAdminRouteAllowedInNewProduct(pathname: string): boolean {
   if (pathname === '/admin' || pathname === '/admin/') return true;
   if (ADMIN_AUTH_EXEMPT.has(pathname)) return true;
-  return ADMIN_ALLOWLIST_PREFIXES.some(
-    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
-  );
+  if (!pathname.startsWith('/admin')) return false;
+  if (isAdminRouteDeniedInNewProduct(pathname)) return false;
+  return true;
 }
 
 /** Legacy customer ops only — new product marketing routes stay open on staging. */

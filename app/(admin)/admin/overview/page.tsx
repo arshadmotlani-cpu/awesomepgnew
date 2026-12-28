@@ -1,4 +1,7 @@
 import Link from 'next/link';
+import { PgProductOverviewPage } from '@/src/components/pg-product-admin/pages/PgProductOverviewPage';
+import { loadProductOwnerDashboardCounts } from '@/src/services/productOwnerDashboard';
+import { isNewProductStagingForRequest } from '@/src/lib/product/stagingProductMode.server';
 import { AdminSectionErrorBoundary } from '@/src/components/admin/AdminSectionErrorBoundary';
 import { DbStatusBanner } from '@/src/components/admin/DbStatusBanner';
 import { BillingCertificationNotice } from '@/src/components/admin/overview/BillingCertificationNotice';
@@ -22,6 +25,11 @@ function TrendsFallback({ data }: { data: ReturnType<typeof buildOwnerDashboard>
 
 export default async function OverviewPage() {
   const session = await requireAdminSession('/admin/overview');
+
+  if (await isNewProductStagingForRequest()) {
+    const counts = await loadProductOwnerDashboardCounts();
+    return <PgProductOverviewPage adminName={session.fullName} counts={counts} />;
+  }
 
   const lifeOsEnabled = isPersonalFinanceOsEnabled();
 

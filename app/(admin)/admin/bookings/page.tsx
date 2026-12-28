@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { PgProductBookingsPage } from '@/src/components/pg-product-admin/pages/PgProductBookingsPage';
+import { isNewProductStagingForRequest } from '@/src/lib/product/stagingProductMode.server';
 import { Badge, toneForStatus } from '@/src/components/admin/Badge';
 import { DbStatusBanner } from '@/src/components/admin/DbStatusBanner';
 import { EmptyState } from '@/src/components/admin/EmptyState';
@@ -14,6 +16,12 @@ export const dynamic = 'force-dynamic';
 
 export default async function BookingsPage() {
   const res = await listBookings();
+
+  if (await isNewProductStagingForRequest()) {
+    return (
+      <PgProductBookingsPage bookings={res.ok ? res.data : []} error={res.ok ? undefined : res.error} />
+    );
+  }
 
   return (
     <>

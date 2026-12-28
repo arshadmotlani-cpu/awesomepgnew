@@ -1,6 +1,8 @@
 import { notFound } from 'next/navigation';
+import { PgPublicListingControls } from '@/src/components/pg-product-admin/PgPublicListingControls';
 import { PgAdminForm } from '@/src/components/admin/PgAdminForm';
 import { requireAdminPagePermission } from '@/src/lib/auth/guards';
+import { isNewProductStagingForRequest } from '@/src/lib/product/stagingProductMode.server';
 import { isBlobPublicConfigured } from '@/src/lib/storage/blob';
 import { getPgForAdmin } from '@/src/services/pgAdmin';
 import { uploadPgImageAction, uploadPgVideoAction } from '../../actions';
@@ -23,8 +25,17 @@ export default async function PgListingPage({
 
   const blobUpload = isBlobPublicConfigured();
 
+  const newProduct = await isNewProductStagingForRequest();
+
   return (
     <section>
+      {newProduct ? (
+        <PgPublicListingControls
+          pgId={pg.id}
+          status={pg.publicListingStatus}
+          propertyName={pg.name}
+        />
+      ) : null}
       {sp.created === '1' ? (
         <p className="mb-4 rounded-lg border border-emerald-500/30 bg-emerald-950/30 px-4 py-3 text-sm text-emerald-200">
           PG created. Next: open{' '}

@@ -86,6 +86,13 @@ export async function createPgAction(_prev: PgFormState, formData: FormData): Pr
     const input = parseInput(formData);
     if (!input.name.trim()) return { ok: false, error: 'Name is required.' };
 
+    const { headers } = await import('next/headers');
+    const { isNewProductStagingFromHeaders } = await import('@/src/lib/product/stagingProductMode');
+    const h = await headers();
+    if (isNewProductStagingFromHeaders(h)) {
+      input.publicListingStatus = 'draft';
+    }
+
     const id = await createPg(session, input);
     revalidatePublicPgBrowseCache({ pgId: id, pgSlug: input.slug });
     revalidatePath('/pgs');

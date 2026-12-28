@@ -21,6 +21,7 @@ import {
 } from '@/src/owner/middleware/ownerMiddleware';
 import {
   isAdminRouteAllowedInNewProduct,
+  isAdminRouteDeniedInNewProduct,
   isCustomerRouteBlockedInNewProduct,
   isNewProductStagingHost,
   requestHostnameFromHeaders,
@@ -163,9 +164,11 @@ export async function middleware(request: NextRequest) {
   if (newProductStaging) {
     requestHeadersEarly.set('x-apg-new-product', '1');
 
+    if (pathname.startsWith('/admin') && isAdminRouteDeniedInNewProduct(pathname)) {
+      return new NextResponse(null, { status: 404 });
+    }
     if (pathname.startsWith('/admin') && !isAdminRouteAllowedInNewProduct(pathname)) {
-      const hub = new URL('/admin', request.url);
-      return NextResponse.redirect(hub);
+      return new NextResponse(null, { status: 404 });
     }
 
     if (isCustomerRouteBlockedInNewProduct(pathname)) {

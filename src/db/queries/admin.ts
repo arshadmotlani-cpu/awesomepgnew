@@ -154,6 +154,7 @@ export type PgListRow = {
   pincode: string;
   genderPolicy: 'male' | 'female' | 'coed';
   isActive: boolean;
+  publicListingStatus: 'draft' | 'published' | 'unpublished';
   floorCount: number;
   roomCount: number;
   bedCount: number;
@@ -171,6 +172,7 @@ export function listPgs(): Promise<QueryResult<PgListRow[]>> {
         pincode: pgs.pincode,
         genderPolicy: pgs.genderPolicy,
         isActive: pgs.isActive,
+        publicListingStatus: pgs.publicListingStatus,
         // Correlated subqueries — `pgs.id` must be a qualified literal
         // (see notes above). The previous form `${pgs.id}` rendered as bare
         // `"id"`, which Postgres bound to the *inner* `floors.id` and made

@@ -1,5 +1,8 @@
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
+import { PgProductBillingPage } from '@/src/components/pg-product-admin/pages/PgProductBillingPage';
+import { isNewProductStagingForRequest } from '@/src/lib/product/stagingProductMode.server';
+import { loadProductOwnerDashboardCounts } from '@/src/services/productOwnerDashboard';
 import { AdminSectionErrorBoundary } from '@/src/components/admin/AdminSectionErrorBoundary';
 import { Badge, toneForStatus } from '@/src/components/admin/Badge';
 import { BillingWorkflowGuide } from '@/src/components/admin/billing/BillingWorkflowGuide';
@@ -132,9 +135,27 @@ export default async function CollectionsModulePage({
     room?: string;
     resident?: string;
     paidPeriod?: string;
+    full?: string;
   }>;
 }) {
   const sp = await searchParams;
+  if (await isNewProductStagingForRequest()) {
+    if (sp.full !== '1') {
+      const [counts, openRent] = await Promise.all([
+        loadProductOwnerDashboardCounts(),
+        listAdminOpenRentInvoices(),
+      ]);
+      const openRentCount =
+        openRent.ok
+          ? openRent.data.filter(
+              (r) => r.outstandingPaise > 0 && r.effectiveStatus !== 'paid' && r.effectiveStatus !== 'cancelled',
+            ).length
+          : 0;
+      return (
+        <PgProductBillingPage openRentCount={openRentCount} invoiceCount={counts.invoices} />
+      );
+    }
+  }
   if (sp.tab === 'approvals') {
     redirect('/admin/operations?filter=waiting_for_approval');
   }

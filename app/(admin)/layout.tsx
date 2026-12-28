@@ -16,7 +16,8 @@ import { NotificationReadOnArrival } from '@/src/components/admin/NotificationRe
 import { apgOsAdminMetadata } from '@/src/lib/brand/apgOsAdminMetadata';
 import { isPersonalFinanceOsEnabled } from '@/src/personalFinance';
 import { isNewProductStagingForRequest } from '@/src/lib/product/stagingProductMode.server';
-import { ProductOwnerLayout } from '@/src/components/product-owner/ProductOwnerLayout';
+import { PgProductAdminShell } from '@/src/components/pg-product-admin/PgProductAdminShell';
+import { pgProductNavForRole } from '@/src/lib/pg-product-admin/pgProductNav';
 import '@/src/styles/apg-os-tokens.css';
 
 export const maxDuration = 60;
@@ -28,8 +29,11 @@ export const metadata: Metadata = apgOsAdminMetadata;
 export default async function AdminGroupLayout({ children }: { children: ReactNode }) {
   const session = await requireAdminSession('/admin');
   if (await isNewProductStagingForRequest()) {
+    const navItems = pgProductNavForRole(session.role);
     return (
-      <ProductOwnerLayout adminName={session.fullName}>{children}</ProductOwnerLayout>
+      <PgProductAdminShell adminName={session.fullName} navItems={navItems}>
+        {children}
+      </PgProductAdminShell>
     );
   }
   const lifeOsEnabled = isPersonalFinanceOsEnabled();

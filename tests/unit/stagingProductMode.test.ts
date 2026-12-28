@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   isAdminRouteAllowedInNewProduct,
+  isAdminRouteDeniedInNewProduct,
   isCustomerRouteBlockedInNewProduct,
   isNewProductStagingHost,
 } from '@/src/lib/product/stagingProductMode';
@@ -20,13 +21,18 @@ describe('staging product mode', () => {
     }
   });
 
-  it('allowlists new owner routes and blocks legacy admin', () => {
+  it('allows business admin routes and denies repair or roadmap tools', () => {
     assert.equal(isAdminRouteAllowedInNewProduct('/admin'), true);
     assert.equal(isAdminRouteAllowedInNewProduct('/admin/website'), true);
-    assert.equal(isAdminRouteAllowedInNewProduct('/admin/setup'), true);
     assert.equal(isAdminRouteAllowedInNewProduct('/admin/login'), true);
-    assert.equal(isAdminRouteAllowedInNewProduct('/admin/overview'), false);
-    assert.equal(isAdminRouteAllowedInNewProduct('/admin/billing'), false);
+    assert.equal(isAdminRouteAllowedInNewProduct('/admin/overview'), true);
+    assert.equal(isAdminRouteAllowedInNewProduct('/admin/billing'), true);
+    assert.equal(isAdminRouteAllowedInNewProduct('/admin/pgs/new'), true);
+    assert.equal(isAdminRouteDeniedInNewProduct('/admin/system'), true);
+    assert.equal(isAdminRouteDeniedInNewProduct('/admin/system/health-report'), true);
+    assert.equal(isAdminRouteAllowedInNewProduct('/admin/system'), false);
+    assert.equal(isAdminRouteAllowedInNewProduct('/admin/development-status'), false);
+    assert.equal(isAdminRouteAllowedInNewProduct('/admin/evidence'), false);
   });
 
   it('blocks legacy customer routes except marketing pages', () => {

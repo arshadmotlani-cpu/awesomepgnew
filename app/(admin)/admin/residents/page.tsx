@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { PgProductResidentsPage } from '@/src/components/pg-product-admin/pages/PgProductResidentsPage';
+import { isNewProductStagingForRequest } from '@/src/lib/product/stagingProductMode.server';
 import { DbStatusBanner } from '@/src/components/admin/DbStatusBanner';
 import { EmptyState } from '@/src/components/admin/EmptyState';
 import { IconUsers } from '@/src/components/admin/icons';
@@ -40,6 +42,10 @@ export default async function ResidentsPage({
   }
 
   const unassignedCount = residents.filter((r) => isResidentBedAssignable(r)).length;
+
+  if (await isNewProductStagingForRequest()) {
+    return <PgProductResidentsPage residents={residents} />;
+  }
 
   return (
     <>

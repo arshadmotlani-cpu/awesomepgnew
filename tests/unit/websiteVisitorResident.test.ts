@@ -15,6 +15,12 @@ test('new-product staging uses full Website Studio for super admin', () => {
   assert.doesNotMatch(page, /ProductOwnerSiteEditor/);
 });
 
+test('new-product admin layout uses business management shell', () => {
+  const layout = src('app/(admin)/layout.tsx');
+  assert.match(layout, /PgProductAdminShell/);
+  assert.doesNotMatch(layout, /ProductOwnerLayout/);
+});
+
 test('owner properties start as public listing draft', () => {
   const setup = src('src/services/productOwnerSetup.ts');
   assert.match(setup, /publicListingStatus: 'draft'/);

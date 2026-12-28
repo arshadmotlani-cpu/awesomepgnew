@@ -59,7 +59,7 @@ These commands load gitignored `.env.staging.local`. They refuse the production 
 
 ## Empty product (staging host)
 
-**https://staging.awesomepg.in** runs the **new product foundation**: phone-first customer site, new owner workspace (not APG OS), and **zero** seeded properties, residents, bookings, or billing. Legacy `/admin/*` operational routes redirect to `/admin` on this host. Production `www.awesomepg.in` is unchanged.
+**https://staging.awesomepg.in** runs the **new PG management product**: phone-first customer website plus full **business admin** (overview, PG management, residents, bookings, billing, finance links, website module). Staging uses the **Pg Product Admin** shell (not legacy APG OS chrome and not a website-only setup wizard). The database is **empty** until the owner creates real records — no legacy business import. Production repair routes (`/admin/system/*`, development-status, evidence) return 404 on this host. Customer booking and resident login routes stay gated until a later phase. Production `www.awesomepg.in` is unchanged.
 
 The seed (`scripts/seed-pg-staging-empty.ts`) creates only one Super Admin (`STAGING_OWNER_EMAIL`, default `owner@staging.awesomepg.test`) and minimal website CMS rows (empty-product home copy). It does not copy production data or recreate the old two-PG synthetic fixture set. To clear legacy rows from the isolated staging database, run `PG_STAGING_WIPE=1 npm run pg:staging:wipe` then seed again.
 

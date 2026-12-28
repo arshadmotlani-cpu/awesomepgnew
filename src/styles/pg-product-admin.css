@@ -1,0 +1,61 @@
+.pg-product-admin-shell {
+  --pga-bg: #f1f5f9;
+  --pga-surface: #ffffff;
+  --pga-border: #e2e8f0;
+  --pga-text: #0f172a;
+  --pga-muted: #64748b;
+  --pga-accent: #1d4ed8;
+  --pga-accent-soft: #dbeafe;
+}
+
+.pg-product-admin-shell {
+  min-height: 100dvh;
+  background: var(--pga-bg);
+  color: var(--pga-text);
+}
+
+.pg-product-admin-sidebar {
+  background: var(--pga-surface);
+  border-right: 1px solid var(--pga-border);
+}
+
+.pg-product-admin-main {
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+}
+
+.pga-card {
+  border-radius: 0.75rem;
+  border: 1px solid var(--pga-border);
+  background: var(--pga-surface);
+  box-shadow: 0 1px 2px rgb(15 23 42 / 4%);
+}
+
+.pga-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.5rem;
+  background: var(--pga-accent);
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #fff;
+}
+
+.pga-btn-primary:hover {
+  filter: brightness(1.05);
+}
+
+.pga-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 0.5rem;
+  border: 1px solid var(--pga-border);
+  background: var(--pga-surface);
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--pga-text);
+}

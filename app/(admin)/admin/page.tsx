@@ -1,9 +1,5 @@
 import { redirect } from 'next/navigation';
-import { ProductOwnerHome } from '@/src/components/product-owner/ProductOwnerHome';
 import { isNewProductStagingForRequest } from '@/src/lib/product/stagingProductMode.server';
-import { loadProductOwnerDashboardCounts } from '@/src/services/productOwnerDashboard';
-import { loadOwnerSetupState } from '@/src/services/productOwnerSetup';
-import { requireAdminSession } from '@/src/lib/auth/guards';
 
 export default async function AdminHomeRedirect({
   searchParams,
@@ -11,12 +7,7 @@ export default async function AdminHomeRedirect({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   if (await isNewProductStagingForRequest()) {
-    const session = await requireAdminSession('/admin');
-    const [counts, setupState] = await Promise.all([
-      loadProductOwnerDashboardCounts(),
-      loadOwnerSetupState(session),
-    ]);
-    return <ProductOwnerHome counts={counts} setup={setupState.progress} />;
+    redirect('/admin/overview');
   }
 
   const sp = await searchParams;

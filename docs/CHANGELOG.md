@@ -5,6 +5,14 @@
 
 ---
 
+## 2026-12-28 (Awesome PG: business-management admin foundation on staging)
+
+### Workflow
+- Staging **Pg Product Admin** shell: full module navigation (overview, PGs, residents, bookings, billing, finance, website, settings). Business `/admin/*` routes unblocked except production-repair denylist.
+- Restyled staging views for Overview, PG management, Residents, Bookings, and Billing entry; property **public listing** controls on listing setup. `/admin` → `/admin/overview`; `/admin/setup` → `/admin/pgs/new`.
+
+---
+
 ## 2026-12-25 (Awesome PG: staging foundation corrections)
 
 ### Workflow
@@ -607,23 +615,29 @@ See [[AWESOME_PG_MASTER_DOCUMENTATION]] for Phase 1–5.5 baseline (schema, bill
 [[CURRENT_STATE]] · [[BUGS]] · [[DECISIONS]] · [[AI_CONTEXT]]
 
 <!-- DOC_SYNC_PENDING_START -->
-### Pending pre-commit sync · 2026-12-25 09:50:59 UTC
+### Pending pre-commit sync · 2026-12-28 11:46:46 UTC
 
-**Areas touched:** [[ROUTES]], [[DATABASE]]
+**Areas touched:** [[ROUTES]], [[Auth]]
 
 **Docs flagged for review:**
+- `ARCHITECTURE.md` — review for accuracy
 - `CHANGELOG.md` — review for accuracy
-- `DATABASE.md` — review for accuracy
 - `ROUTES.md` — review for accuracy
 - `SYSTEM/CURRENT_STATE.md` — review for accuracy
 
-**Staged code files (6):**
-- `app/(admin)/admin/setup/actions.ts`
-- `app/(admin)/admin/website/page.tsx`
-- `src/db/migrations/0161_pg_public_listing_status.sql`
-- `src/db/migrations/meta/_journal.json`
-- `src/db/schema/enums.ts`
-- `src/db/schema/pgs.ts`
+**Staged code files (12):**
+- `app/(admin)/admin/billing/page.tsx`
+- `app/(admin)/admin/bookings/page.tsx`
+- `app/(admin)/admin/overview/page.tsx`
+- `app/(admin)/admin/page.tsx`
+- `app/(admin)/admin/pgs/[pgId]/listing/page.tsx`
+- `app/(admin)/admin/pgs/actions.ts`
+- `app/(admin)/admin/pgs/page.tsx`
+- `app/(admin)/admin/pgs/publicListingActions.ts`
+- `app/(admin)/admin/residents/page.tsx`
+- `app/(admin)/admin/setup/page.tsx`
+- `app/(admin)/layout.tsx`
+- `middleware.ts`
 
 **Changed:**
 - _(auto)_ Pre-commit doc sync — expand FEATURES/WORKFLOWS/DATABASE sections if behavior changed
