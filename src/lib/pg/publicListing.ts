@@ -9,7 +9,11 @@ export function isPgPublicListingStatus(value: string): value is PgPublicListing
 }
 
 /** Rows eligible for the public customer website (Explore, home cards, legacy public list). */
-export function publicPgListingWhere(extra?: SQL): SQL {
-  const base = and(eq(pgs.isActive, true), eq(pgs.publicListingStatus, 'published'))!;
+export function publicPgListingWhere(extra?: SQL, organizationId?: string | null): SQL {
+  const parts = [eq(pgs.isActive, true), eq(pgs.publicListingStatus, 'published')];
+  if (organizationId) {
+    parts.push(eq(pgs.organizationId, organizationId));
+  }
+  const base = and(...parts)!;
   return extra ? and(base, extra)! : base;
 }

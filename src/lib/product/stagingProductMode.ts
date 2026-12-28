@@ -31,6 +31,7 @@ const ADMIN_AUTH_EXEMPT = new Set([
   '/admin/login',
   '/admin/forgot-password',
   '/admin/reset-password',
+  '/admin/fytech-bridge',
 ]);
 
 /** Production-repair, roadmap, and non-BM admin tools — not part of staging product. */

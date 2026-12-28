@@ -60,6 +60,8 @@ export type PgAmenities = {
 
 export const pgs = pgTable('pgs', {
   id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+  /** FYTECH platform organization id — required for multi-tenant staging paths when set via env/cookie. */
+  organizationId: uuid('organization_id'),
   name: text('name').notNull(),
   /** Public website label; falls back to `name` when null. */
   publicDisplayName: text('public_display_name'),

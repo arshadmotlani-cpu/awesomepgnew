@@ -4,6 +4,7 @@ import { pgs, type PgAmenities } from '@/src/db/schema';
 import { slugify } from '@/src/lib/slug';
 import { adminCanAccessPg } from '@/src/lib/auth/roles';
 import type { AdminSession } from '@/src/lib/auth/session';
+import { assertPgRowInTenant, resolveTenantOrganizationId } from '@/src/lib/tenant/organizationScope';
 
 import type { MonthlyDepositPolicy, PgPublicListingStatus } from '@/src/db/schema/enums';
 
@@ -47,6 +48,8 @@ function assertPgAccess(session: AdminSession, pgId: string) {
 
 export async function getPgForAdmin(id: string, session: AdminSession) {
   assertPgAccess(session, id);
+  const tenantOrganizationId = await resolveTenantOrganizationId();
+  await assertPgRowInTenant(id, tenantOrganizationId);
   const [row] = await db.select().from(pgs).where(and(eq(pgs.id, id), isNull(pgs.archivedAt))).limit(1);
   return row ?? null;
 }
@@ -54,10 +57,12 @@ export async function getPgForAdmin(id: string, session: AdminSession) {
 export async function createPg(session: AdminSession, input: PgFormInput) {
   const slug = input.slug?.trim() || slugify(input.name);
   if (!slug) throw new Error('A valid slug is required.');
+  const tenantOrganizationId = await resolveTenantOrganizationId();
 
   const [row] = await db
     .insert(pgs)
     .values({
+      organizationId: tenantOrganizationId,
       name: input.name.trim(),
       slug,
       addressLine1: input.addressLine1.trim(),

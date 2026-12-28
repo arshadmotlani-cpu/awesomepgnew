@@ -2,10 +2,12 @@
 
 Permanent staging for Awesome PG lives at **https://staging.awesomepg.in**.
 
-FYTECH Master Admin opens this same staging app from **Staging → PG Software**:
+FYTECH Master Admin opens PG staging from **Staging → PG Software**:
 
 - Customer website: `https://staging.awesomepg.in`
-- Owner/Admin software: `https://staging.awesomepg.in/admin`
+- Owner/Admin: FYTECH Client Login → `/pg/enter` on FYTECH Preview when `FYTECH_PG_IN_APP=1`, then bridge handoff to `/admin/fytech-bridge` here; or legacy `/admin/login` on this host.
+
+**Tenant binding (no data import):** after `npm run db:provision:staging-pg-tenant` on FYTECH staging, set `APG_PLATFORM_ORGANIZATION_ID` to the printed `organizationId` on this Vercel Preview. PG rows created on staging new-product paths store `pgs.organization_id`. Match `FYTECH_PG_BRIDGE_SECRET` with FYTECH Preview.
 
 Both surfaces share this staging database. Do not create a second staging site.
 

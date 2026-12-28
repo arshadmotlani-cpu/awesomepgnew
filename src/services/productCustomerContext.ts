@@ -4,6 +4,7 @@ import { and, asc, isNull } from 'drizzle-orm';
 import { db } from '@/src/db/client';
 import { pgs } from '@/src/db/schema';
 import { publicPgListingWhere } from '@/src/lib/pg/publicListing';
+import { resolveTenantOrganizationId } from '@/src/lib/tenant/organizationScope';
 import { getPublishedWebsiteSnapshot } from '@/src/services/websiteStudio';
 import type { WebsiteBranding, WebsiteOffering } from '@/src/lib/website/types';
 
@@ -27,6 +28,7 @@ export type ProductCustomerContext = {
 };
 
 export async function loadProductCustomerContext(): Promise<ProductCustomerContext> {
+  const tenantOrganizationId = await resolveTenantOrganizationId();
   const snapshot = await getPublishedWebsiteSnapshot();
   const propertyRows = await db
     .select({
@@ -40,7 +42,7 @@ export async function loadProductCustomerContext(): Promise<ProductCustomerConte
       genderPolicy: pgs.genderPolicy,
     })
     .from(pgs)
-    .where(and(publicPgListingWhere(), isNull(pgs.archivedAt)))
+    .where(and(publicPgListingWhere(undefined, tenantOrganizationId), isNull(pgs.archivedAt)))
     .orderBy(asc(pgs.displayOrder), asc(pgs.name));
 
   const properties: ProductExploreProperty[] = propertyRows.map((row) => ({
