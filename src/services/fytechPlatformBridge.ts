@@ -4,8 +4,7 @@ import { eq } from 'drizzle-orm';
 import { db } from '@/src/db/client';
 import { adminUsers } from '@/src/db/schema';
 import { createAdminSession } from '@/src/lib/auth/session';
-import { randomToken } from '@/src/lib/auth/crypto';
-import { hashPassword } from '@/src/lib/auth/password';
+import { hashPassword, randomToken } from '@/src/lib/auth/crypto';
 import { pgBridgeSecretFromEnv, verifyPgBridgeToken } from '@/src/lib/fytech/pgBridgeToken';
 import { APG_TENANT_ORGANIZATION_COOKIE } from '@/src/lib/tenant/organizationScope';
 import { cookies } from 'next/headers';
@@ -19,8 +18,8 @@ export async function consumeFytechPgBridgeToken(token: string): Promise<{ organ
   const email = payload.email.trim().toLowerCase();
   let [admin] = await db.select().from(adminUsers).where(eq(adminUsers.email, email)).limit(1);
   if (!admin) {
-    const passwordHash = await hashPassword(randomToken());
-    [admin] = await db
+    const passwordHash = hashPassword(randomToken());
+    const inserted = await db
       .insert(adminUsers)
       .values({
         fullName: payload.name.trim() || email,
@@ -31,8 +30,8 @@ export async function consumeFytechPgBridgeToken(token: string): Promise<{ organ
         mustChangePassword: false,
         isActive: true,
       })
-      .returning()
-      .then((rows) => rows[0]);
+      .returning();
+    admin = inserted[0];
   }
 
   if (!admin || !admin.isActive) return null;
